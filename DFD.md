@@ -3,6 +3,8 @@
 
 Dokumen ini memetakan aliran data pada platform operasional klub sepak bola terpadu, mulai dari **Context Diagram (Level 0)**, **DFD Level 1**, hingga rincian **DFD Level 2** untuk modul kritis.
 
+## DFD LEVEL 0
+
 ``` mermaid
 graph TD
     Admin[Admin System]
@@ -40,6 +42,8 @@ graph TD
     EPTS -->|Raw GPS/Biometric Metrics| FCOP
     AuthService -->|OIDC Auth Token & Identity Claims| FCOP
 ```
+
+## DFD LEVEL 1
 
 ```mermaid
 graph TB
@@ -114,6 +118,9 @@ graph TB
     D8 -->|Security Incident Metrics| P8
     P8 -->|SOC Alerts & Audit Trail| E_Admin
 ```
+
+## DFD LEVEL 2
+
 ```mermaid
 graph TB
     E_Coach[Coach & Analyst]
