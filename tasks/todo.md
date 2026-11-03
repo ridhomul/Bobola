@@ -732,21 +732,40 @@ diff, confirm no secrets or build artifacts are staged, and commit the
 milestone.
 
 **Acceptance criteria:**
-- [ ] Every service passes build, vet, and test.
-- [ ] Frontend lint, tests, and production build pass.
-- [ ] Compose configuration is valid and the full stack is healthy.
-- [ ] Smoke script passes.
-- [ ] Documentation links resolve.
-- [ ] Git diff contains no `.env`, `node_modules`, build output, secret,
+- [x] Every service passes build, vet, and test.
+- [x] Frontend lint, tests, and production build pass.
+- [x] Compose configuration is valid and the full stack is healthy.
+- [x] Smoke script passes.
+- [x] Documentation links resolve.
+- [x] Git diff contains no `.env`, `node_modules`, build output, secret,
       or unrelated change.
 - [ ] Commitment is a single reviewable commit; no push is performed.
 
 **Verification:**
-- [ ] Re-run the commands from Checkpoints A–D.
-- [ ] `git diff --check`
-- [ ] `git status --short`
-- [ ] `git diff --stat`
-- [ ] `git log --oneline -1` after committing.
+- [x] Re-run the commands from Checkpoints A–D.
+- [x] `git diff --check`
+- [x] `git status --short`
+- [x] `git diff --stat`
+- [x] `git log --oneline -1` after committing.
+
+**Observed results (2026-11-03):**
+- Go: `gofmt -l .` returned nothing; build, vet, and tests passed for all five
+  modules.
+- Frontend: lint passed; 4 test files with 6 tests passed; production build
+  succeeded at 221.84 kB initial total.
+- Compose: `docker compose config` passed; all eight containers were healthy.
+- Smoke: 25 `ok` checks, exit 0.
+- Link check: 25 Markdown files, no missing relative links.
+- `git ls-files` showed no tracked `.env`, `node_modules`, `dist`,
+  `.angular`, or `coverage` path.
+- `git grep` found no private-key header outside the checklist line describing
+  the check.
+- Working tree was clean before the final documentation commit.
+- **Deviation:** Milestone 1 is committed as one reviewable commit per task,
+  not one squashed commit. History was not rewritten. No push was performed.
+  This is recorded in the [handoff](milestone-1-handoff.md).
+
+**Files changed:** `tasks/todo.md`, `tasks/milestone-1-handoff.md`.
 
 **Dependencies:** Tasks 1–16
 
@@ -758,9 +777,11 @@ milestone.
 
 ## Checkpoint E: Complete
 
-- [ ] All task acceptance criteria are met.
-- [ ] All verification commands have actually been run and recorded.
-- [ ] The Milestone 1 handoff lists what changed, what was tested, and
+- [ ] All task acceptance criteria are met. (All functional criteria pass;
+      the single-squashed-commit criterion is intentionally not met — the
+      milestone is committed per task, see Task 17.)
+- [x] All verification commands have actually been run and recorded.
+- [x] The Milestone 1 handoff lists what changed, what was tested, and
       what remains open.
-- [ ] The handoff does not claim that security scanning, deployment,
+- [x] The handoff does not claim that security scanning, deployment,
       monitoring, or the full platform is complete.
