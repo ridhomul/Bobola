@@ -88,6 +88,10 @@ stays open until the migration tooling exists in Phase 1.
 
 **Done when:** every check constraint or lookup table maps to an approved list.
 
+**Observed:** A's Player/Match proposal is drafted in
+[ADR-0011](../../docs/adr/0011-player-match-domain-values.md). It is not
+approved yet. B's Medical/Contract lists remain open.
+
 ### G4: Units and validation
 
 - [ ] **A** Decide height/weight units, date-of-birth bounds, jersey-number
@@ -97,6 +101,9 @@ stays open until the migration tooling exists in Phase 1.
       slices.
 
 **Done when:** no Player or Match field is modeled on a guess.
+
+**Observed:** ADR-0011 contains the proposed units and validation rules. The
+owner has not approved them, and no validation tests exist yet.
 
 ### G5: Performance metrics
 
