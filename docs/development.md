@@ -131,13 +131,15 @@ each service under [ADR-0007](adr/0007-schema-conventions.md) and
 ### Database migrations
 
 Migrations use goose and are embedded in the service image. Compose runs a
-one-shot `<service>-migrate` container before the service starts. The Player
-service is the first one wired this way.
+one-shot `<service>-migrate` container before the service starts. Player and
+Match are wired this way.
 
 ```bash
 cd deploy
 docker compose run --rm player-migrate status
+docker compose run --rm match-migrate status
 docker compose run --rm player-migrate up
+docker compose run --rm match-migrate up
 ```
 
 Against a direct DSN:
@@ -148,6 +150,8 @@ DATABASE_URL='postgres://...' go run ./cmd/migrate up
 DATABASE_URL='postgres://...' go run ./cmd/migrate status
 DATABASE_URL='postgres://...' go run ./cmd/migrate version
 ```
+
+The same commands apply in `services/match` with its own DSN.
 
 Production is forward-only. Do not run down migrations outside a disposable
 database. A failed migration blocks the new service version; the previous

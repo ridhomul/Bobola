@@ -14,6 +14,7 @@ import (
 	"github.com/ridhomul/Bobola/services/match/internal/config"
 	"github.com/ridhomul/Bobola/services/match/internal/db"
 	"github.com/ridhomul/Bobola/services/match/internal/httpapi"
+	"github.com/ridhomul/Bobola/services/match/internal/match"
 )
 
 func main() {
@@ -42,9 +43,11 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	matchRepository := match.NewPostgresRepository(pool)
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, logger).Handler(),
+		Handler:           httpapi.New(pool, matchRepository, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

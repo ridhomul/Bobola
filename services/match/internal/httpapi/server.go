@@ -5,10 +5,14 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/match/internal/match"
 )
 
 // Pinger is the readiness dependency used by the service.
@@ -16,20 +20,29 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-// Server exposes the service's health endpoints.
-type Server struct {
-	pinger Pinger
-	logger *slog.Logger
+// MatchReferenceReader reads the minimal match reference used by other
+// services.
+type MatchReferenceReader interface {
+	GetReference(ctx context.Context, id uuid.UUID) (match.Reference, error)
 }
 
-// New creates a Server. A nil pinger makes readiness fail closed.
-func New(pinger Pinger, logger *slog.Logger) *Server {
+// Server exposes the service's HTTP endpoints.
+type Server struct {
+	pinger  Pinger
+	matches MatchReferenceReader
+	logger  *slog.Logger
+}
+
+// New creates a Server. A nil pinger makes readiness fail closed. A nil
+// matches reader makes the reference endpoint return dependency_unavailable.
+func New(pinger Pinger, matches MatchReferenceReader, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Server{
-		pinger: pinger,
-		logger: logger,
+		pinger:  pinger,
+		matches: matches,
+		logger:  logger,
 	}
 }
 
@@ -38,6 +51,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("GET /internal/v1/matches/{id}/reference", s.handleMatchReference)
 
 	return s.withRequestID(s.logRequests(mux))
 }
@@ -64,12 +78,76 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
+func (s *Server) handleMatchReference(w http.ResponseWriter, r *http.Request) {
+	rawID := r.PathValue("id")
+	id, err := uuid.Parse(rawID)
+	if err != nil || id.String() != rawID {
+		s.respondError(w, r, http.StatusBadRequest, "validation_error",
+			"Invalid match ID",
+			[]errorDetail{{Field: "id", Reason: "invalid_format"}})
+		return
+	}
+
+	if s.matches == nil {
+		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
+			"Match data is unavailable", nil)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	reference, err := s.matches.GetReference(ctx, id)
+	if errors.Is(err, match.ErrNotFound) {
+		s.respondError(w, r, http.StatusNotFound, "not_found", "Match not found", nil)
+		return
+	}
+	if err != nil {
+		s.logger.Error("read match reference",
+			"error", err,
+			"request_id", requestIDFromContext(r.Context()),
+		)
+		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
+			"Internal server error", nil)
+		return
+	}
+
+	s.respond(w, http.StatusOK, map[string]any{"id": reference.ID.String()})
+}
+
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
 		s.logger.Error("write response", "error", err)
 	}
+}
+
+type errorEnvelope struct {
+	Error errorBody `json:"error"`
+}
+
+type errorBody struct {
+	Code      string        `json:"code"`
+	Message   string        `json:"message"`
+	RequestID string        `json:"request_id,omitempty"`
+	Details   []errorDetail `json:"details,omitempty"`
+}
+
+type errorDetail struct {
+	Field  string `json:"field"`
+	Reason string `json:"reason"`
+}
+
+func (s *Server) respondError(w http.ResponseWriter, r *http.Request, status int, code, message string, details []errorDetail) {
+	s.respond(w, status, errorEnvelope{
+		Error: errorBody{
+			Code:      code,
+			Message:   message,
+			RequestID: requestIDFromContext(r.Context()),
+			Details:   details,
+		},
+	})
 }
 
 type requestIDKey struct{}
@@ -87,10 +165,29 @@ func newRequestID() string {
 	return hex.EncodeToString(bytes)
 }
 
+func validRequestID(id string) bool {
+	if len(id) == 0 || len(id) > 128 {
+		return false
+	}
+
+	for _, char := range id {
+		switch {
+		case char >= 'a' && char <= 'z':
+		case char >= 'A' && char <= 'Z':
+		case char >= '0' && char <= '9':
+		case char == '.', char == '_', char == '-':
+		default:
+			return false
+		}
+	}
+
+	return true
+}
+
 func (s *Server) withRequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get("X-Request-ID")
-		if id == "" {
+		if !validRequestID(id) {
 			id = newRequestID()
 		}
 

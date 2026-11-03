@@ -92,6 +92,23 @@ services:
     networks:
       - backend
 
+  match-migrate:
+    build:
+      context: ../services/match
+    <<: *service-defaults
+    restart: "no"
+    entrypoint:
+      - /app/migrate
+    command:
+      - up
+    environment:
+      DATABASE_URL: postgres://fcos_match:${MATCH_DB_PASSWORD:?set MATCH_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_match?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
   match:
     build:
       context: ../services/match
@@ -103,6 +120,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      match-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 10s

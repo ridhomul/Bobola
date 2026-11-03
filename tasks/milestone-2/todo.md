@@ -103,8 +103,9 @@ open, so G3 is only partially closed.
 **Done when:** no Player or Match field is modeled on a guess.
 
 **Observed:** ADR-0011 records the accepted units and validation rules.
-Player enum tests and the database constraints are in place. Match validation
-tests and the full Player form validation arrive with their CRUD slices.
+Player and Match enum/status/score tests and the database constraints are in
+place. Automated migration/integration tests and full form validation arrive
+with the CRUD slices.
 
 ### G5: Performance metrics
 
@@ -190,14 +191,25 @@ written. B has not used it yet.
 
 ### FND-3: Match reference endpoint
 
-- [ ] **A** After G3/G4, add the full Match migration.
-- [ ] **A** Add the `Match` domain model.
-- [ ] **A** Implement `GET /internal/v1/matches/{id}/reference`.
-- [ ] **A** Return 200 with `id`, or 404.
-- [ ] **A** Add handler tests for found, missing, and malformed IDs.
+- [x] **A** After G3/G4, add the full Match migration.
+- [x] **A** Add the `Match` domain model.
+- [x] **A** Implement `GET /internal/v1/matches/{id}/reference`.
+- [x] **A** Return 200 with `id`, or 404.
+- [x] **A** Add handler tests for found, missing, and malformed IDs.
 - [ ] **A** Add the match date only if G5 requires it.
 
 **Done when:** Performance can validate a match.
+
+**Observed (2026-11-03):**
+- Migration `0001_create_matches.sql` applied through `match-migrate`; goose
+  version is 1.
+- Found match returned `{"id":"..."}`; missing match returned 404 `not_found`;
+  malformed UUID returned 400 `validation_error`.
+- Database constraints reject invalid home/away, status, score/status
+  combinations, negative goals, and blank opponent/competition/venue values.
+- Match status transition and score unit tests pass.
+- The match reference currently returns only `id`. G5 decides whether date or
+  status must be added for Performance.
 
 ### FND-4: Frontend core
 

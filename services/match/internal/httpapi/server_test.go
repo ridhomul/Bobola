@@ -8,7 +8,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/match/internal/match"
 )
 
 type fakePinger struct {
@@ -19,12 +23,23 @@ func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
 
-func newTestServer(pinger Pinger) *Server {
-	return New(pinger, slog.New(slog.NewTextHandler(io.Discard, nil)))
+type fakeMatchReader struct {
+	reference match.Reference
+	err       error
 }
 
+func (f fakeMatchReader) GetReference(context.Context, uuid.UUID) (match.Reference, error) {
+	return f.reference, f.err
+}
+
+func newTestServer(pinger Pinger, matches MatchReferenceReader) *Server {
+	return New(pinger, matches, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+const contentTypeJSON = "application/json; charset=utf-8"
+
 func TestHealth(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
+	handler := newTestServer(fakePinger{}, nil).Handler()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 
@@ -33,8 +48,8 @@ func TestHealth(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
 	}
-	if got := recorder.Header().Get("Content-Type"); got != "application/json" {
-		t.Errorf("Content-Type = %q, want application/json", got)
+	if got := recorder.Header().Get("Content-Type"); got != contentTypeJSON {
+		t.Errorf("Content-Type = %q, want %q", got, contentTypeJSON)
 	}
 
 	var body map[string]string
@@ -75,7 +90,7 @@ func TestReady(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			handler := newTestServer(test.pinger).Handler()
+			handler := newTestServer(test.pinger, nil).Handler()
 			recorder := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 
@@ -96,8 +111,121 @@ func TestReady(t *testing.T) {
 	}
 }
 
+func TestMatchReference(t *testing.T) {
+	id := uuid.MustParse("7c1d3e5f-2a4b-4c6d-8e0f-1a3b5c7d9e2f")
+
+	tests := []struct {
+		name       string
+		reader     MatchReferenceReader
+		wantStatus int
+		wantCode   string
+	}{
+		{
+			name:       "found match",
+			reader:     fakeMatchReader{reference: match.Reference{ID: id}},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:       "missing match",
+			reader:     fakeMatchReader{err: match.ErrNotFound},
+			wantStatus: http.StatusNotFound,
+			wantCode:   "not_found",
+		},
+		{
+			name:       "reader unavailable",
+			reader:     nil,
+			wantStatus: http.StatusServiceUnavailable,
+			wantCode:   "dependency_unavailable",
+		},
+		{
+			name:       "repository failure",
+			reader:     fakeMatchReader{err: errors.New("database secret")},
+			wantStatus: http.StatusInternalServerError,
+			wantCode:   "internal_error",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			handler := newTestServer(fakePinger{}, test.reader).Handler()
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(http.MethodGet,
+				"/internal/v1/matches/"+id.String()+"/reference", nil)
+			request.Header.Set("X-Request-ID", "test-request-id")
+
+			handler.ServeHTTP(recorder, request)
+
+			if recorder.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d", recorder.Code, test.wantStatus)
+			}
+
+			raw := recorder.Body.String()
+
+			if test.wantStatus == http.StatusOK {
+				var body struct {
+					ID string `json:"id"`
+				}
+				if err := json.NewDecoder(strings.NewReader(raw)).Decode(&body); err != nil {
+					t.Fatalf("decode response: %v", err)
+				}
+				if body.ID != id.String() {
+					t.Errorf("id = %q, want %q", body.ID, id.String())
+				}
+				return
+			}
+
+			var body errorEnvelope
+			if err := json.NewDecoder(strings.NewReader(raw)).Decode(&body); err != nil {
+				t.Fatalf("decode error response: %v", err)
+			}
+			if body.Error.Code != test.wantCode {
+				t.Errorf("code = %q, want %q", body.Error.Code, test.wantCode)
+			}
+			if body.Error.RequestID != "test-request-id" {
+				t.Errorf("request_id = %q, want test-request-id", body.Error.RequestID)
+			}
+			if test.name == "repository failure" && strings.Contains(raw, "database secret") {
+				t.Error("response leaked the internal error")
+			}
+		})
+	}
+}
+
+func TestMatchReferenceRejectsMalformedIDs(t *testing.T) {
+	handler := newTestServer(fakePinger{}, fakeMatchReader{}).Handler()
+
+	for _, rawID := range []string{"not-a-uuid", "7C1D3E5F-2A4B-4C6D-8E0F-1A3B5C7D9E2F"} {
+		t.Run(rawID, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(http.MethodGet,
+				"/internal/v1/matches/"+rawID+"/reference", nil)
+			request.Header.Set("X-Request-ID", "test-request-id")
+
+			handler.ServeHTTP(recorder, request)
+
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+			}
+
+			var body errorEnvelope
+			if err := json.NewDecoder(recorder.Body).Decode(&body); err != nil {
+				t.Fatalf("decode error response: %v", err)
+			}
+			if body.Error.Code != "validation_error" {
+				t.Errorf("code = %q, want validation_error", body.Error.Code)
+			}
+			if len(body.Error.Details) != 1 {
+				t.Fatalf("details length = %d, want 1", len(body.Error.Details))
+			}
+			if body.Error.Details[0].Field != "id" || body.Error.Details[0].Reason != "invalid_format" {
+				t.Errorf("detail = %+v, want id/invalid_format", body.Error.Details[0])
+			}
+		})
+	}
+}
+
 func TestRequestIDHeaderIsPropagated(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
+	handler := newTestServer(fakePinger{}, nil).Handler()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	request.Header.Set("X-Request-ID", "test-request-id")
@@ -110,19 +238,29 @@ func TestRequestIDHeaderIsPropagated(t *testing.T) {
 }
 
 func TestRequestIDHeaderIsGenerated(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	handler := newTestServer(fakePinger{}, nil).Handler()
 
-	handler.ServeHTTP(recorder, request)
+	for _, supplied := range []string{"", "invalid request id"} {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+		if supplied != "" {
+			request.Header.Set("X-Request-ID", supplied)
+		}
 
-	if got := recorder.Header().Get("X-Request-ID"); got == "" {
-		t.Error("X-Request-ID is empty, want generated value")
+		handler.ServeHTTP(recorder, request)
+
+		got := recorder.Header().Get("X-Request-ID")
+		if got == "" {
+			t.Error("X-Request-ID is empty, want generated value")
+		}
+		if got == supplied {
+			t.Errorf("X-Request-ID = %q, want a generated replacement", got)
+		}
 	}
 }
 
 func TestHealthRejectsOtherMethods(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
+	handler := newTestServer(fakePinger{}, nil).Handler()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/healthz", nil)
 
