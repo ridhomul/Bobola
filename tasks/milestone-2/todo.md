@@ -260,19 +260,32 @@ proliferate.
 
 ### Player (A)
 
-- [ ] **PL-1** Verify the Phase 1 Player migration covers every approved
+- [x] **PL-1** Verify the Phase 1 Player migration covers every approved
       attribute and constraint.
-- [ ] **PL-2** Create, read, update, and archive behavior; archive is not
+- [x] **PL-2** Create, read, update, and archive behavior; archive is not
       deletion.
-- [ ] **PL-3** Search and filter using only approved fields; bounded pagination.
-- [ ] **PL-4** Status changes validated against G3.
-- [ ] **PL-5** Validation tests for required fields, malformed dates, invalid
+- [x] **PL-3** Search and filter using only approved fields; bounded pagination.
+- [x] **PL-4** Status changes validated against G3.
+- [x] **PL-5** Validation tests for required fields, malformed dates, invalid
       status, and duplicate/invalid jersey numbers as decided in G4.
 - [ ] **PL-6** Integration test against a disposable PostgreSQL database.
-- [ ] **PL-7** OpenAPI and service README updated.
+- [x] **PL-7** OpenAPI and service README updated.
 
 **Done when:** `gofmt`, build, vet, and tests pass; every PRD Player feature is
 covered; no medical or contract field appears in the Player database.
+
+**Observed (2026-11-03):**
+- Public CRUD works through Kong: create, list/search/filter, detail, full
+  update, and archive.
+- Create returned 201 with `Location`; archive returned 204; a duplicate
+  active jersey returned 409; invalid fields returned 400 with ADR-0009
+  details.
+- Default and archived filters return the expected records.
+- Domain validation tests cover required fields, future and pre-1900 dates,
+  nationality, position, foot, height, weight, jersey, and status.
+- Player OpenAPI now documents all public paths and the internal reference.
+- PL-6 remains open; the current verification is manual against the Compose
+  database, not an automated disposable-database test.
 
 ### Match (A)
 

@@ -23,16 +23,57 @@ func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
 
-type fakePlayerReader struct {
-	reference player.Reference
-	err       error
+type fakePlayerStore struct {
+	reference    player.Reference
+	referenceErr error
+
+	created      player.Player
+	createErr    error
+	createdInput player.Player
+
+	found  player.Player
+	getErr error
+
+	updated      player.Player
+	updateErr    error
+	updatedInput player.Player
+
+	archived   player.Player
+	archiveErr error
+
+	list       player.ListResult
+	listErr    error
+	listFilter player.ListFilter
 }
 
-func (f fakePlayerReader) GetReference(context.Context, uuid.UUID) (player.Reference, error) {
-	return f.reference, f.err
+func (f *fakePlayerStore) GetReference(context.Context, uuid.UUID) (player.Reference, error) {
+	return f.reference, f.referenceErr
 }
 
-func newTestServer(pinger Pinger, players PlayerReferenceReader) *Server {
+func (f *fakePlayerStore) Create(_ context.Context, input player.Player) (player.Player, error) {
+	f.createdInput = input
+	return f.created, f.createErr
+}
+
+func (f *fakePlayerStore) GetByID(context.Context, uuid.UUID) (player.Player, error) {
+	return f.found, f.getErr
+}
+
+func (f *fakePlayerStore) Update(_ context.Context, input player.Player) (player.Player, error) {
+	f.updatedInput = input
+	return f.updated, f.updateErr
+}
+
+func (f *fakePlayerStore) Archive(context.Context, uuid.UUID) (player.Player, error) {
+	return f.archived, f.archiveErr
+}
+
+func (f *fakePlayerStore) List(_ context.Context, filter player.ListFilter) (player.ListResult, error) {
+	f.listFilter = filter
+	return f.list, f.listErr
+}
+
+func newTestServer(pinger Pinger, players PlayerStore) *Server {
 	return New(pinger, players, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
@@ -116,23 +157,23 @@ func TestPlayerReference(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		reader     PlayerReferenceReader
+		reader     PlayerStore
 		wantStatus int
 		wantCode   string
 	}{
 		{
 			name:       "active player",
-			reader:     fakePlayerReader{reference: player.Reference{ID: id, Archived: false}},
+			reader:     &fakePlayerStore{reference: player.Reference{ID: id, Archived: false}},
 			wantStatus: http.StatusOK,
 		},
 		{
 			name:       "archived player",
-			reader:     fakePlayerReader{reference: player.Reference{ID: id, Archived: true}},
+			reader:     &fakePlayerStore{reference: player.Reference{ID: id, Archived: true}},
 			wantStatus: http.StatusOK,
 		},
 		{
 			name:       "missing player",
-			reader:     fakePlayerReader{err: player.ErrNotFound},
+			reader:     &fakePlayerStore{referenceErr: player.ErrNotFound},
 			wantStatus: http.StatusNotFound,
 			wantCode:   "not_found",
 		},
@@ -144,7 +185,7 @@ func TestPlayerReference(t *testing.T) {
 		},
 		{
 			name:       "repository failure",
-			reader:     fakePlayerReader{err: errors.New("database secret")},
+			reader:     &fakePlayerStore{referenceErr: errors.New("database secret")},
 			wantStatus: http.StatusInternalServerError,
 			wantCode:   "internal_error",
 		},
@@ -202,7 +243,7 @@ func TestPlayerReference(t *testing.T) {
 }
 
 func TestPlayerReferenceRejectsMalformedIDs(t *testing.T) {
-	handler := newTestServer(fakePinger{}, fakePlayerReader{}).Handler()
+	handler := newTestServer(fakePinger{}, &fakePlayerStore{}).Handler()
 
 	for _, rawID := range []string{"not-a-uuid", "5B0E2F9A-3C4D-4E5F-8A9B-0C1D2E3F4A5B"} {
 		t.Run(rawID, func(t *testing.T) {

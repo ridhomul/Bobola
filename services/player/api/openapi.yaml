@@ -3,14 +3,15 @@ info:
   title: Player Service API
   version: 1.0.0
   description: >-
-    Player profiles, status, archive behavior, and the internal player
-    reference used by Performance, Medical, and Contract. Public domain paths
-    are added in the Player CRUD slice.
+    Player profiles, status, archive behavior, search and filtering, and the
+    internal player reference used by Performance, Medical, and Contract.
 servers:
   - url: /
 tags:
   - name: Health
     description: Liveness and readiness.
+  - name: Players
+    description: Player profile operations.
   - name: Internal
     description: Service-to-service endpoints. Not routed through Kong.
 paths:
@@ -45,7 +46,181 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusUnavailable'
+  /api/v1/players:
+    get:
+      operationId: listPlayers
+      tags: [Players]
+      summary: List players
+      description: >-
+        Returns a bounded page. Archived players are excluded unless
+        `archived=true` or `archived=all`. Unknown query parameters are
+        rejected.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: q
+          in: query
+          description: Case-insensitive full-name search.
+          schema:
+            type: string
+            maxLength: 200
+        - name: position
+          in: query
+          schema:
+            $ref: '#/components/schemas/Position'
+        - name: current_club_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ClubStatus'
+        - name: archived
+          in: query
+          schema:
+            type: string
+            enum: ['false', 'true', 'all']
+            default: 'false'
+        - name: sort
+          in: query
+          description: One allowlisted field, optionally prefixed with `-` for descending.
+          schema:
+            type: string
+            enum:
+              - full_name
+              - -full_name
+              - date_of_birth
+              - -date_of_birth
+              - jersey_number
+              - -jersey_number
+              - created_at
+              - -created_at
+              - updated_at
+              - -updated_at
+            default: full_name
+      responses:
+        '200':
+          description: Player page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    post:
+      operationId: createPlayer
+      tags: [Players]
+      summary: Create a player
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerInput'
+            examples:
+              create:
+                value:
+                  full_name: Synthetic Player
+                  date_of_birth: '2000-01-15'
+                  nationality: ID
+                  position: midfielder
+                  dominant_foot: right
+                  height_cm: 175
+                  weight_kg: 70.5
+                  jersey_number: 8
+      responses:
+        '201':
+          description: Player created.
+          headers:
+            Location:
+              description: URL of the created player.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/players/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PlayerID'
+    get:
+      operationId: getPlayer
+      tags: [Players]
+      summary: Get a player
+      responses:
+        '200':
+          description: Player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    put:
+      operationId: updatePlayer
+      tags: [Players]
+      summary: Replace a player
+      description: Full replacement. Omitted optional fields are cleared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerInput'
+      responses:
+        '200':
+          description: Updated player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/players/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/PlayerID'
+    post:
+      operationId: archivePlayer
+      tags: [Players]
+      summary: Archive a player
+      description: Sets archived_at. The row is retained and is not deleted.
+      responses:
+        '204':
+          description: Player archived.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
   /internal/v1/players/{id}/reference:
+    parameters:
+      - $ref: '#/components/parameters/PlayerID'
     get:
       operationId: getPlayerReference
       tags: [Internal]
@@ -54,14 +229,6 @@ paths:
         Returns only the id and archive flag. Performance, Medical, and
         Contract use this to validate a player reference.
       x-internal: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Player UUID in canonical lowercase form.
-          schema:
-            type: string
-            format: uuid
       responses:
         '200':
           description: Player reference.
@@ -78,6 +245,32 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Page size. Default 50, maximum 200.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      description: Number of matching records to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    PlayerID:
+      name: id
+      in: path
+      required: true
+      description: Player UUID in canonical lowercase form.
+      schema:
+        type: string
+        format: uuid
   schemas:
     StatusOK:
       type: object
@@ -100,6 +293,131 @@ components:
         status:
           type: string
           enum: [unavailable]
+    Position:
+      type: string
+      enum: [goalkeeper, defender, midfielder, forward]
+    DominantFoot:
+      type: string
+      enum: [left, right, both]
+    ClubStatus:
+      type: string
+      enum: [active, loaned_out, suspended, retired, released]
+    PlayerInput:
+      type: object
+      description: >-
+        Mutable player fields. Unknown fields are rejected. current_club_status
+        defaults to active when omitted.
+      required:
+        - full_name
+        - date_of_birth
+        - nationality
+        - position
+        - dominant_foot
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        date_of_birth:
+          type: string
+          format: date
+        nationality:
+          type: string
+          description: ISO 3166-1 alpha-2, uppercase.
+          minLength: 2
+          maxLength: 2
+          pattern: '^[A-Z]{2}$'
+        position:
+          $ref: '#/components/schemas/Position'
+        dominant_foot:
+          $ref: '#/components/schemas/DominantFoot'
+        height_cm:
+          type: integer
+          minimum: 100
+          maximum: 250
+          nullable: true
+        weight_kg:
+          type: number
+          format: double
+          minimum: 20
+          maximum: 250
+          multipleOf: 0.1
+          nullable: true
+        jersey_number:
+          type: integer
+          minimum: 1
+          maximum: 99
+          nullable: true
+        current_club_status:
+          $ref: '#/components/schemas/ClubStatus'
+    Player:
+      type: object
+      required:
+        - id
+        - full_name
+        - date_of_birth
+        - nationality
+        - position
+        - dominant_foot
+        - current_club_status
+        - archived_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        date_of_birth:
+          type: string
+          format: date
+        nationality:
+          type: string
+        position:
+          $ref: '#/components/schemas/Position'
+        dominant_foot:
+          $ref: '#/components/schemas/DominantFoot'
+        height_cm:
+          type: integer
+          nullable: true
+        weight_kg:
+          type: number
+          format: double
+          nullable: true
+        jersey_number:
+          type: integer
+          nullable: true
+        current_club_status:
+          $ref: '#/components/schemas/ClubStatus'
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PlayerList:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Player'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          minimum: 0
     PlayerReference:
       type: object
       required: [id, archived]
@@ -153,7 +471,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: Unique-field collision or invalid state transition.
+      description: Jersey number collision or another state conflict.
       content:
         application/json:
           schema:

@@ -20,22 +20,26 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-// PlayerReferenceReader reads the minimal player reference used by other
-// services.
-type PlayerReferenceReader interface {
+// PlayerStore reads and writes player data.
+type PlayerStore interface {
 	GetReference(ctx context.Context, id uuid.UUID) (player.Reference, error)
+	Create(ctx context.Context, input player.Player) (player.Player, error)
+	GetByID(ctx context.Context, id uuid.UUID) (player.Player, error)
+	Update(ctx context.Context, input player.Player) (player.Player, error)
+	Archive(ctx context.Context, id uuid.UUID) (player.Player, error)
+	List(ctx context.Context, filter player.ListFilter) (player.ListResult, error)
 }
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
 	pinger  Pinger
-	players PlayerReferenceReader
+	players PlayerStore
 	logger  *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
-// players reader makes the reference endpoint return dependency_unavailable.
-func New(pinger Pinger, players PlayerReferenceReader, logger *slog.Logger) *Server {
+// players store makes player endpoints return dependency_unavailable.
+func New(pinger Pinger, players PlayerStore, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -51,6 +55,11 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("GET /api/v1/players", s.handleListPlayers)
+	mux.HandleFunc("POST /api/v1/players", s.handleCreatePlayer)
+	mux.HandleFunc("GET /api/v1/players/{id}", s.handleGetPlayer)
+	mux.HandleFunc("PUT /api/v1/players/{id}", s.handleUpdatePlayer)
+	mux.HandleFunc("POST /api/v1/players/{id}/archive", s.handleArchivePlayer)
 	mux.HandleFunc("GET /internal/v1/players/{id}/reference", s.handlePlayerReference)
 
 	return s.withRequestID(s.logRequests(mux))

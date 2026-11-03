@@ -10,6 +10,10 @@ import (
 // ErrNotFound is returned when a player does not exist.
 var ErrNotFound = errors.New("player not found")
 
+// ErrJerseyConflict is returned when an active player already uses the jersey
+// number.
+var ErrJerseyConflict = errors.New("jersey number already in use")
+
 // Position is a broad player position.
 type Position string
 

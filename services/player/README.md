@@ -9,6 +9,11 @@ its own PostgreSQL database and does not read another service's database.
 | --- | --- | --- |
 | `GET` | `/healthz` | Liveness |
 | `GET` | `/readyz` | Readiness, including a database ping |
+| `GET` | `/api/v1/players` | List, search, filter, and paginate players |
+| `POST` | `/api/v1/players` | Create a player |
+| `GET` | `/api/v1/players/{id}` | Player detail |
+| `PUT` | `/api/v1/players/{id}` | Replace a player |
+| `POST` | `/api/v1/players/{id}/archive` | Archive a player |
 | `GET` | `/internal/v1/players/{id}/reference` | Minimal reference for Performance, Medical, and Contract |
 
 The reference response is:
