@@ -106,34 +106,37 @@ and the order in which the work lands. It does not change Milestone 1 scope.
 ## 4. Collaboration workflow
 
 Chosen model: short-lived branches with pull requests into `main`. `main` is
-protected: no direct pushes, one approving review, passing CI status checks,
-and an up-to-date branch before merge. A is the required reviewer on every B
-pull request; B is the required reviewer on every A pull request, because
-GitHub does not allow self-approval. A merges every pull request. Pull
-requests stay small so review does not become the bottleneck.
+protected: no direct pushes and one approving review. Required CI status
+checks and a strict up-to-date branch are enabled after the first Travis run,
+when the check names are known; until then, the local checks are the gate. A
+is the required reviewer on every B pull request; B is the required reviewer
+on every A pull request, because GitHub does not allow self-approval. A merges
+every pull request. Pull requests stay small so review does not become the
+bottleneck.
 
 ### 4.1 Prerequisites
 
-- [ ] Push `main` to the GitHub remote (owner action; not done yet).
-- [ ] Add B as a collaborator with write access.
-- [ ] Protect `main`: require a pull request, one approving review, passing CI
-      status checks, and a branch up to date with `main`; dismiss stale
-      approvals when new commits are pushed; block force pushes and branch
-      deletion. A reviews B's pull requests; B reviews A's pull requests. Do
-      not grant an admin bypass. The only exception is a documented emergency
-      recorded in the pull request.
-- [ ] Do not add a CODEOWNERS rule. A owns most paths, so a CODEOWNERS
+- [x] Push `main` to the GitHub remote.
+- [x] Add B as a collaborator with write access.
+- [x] Protect `main`: require a pull request, one approving review, dismiss
+      stale approvals when new commits are pushed, block force pushes and
+      branch deletion, require conversation resolution, and enforce the rule
+      for administrators. A reviews B's pull requests; B reviews A's pull
+      requests.
+- [ ] Add required Travis status checks and a strict up-to-date branch after
+      the first pipeline run. The check contexts are not known before then.
+- [x] Do not add a CODEOWNERS rule. A owns most paths, so a CODEOWNERS
       requirement would demand A's approval on A's own pull requests and
       deadlock the repository.
-- [ ] Record that A-only merging is a team rule. GitHub branch protection
+- [x] Record that A-only merging is a team rule. GitHub branch protection
       prevents direct pushes and requires one approval, but a personally
       owned repository cannot restrict which write collaborator clicks merge.
       B must not merge. If strict enforcement is required, move the repository
       to an organization or make B read-only and use forks.
 - [ ] Enable Travis for pull requests and pushes to `main`.
-- [ ] Add `.github/pull_request_template.md` with scope, test evidence,
+- [x] Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
-- [ ] Agree the review SLA: one business day for the required reviewer.
+- [x] Agree the review SLA: one business day for the required reviewer.
 - [ ] Share secrets through an approved password manager, never through Git,
       chat, or `.env.example`.
 - [ ] B reads `AGENTS.md`, `CONSTRAINTS.md`, the PRD, ADR-0001–0008, and the
