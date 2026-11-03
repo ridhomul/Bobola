@@ -1,0 +1,46 @@
+_format_version: "3.0"
+
+# DB-less declarative configuration. Kong loads this file at startup and needs
+# no database. Public routes only: internal service-to-service endpoints under
+# /internal/... are deliberately not routed here. See ADR-0003.
+
+services:
+  - name: player
+    url: http://player:8080
+    routes:
+      - name: player-api
+        paths:
+          - /api/v1/players
+        strip_path: false
+
+  - name: performance
+    url: http://performance:8080
+    routes:
+      - name: performance-api
+        paths:
+          - /api/v1/performances
+        strip_path: false
+
+  - name: match
+    url: http://match:8080
+    routes:
+      - name: match-api
+        paths:
+          - /api/v1/matches
+        strip_path: false
+
+  - name: medical
+    url: http://medical:8080
+    routes:
+      - name: medical-api
+        paths:
+          - /api/v1/medical
+        strip_path: false
+
+  - name: contract
+    url: http://contract:8080
+    routes:
+      - name: contract-api
+        paths:
+          - /api/v1/contracts
+        strip_path: false

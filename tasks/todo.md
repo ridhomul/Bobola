@@ -366,20 +366,20 @@ its own database. Do not create tables.
 upstream service and one route per domain, matching ADR-0003 paths.
 
 **Acceptance criteria:**
-- [ ] `_format_version` is `3.0`.
-- [ ] Services point to `http://player:8080`, `http://performance:8080`,
+- [x] `_format_version` is `3.0`.
+- [x] Services point to `http://player:8080`, `http://performance:8080`,
       `http://match:8080`, `http://medical:8080`, and
       `http://contract:8080`.
-- [ ] Routes are `/api/v1/players`, `/api/v1/performances`,
+- [x] Routes are `/api/v1/players`, `/api/v1/performances`,
       `/api/v1/matches`, `/api/v1/medical`, and `/api/v1/contracts`.
-- [ ] `strip_path: false` preserves the full path for the service.
-- [ ] No auth, rate-limiting, or other plugin is added yet.
-- [ ] Kong Admin API is not routed through the proxy.
-- [ ] `kong config parse` succeeds without a database.
+- [x] `strip_path: false` preserves the full path for the service.
+- [x] No auth, rate-limiting, or other plugin is added yet.
+- [x] Kong Admin API is not routed through the proxy.
+- [x] `kong config parse` succeeds without a database.
 
 **Verification:**
-- [ ] `docker run --rm -v "$PWD/deploy/kong:/kong:ro" kong:3.9.4 kong config parse /kong/kong.yml`
-- [ ] `python3 -c "import yaml; d=yaml.safe_load(open('deploy/kong/kong.yml')); assert len(d['services']) == 5; print([s['name'] for s in d['services']])"`
+- [x] `docker run --rm -e KONG_DATABASE=off -v "$PWD/deploy/kong:/kong:ro" kong:3.9.4 kong config parse /kong/kong.yml`
+- [x] `python3 -c "import yaml; d=yaml.safe_load(open('deploy/kong/kong.yml')); assert len(d['services']) == 5; print([s['name'] for s in d['services']])"`
 
 **Dependencies:** Task 1
 
