@@ -46,9 +46,9 @@ docker compose config
 ## Review and merge
 
 - [ ] Author fixed failing checks on this branch
-- [ ] One approving review from the other owner: A reviews B's PRs; B reviews
-      A's PRs
+- [ ] For B's PRs: A reviewed and approved this change. For A's optional PRs:
+      any review is recorded below.
 - [ ] Branch is up to date with `main`; stale approvals dismissed after new
       commits
 - [ ] A squash-merges and deletes the branch; B does not merge
-- [ ] Any emergency bypass is recorded here and reviewed afterwards
+- [ ] Any admin bypass is recorded in the pull request or commit message

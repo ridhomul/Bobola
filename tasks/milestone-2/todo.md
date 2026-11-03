@@ -14,27 +14,26 @@ been run. Open decision gates stay unchecked.
       task.
 - [x] **A** Push `main` to GitHub and add B as a collaborator with write
       access.
-- [x] **A/B** Protect `main`: require a pull request, one approving review,
+- [x] **A/B** Protect `main`: require a pull request and one approving review,
       dismiss stale approvals when new commits are pushed, block force pushes
-      and branch deletion, require conversation resolution, and enforce the
-      rule for administrators. A reviews B's pull requests; B reviews A's
-      pull requests.
+      and branch deletion, and require conversation resolution. Admin bypass
+      is enabled so A can push directly; B remains subject to every rule.
 - [ ] **A** Add required Travis status checks and a strict up-to-date branch
       after the first pipeline run; the check contexts are not known before
       then.
 - [x] **A/B** Agree the one-business-day review SLA and the escalation rule:
       B's PR waits if A is unavailable; A may take over B's branch with a
-      note and records the takeover. A branch-protection bypass is a separate
+      note and records the takeover. A branch-protection bypass for this is a
       documented emergency.
-- [x] **A/B** Confirm check ownership: B fixes B's branch; A fixes A's branch
-      and pipeline or infrastructure failures; no one merges a red PR.
+- [x] **A/B** Confirm check ownership: B fixes B's branch; A runs the full
+      local checks before a direct push and fixes pipeline or infrastructure
+      failures; no one disables checks or tests to make anything green.
 - [x] **A** Do not add a CODEOWNERS rule; it would demand A's approval on A's
       own PRs and deadlock the repository.
-- [x] **A/B** Record the limitation: A-only merging is a team rule. A
-      personally owned repository cannot restrict which write collaborator
-      merges. B must not merge. Strict enforcement requires an organization or
-      a read-only B with fork-based PRs.
-- [x] **A/B** Confirm that A merges every PR and B never merges to `main`.
+- [x] **A/B** Record the merge rule: B never pushes to `main` and never
+      merges. A merges B's PRs or pushes directly.
+- [x] **A/B** Confirm that A may push directly as repository administrator.
+      A records the reason when bypassing review for a non-trivial change.
 - [x] **A** Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
 - [ ] **B** Clone the repository, install the pinned toolchain, run the
