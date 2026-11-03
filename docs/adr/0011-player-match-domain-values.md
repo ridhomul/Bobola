@@ -1,6 +1,6 @@
 # ADR-0011: Player and Match domain values and validation
 
-- **Status:** Proposed for product-owner approval
+- **Status:** Accepted
 - **Date:** 2026-11-03
 - **Supersedes:** none
 
@@ -136,9 +136,9 @@ Scores are non-negative integers with no upper bound in the domain model.
   why. Performance should not create a record for a `scheduled`, `postponed`,
   or `cancelled` match; G5 confirms the exact rule.
 
-## Approval requested
+## Approval
 
-Approve or change:
+Approved 2026-11-03:
 
 1. Player status values: `active`, `loaned_out`, `suspended`, `retired`,
    `released`. Injury is not a club status.

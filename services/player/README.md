@@ -1,0 +1,70 @@
+# Player Service
+
+Owns player profiles and player status for Football Club OS. The service has
+its own PostgreSQL database and does not read another service's database.
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/healthz` | Liveness |
+| `GET` | `/readyz` | Readiness, including a database ping |
+| `GET` | `/internal/v1/players/{id}/reference` | Minimal reference for Performance, Medical, and Contract |
+
+The reference response is:
+
+```json
+{ "id": "5b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b", "archived": false }
+```
+
+A missing player returns `404 not_found`; a malformed UUID returns
+`400 validation_error`. Errors use
+[ADR-0009](../../docs/adr/0009-error-schema.md).
+
+`/internal/...` is not routed through Kong. It is reachable only from other
+containers on the backend network. Milestone 2 has no authentication; do not
+expose it outside the local stack.
+
+## Configuration
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SERVICE_NAME` | no | Log field; defaults to `player` |
+| `PORT` | no | HTTP port; defaults to `8080` |
+| `DATABASE_URL` | yes | PostgreSQL DSN for `fcos_player` |
+
+## Migrations
+
+Migrations use goose and are embedded in the service image
+([ADR-0010](../../docs/adr/0010-migrations.md)).
+
+From the repository root:
+
+```bash
+cd services/player
+DATABASE_URL='postgres://...' go run ./cmd/migrate up
+DATABASE_URL='postgres://...' go run ./cmd/migrate status
+```
+
+In Compose, `player-migrate` runs `up` once before the Player service starts.
+Check it with:
+
+```bash
+cd deploy
+docker compose run --rm player-migrate status
+```
+
+Production is forward-only. Do not use `down` outside a disposable database.
+
+## Tests
+
+```bash
+cd services/player
+gofmt -l .
+go build ./...
+go vet ./...
+go test ./...
+```
+
+There is no migration integration test yet; it belongs to the Player CRUD
+slice.

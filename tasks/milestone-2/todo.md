@@ -78,32 +78,33 @@ stays open until the migration tooling exists in Phase 1.
 
 ### G3: Domain value lists
 
-- [ ] **A** Collect proposed values for player status, position, dominant foot,
+- [x] **A** Collect proposed values for player status, position, dominant foot,
       and match status.
 - [ ] **B** Collect proposed values for contract status and the medical
       rehabilitation/recovery/availability statuses.
 - [ ] **A/B** Review each other's lists.
-- [ ] **A** Obtain product-owner approval and record the lists.
-- [ ] **A** Update the schema plan; leave unapproved values `[VERIFY]`.
+- [x] **A** Obtain product-owner approval and record the Player/Match lists.
+- [x] **A** Update the schema plan; leave unapproved values `[VERIFY]`.
 
 **Done when:** every check constraint or lookup table maps to an approved list.
 
-**Observed:** A's Player/Match proposal is drafted in
-[ADR-0011](../../docs/adr/0011-player-match-domain-values.md). It is not
-approved yet. B's Medical/Contract lists remain open.
+**Observed:** [ADR-0011](../../docs/adr/0011-player-match-domain-values.md) is
+accepted for Player and Match on 2026-11-03. B's Medical/Contract lists remain
+open, so G3 is only partially closed.
 
 ### G4: Units and validation
 
-- [ ] **A** Decide height/weight units, date-of-birth bounds, jersey-number
+- [x] **A** Decide height/weight units, date-of-birth bounds, jersey-number
       uniqueness, final-score shape, and archive semantics.
-- [ ] **A** Record the decisions with the G3 output.
+- [x] **A** Record the decisions with the G3 output.
 - [ ] **A** Add the corresponding validation tests to the Player and Match
       slices.
 
 **Done when:** no Player or Match field is modeled on a guess.
 
-**Observed:** ADR-0011 contains the proposed units and validation rules. The
-owner has not approved them, and no validation tests exist yet.
+**Observed:** ADR-0011 records the accepted units and validation rules.
+Player enum tests and the database constraints are in place. Match validation
+tests and the full Player form validation arrive with their CRUD slices.
 
 ### G5: Performance metrics
 
@@ -154,23 +155,38 @@ endpoint.
 
 ### FND-1: Service slice checklist
 
-- [ ] **A** Write the standard order for migration, domain, repository,
+- [x] **A** Write the standard order for migration, domain, repository,
       handler, tests, OpenAPI, and README.
 - [ ] **B** Use it for the first Performance slice and report friction.
 
 **Done when:** both owners follow the same structure.
 
+**Observed:** [service-slice-checklist.md](service-slice-checklist.md) is
+written. B has not used it yet.
+
 ### FND-2: Player reference endpoint
 
-- [ ] **A** After G3/G4, add the full Player migration, including the approved
+- [x] **A** After G3/G4, add the full Player migration, including the approved
       Player attributes, UUID key, timestamps, and `archived_at`.
-- [ ] **A** Add the `Player` domain model.
-- [ ] **A** Implement `GET /internal/v1/players/{id}/reference`.
-- [ ] **A** Return 200 with `id` and `archived`, or 404.
-- [ ] **A** Add handler tests for found, missing, and malformed IDs.
-- [ ] **A** Confirm Kong has no `/internal` route.
+- [x] **A** Add the `Player` domain model.
+- [x] **A** Implement `GET /internal/v1/players/{id}/reference`.
+- [x] **A** Return 200 with `id` and `archived`, or 404.
+- [x] **A** Add handler tests for found, missing, and malformed IDs.
+- [x] **A** Confirm Kong has no `/internal` route.
 
 **Done when:** Performance, Medical, and Contract can validate a player.
+
+**Observed (2026-11-03):**
+- Migration `0001_create_players.sql` applied through `player-migrate`; goose
+  version is 1.
+- Active and archived references returned the expected `id`/`archived` bodies.
+- Missing player returned 404 `not_found`; malformed UUID returned 400
+  `validation_error`; the runtime envelope matched ADR-0009.
+- Duplicate active jersey, invalid status, nationality, date of birth, and
+  height were rejected by the database constraints. An active player could
+  reuse a jersey held by an archived player.
+- Player unit and handler tests pass. `/internal` remains absent from Kong and
+  is denied by Nginx.
 
 ### FND-3: Match reference endpoint
 

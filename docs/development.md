@@ -125,7 +125,33 @@ clean local reset is intended.
 creates one login role and one database per service. It runs only when the
 PostgreSQL volume is empty. The roles are not superusers and cannot connect to
 each other's databases. No tables are created; schema migrations belong to
-Milestone 2 and [ADR-0007](adr/0007-schema-conventions.md).
+each service under [ADR-0007](adr/0007-schema-conventions.md) and
+[ADR-0010](adr/0010-migrations.md).
+
+### Database migrations
+
+Migrations use goose and are embedded in the service image. Compose runs a
+one-shot `<service>-migrate` container before the service starts. The Player
+service is the first one wired this way.
+
+```bash
+cd deploy
+docker compose run --rm player-migrate status
+docker compose run --rm player-migrate up
+```
+
+Against a direct DSN:
+
+```bash
+cd services/player
+DATABASE_URL='postgres://...' go run ./cmd/migrate up
+DATABASE_URL='postgres://...' go run ./cmd/migrate status
+DATABASE_URL='postgres://...' go run ./cmd/migrate version
+```
+
+Production is forward-only. Do not run down migrations outside a disposable
+database. A failed migration blocks the new service version; the previous
+version remains running until the migration succeeds.
 
 ### Smoke script
 

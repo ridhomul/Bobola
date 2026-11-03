@@ -33,6 +33,23 @@ services:
     networks:
       - backend
 
+  player-migrate:
+    build:
+      context: ../services/player
+    <<: *service-defaults
+    restart: "no"
+    entrypoint:
+      - /app/migrate
+    command:
+      - up
+    environment:
+      DATABASE_URL: postgres://fcos_player:${PLAYER_DB_PASSWORD:?set PLAYER_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_player?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
   player:
     build:
       context: ../services/player
@@ -44,6 +61,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      player-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 10s

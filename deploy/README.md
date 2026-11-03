@@ -97,6 +97,26 @@ The script checks container health, frontend delivery, Kong routing for every
 isolation. It prints `ok` and `FAIL` lines and exits non-zero if any check
 fails. It never prints environment values.
 
+## Migrations
+
+Each service owns its schema. Migrations run as one-shot Compose services
+before the service starts, following
+[ADR-0010](../docs/adr/0010-migrations.md).
+
+`docker compose up -d --build` runs `player-migrate` and starts Player only
+after it exits successfully. The migrate container is expected to finish and
+will not appear in `docker compose ps` without `-a`.
+
+Check the applied version:
+
+```bash
+cd deploy
+docker compose run --rm player-migrate status
+```
+
+Production is forward-only. Do not run down migrations outside a disposable
+database.
+
 ## Logs
 
 ```bash

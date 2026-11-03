@@ -8,7 +8,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/player/internal/player"
 )
 
 type fakePinger struct {
@@ -19,12 +23,23 @@ func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
 
-func newTestServer(pinger Pinger) *Server {
-	return New(pinger, slog.New(slog.NewTextHandler(io.Discard, nil)))
+type fakePlayerReader struct {
+	reference player.Reference
+	err       error
 }
 
+func (f fakePlayerReader) GetReference(context.Context, uuid.UUID) (player.Reference, error) {
+	return f.reference, f.err
+}
+
+func newTestServer(pinger Pinger, players PlayerReferenceReader) *Server {
+	return New(pinger, players, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+const contentTypeJSON = "application/json; charset=utf-8"
+
 func TestHealth(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
+	handler := newTestServer(fakePinger{}, nil).Handler()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 
@@ -33,8 +48,8 @@ func TestHealth(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
 	}
-	if got := recorder.Header().Get("Content-Type"); got != "application/json" {
-		t.Errorf("Content-Type = %q, want application/json", got)
+	if got := recorder.Header().Get("Content-Type"); got != contentTypeJSON {
+		t.Errorf("Content-Type = %q, want %q", got, contentTypeJSON)
 	}
 
 	var body map[string]string
@@ -75,7 +90,7 @@ func TestReady(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			handler := newTestServer(test.pinger).Handler()
+			handler := newTestServer(test.pinger, nil).Handler()
 			recorder := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 
@@ -96,8 +111,131 @@ func TestReady(t *testing.T) {
 	}
 }
 
+func TestPlayerReference(t *testing.T) {
+	id := uuid.MustParse("5b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b")
+
+	tests := []struct {
+		name       string
+		reader     PlayerReferenceReader
+		wantStatus int
+		wantCode   string
+	}{
+		{
+			name:       "active player",
+			reader:     fakePlayerReader{reference: player.Reference{ID: id, Archived: false}},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:       "archived player",
+			reader:     fakePlayerReader{reference: player.Reference{ID: id, Archived: true}},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:       "missing player",
+			reader:     fakePlayerReader{err: player.ErrNotFound},
+			wantStatus: http.StatusNotFound,
+			wantCode:   "not_found",
+		},
+		{
+			name:       "reader unavailable",
+			reader:     nil,
+			wantStatus: http.StatusServiceUnavailable,
+			wantCode:   "dependency_unavailable",
+		},
+		{
+			name:       "repository failure",
+			reader:     fakePlayerReader{err: errors.New("database secret")},
+			wantStatus: http.StatusInternalServerError,
+			wantCode:   "internal_error",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			handler := newTestServer(fakePinger{}, test.reader).Handler()
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(http.MethodGet,
+				"/internal/v1/players/"+id.String()+"/reference", nil)
+			request.Header.Set("X-Request-ID", "test-request-id")
+
+			handler.ServeHTTP(recorder, request)
+
+			if recorder.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d", recorder.Code, test.wantStatus)
+			}
+
+			raw := recorder.Body.String()
+
+			if test.wantStatus == http.StatusOK {
+				var body struct {
+					ID       string `json:"id"`
+					Archived bool   `json:"archived"`
+				}
+				if err := json.NewDecoder(strings.NewReader(raw)).Decode(&body); err != nil {
+					t.Fatalf("decode response: %v", err)
+				}
+				if body.ID != id.String() {
+					t.Errorf("id = %q, want %q", body.ID, id.String())
+				}
+				wantArchived := test.name == "archived player"
+				if body.Archived != wantArchived {
+					t.Errorf("archived = %v, want %v", body.Archived, wantArchived)
+				}
+				return
+			}
+
+			var body errorEnvelope
+			if err := json.NewDecoder(strings.NewReader(raw)).Decode(&body); err != nil {
+				t.Fatalf("decode error response: %v", err)
+			}
+			if body.Error.Code != test.wantCode {
+				t.Errorf("code = %q, want %q", body.Error.Code, test.wantCode)
+			}
+			if body.Error.RequestID != "test-request-id" {
+				t.Errorf("request_id = %q, want test-request-id", body.Error.RequestID)
+			}
+			if test.name == "repository failure" && strings.Contains(raw, "database secret") {
+				t.Error("response leaked the internal error")
+			}
+		})
+	}
+}
+
+func TestPlayerReferenceRejectsMalformedIDs(t *testing.T) {
+	handler := newTestServer(fakePinger{}, fakePlayerReader{}).Handler()
+
+	for _, rawID := range []string{"not-a-uuid", "5B0E2F9A-3C4D-4E5F-8A9B-0C1D2E3F4A5B"} {
+		t.Run(rawID, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(http.MethodGet,
+				"/internal/v1/players/"+rawID+"/reference", nil)
+			request.Header.Set("X-Request-ID", "test-request-id")
+
+			handler.ServeHTTP(recorder, request)
+
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+			}
+
+			var body errorEnvelope
+			if err := json.NewDecoder(recorder.Body).Decode(&body); err != nil {
+				t.Fatalf("decode error response: %v", err)
+			}
+			if body.Error.Code != "validation_error" {
+				t.Errorf("code = %q, want validation_error", body.Error.Code)
+			}
+			if len(body.Error.Details) != 1 {
+				t.Fatalf("details length = %d, want 1", len(body.Error.Details))
+			}
+			if body.Error.Details[0].Field != "id" || body.Error.Details[0].Reason != "invalid_format" {
+				t.Errorf("detail = %+v, want id/invalid_format", body.Error.Details[0])
+			}
+		})
+	}
+}
+
 func TestRequestIDHeaderIsPropagated(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
+	handler := newTestServer(fakePinger{}, nil).Handler()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	request.Header.Set("X-Request-ID", "test-request-id")
@@ -110,19 +248,29 @@ func TestRequestIDHeaderIsPropagated(t *testing.T) {
 }
 
 func TestRequestIDHeaderIsGenerated(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	handler := newTestServer(fakePinger{}, nil).Handler()
 
-	handler.ServeHTTP(recorder, request)
+	for _, supplied := range []string{"", "invalid request id"} {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+		if supplied != "" {
+			request.Header.Set("X-Request-ID", supplied)
+		}
 
-	if got := recorder.Header().Get("X-Request-ID"); got == "" {
-		t.Error("X-Request-ID is empty, want generated value")
+		handler.ServeHTTP(recorder, request)
+
+		got := recorder.Header().Get("X-Request-ID")
+		if got == "" {
+			t.Error("X-Request-ID is empty, want generated value")
+		}
+		if got == supplied {
+			t.Errorf("X-Request-ID = %q, want a generated replacement", got)
+		}
 	}
 }
 
 func TestHealthRejectsOtherMethods(t *testing.T) {
-	handler := newTestServer(fakePinger{}).Handler()
+	handler := newTestServer(fakePinger{}, nil).Handler()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/healthz", nil)
 

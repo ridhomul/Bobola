@@ -55,7 +55,9 @@ forward-only.
 ### Execution model
 
 - `cmd/migrate` reads `DATABASE_URL` and supports `up`, `status`, and `version`.
-  `down` is available only for disposable local databases.
+  A `down` command is not exposed by default. If it is added for local testing,
+  it must require an explicit guard and must never run in staging or
+  production.
 - Migrations are **not** run automatically when the service starts.
 - Compose uses a one-shot migrate container per service, built from the same
   service image. The service starts only after its migration exits

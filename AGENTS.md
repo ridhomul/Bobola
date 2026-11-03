@@ -725,6 +725,8 @@ Resolved by approved ADRs and runbooks:
 -   Kong DB-less mode --- `docs/adr/0008-kong-dbless.md`.
 -   Canonical API error schema --- `docs/adr/0009-error-schema.md`.
 -   Database migrations --- `docs/adr/0010-migrations.md`.
+-   Player and Match domain values ---
+    `docs/adr/0011-player-match-domain-values.md`.
 -   Backup retention and recovery objectives ---
     `docs/operations/backup-restore.md`.
 -   Production release approval ---

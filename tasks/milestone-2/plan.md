@@ -227,8 +227,8 @@ stay `[VERIFY]` until the product owner decides.
 | --- | --- | --- | --- | --- | --- |
 | G1 | Canonical error response schema and status mapping | Every endpoint | A | ADR-0009 | Accepted; B review pending |
 | G2 | Migration tool and execution model | Every schema task | A | ADR-0010 | Accepted; B review pending |
-| G3 | Domain value lists: player status, position, dominant foot, match status, contract status, medical rehabilitation/recovery/availability statuses | Player, Match, Medical, Contract schemas | A for Player/Match; B for Medical/Contract; product-owner approval | ADR-0011 (proposed) | Proposal drafted for Player/Match; owner approval pending |
-| G4 | Units and validation: height/weight units, date-of-birth bounds, jersey-number uniqueness, final-score shape, archive semantics for dependent records | Player and Match schemas | A with product owner | ADR-0011 (proposed) | Proposal drafted; owner approval pending |
+| G3 | Domain value lists: player status, position, dominant foot, match status, contract status, medical rehabilitation/recovery/availability statuses | Player, Match, Medical, Contract schemas | A for Player/Match; B for Medical/Contract; product-owner approval | ADR-0011 | Player/Match accepted; B Medical/Contract lists open |
+| G4 | Units and validation: height/weight units, date-of-birth bounds, jersey-number uniqueness, final-score shape, archive semantics for dependent records | Player and Match schemas | A with product owner | ADR-0011 | Accepted |
 | G5 | Performance metric definitions: passing statistics, defensive statistics, other approved metrics, and what "period" means | Performance schema and summary | B with product owner; A review | PRD addendum | Open |
 | G6 | Contract money: currency and salary representation; renewal-information shape; profile-photo representation | Contract and Player schemas | B for Contract; A for Profile Photo; product-owner approval | PRD addendum | Open |
 | G7 | Pagination, filtering, sorting, and OpenAPI conventions | List endpoints and frontend | A | `docs/api-conventions.md` | Accepted; B review pending |
