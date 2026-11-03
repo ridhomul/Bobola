@@ -1,0 +1,199 @@
+name: fcos
+
+# Shared container settings. Every long-running container restarts unless it
+# was stopped deliberately, and no process may gain privileges through setuid
+# or setgid binaries.
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    image: postgres:18.6
+    <<: *service-defaults
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in deploy/.env}
+      PLAYER_DB_PASSWORD: ${PLAYER_DB_PASSWORD:?set PLAYER_DB_PASSWORD in deploy/.env}
+      PERFORMANCE_DB_PASSWORD: ${PERFORMANCE_DB_PASSWORD:?set PERFORMANCE_DB_PASSWORD in deploy/.env}
+      MATCH_DB_PASSWORD: ${MATCH_DB_PASSWORD:?set MATCH_DB_PASSWORD in deploy/.env}
+      MEDICAL_DB_PASSWORD: ${MEDICAL_DB_PASSWORD:?set MEDICAL_DB_PASSWORD in deploy/.env}
+      CONTRACT_DB_PASSWORD: ${CONTRACT_DB_PASSWORD:?set CONTRACT_DB_PASSWORD in deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+  player:
+    build:
+      context: ../services/player
+    <<: *service-defaults
+    environment:
+      SERVICE_NAME: player
+      PORT: "8080"
+      DATABASE_URL: postgres://fcos_player:${PLAYER_DB_PASSWORD:?set PLAYER_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_player?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+  performance:
+    build:
+      context: ../services/performance
+    <<: *service-defaults
+    environment:
+      SERVICE_NAME: performance
+      PORT: "8080"
+      DATABASE_URL: postgres://fcos_performance:${PERFORMANCE_DB_PASSWORD:?set PERFORMANCE_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_performance?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+  match:
+    build:
+      context: ../services/match
+    <<: *service-defaults
+    environment:
+      SERVICE_NAME: match
+      PORT: "8080"
+      DATABASE_URL: postgres://fcos_match:${MATCH_DB_PASSWORD:?set MATCH_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_match?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+  medical:
+    build:
+      context: ../services/medical
+    <<: *service-defaults
+    environment:
+      SERVICE_NAME: medical
+      PORT: "8080"
+      DATABASE_URL: postgres://fcos_medical:${MEDICAL_DB_PASSWORD:?set MEDICAL_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_medical?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+  contract:
+    build:
+      context: ../services/contract
+    <<: *service-defaults
+    environment:
+      SERVICE_NAME: contract
+      PORT: "8080"
+      DATABASE_URL: postgres://fcos_contract:${CONTRACT_DB_PASSWORD:?set CONTRACT_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_contract?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+
+  kong:
+    image: kong:3.9.4
+    <<: *service-defaults
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 127.0.0.1:8001
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+    volumes:
+      - ./kong/kong.yml:/kong/kong.yml:ro
+    depends_on:
+      player:
+        condition: service_healthy
+      performance:
+        condition: service_healthy
+      match:
+        condition: service_healthy
+      medical:
+        condition: service_healthy
+      contract:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - edge
+      - backend
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    <<: *service-defaults
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      kong:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - edge
+
+networks:
+  # Host-facing traffic: frontend to Kong only.
+  edge:
+  # Service-to-service traffic: Kong, PostgreSQL, and the five services. No
+  # container on this network publishes a host port.
+  backend:
+    internal: true
+
+volumes:
+  postgres-data:

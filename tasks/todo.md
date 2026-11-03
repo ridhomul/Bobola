@@ -451,37 +451,62 @@ into one local baseline with health checks, dependency ordering, isolated
 networks, and a single published port.
 
 **Acceptance criteria:**
-- [ ] `deploy/compose.yaml` defines frontend, kong, postgres, player,
+- [x] `deploy/compose.yaml` defines frontend, kong, postgres, player,
       performance, match, medical, and contract.
-- [ ] PostgreSQL has a named volume and a `pg_isready` health check.
-- [ ] Every Go service waits for PostgreSQL to be healthy and has a
+- [x] PostgreSQL has a named volume and a `pg_isready` health check.
+- [x] Every Go service waits for PostgreSQL to be healthy and has a
       readiness health check.
-- [ ] Kong waits for the five services and mounts the declarative config.
-- [ ] The frontend waits for Kong and is published only on
+- [x] Kong waits for the five services and mounts the declarative config.
+- [x] The frontend waits for Kong and is published only on
       `127.0.0.1:${FRONTEND_PORT:-8080}`.
-- [ ] PostgreSQL, Kong Admin, and service ports are not published.
-- [ ] `edge` and `backend` networks are separate.
-- [ ] Containers use `restart: unless-stopped` and
+- [x] PostgreSQL, Kong Admin, and service ports are not published.
+- [x] `edge` and `backend` networks are separate.
+- [x] Containers use `restart: unless-stopped` and
       `security_opt: [no-new-privileges:true]`.
-- [ ] `deploy/.env.example` documents every required variable with
+- [x] `deploy/.env.example` documents every required variable with
       placeholders and no real secret.
-- [ ] `deploy/README.md` documents start, stop, logs, and the destructive
+- [x] `deploy/README.md` documents start, stop, logs, and the destructive
       `down -v` reset.
-- [ ] `deploy/.env` is ignored by Git.
+- [x] `deploy/.env` is ignored by Git.
 
 **Verification:**
-- [ ] `cd deploy && docker compose config` succeeds.
-- [ ] `cd deploy && cp .env.example .env` then replace placeholders
+- [x] `cd deploy && docker compose config` succeeds.
+- [x] `cd deploy && cp .env.example .env` then replace placeholders
       locally; never commit `.env`.
-- [ ] `cd deploy && docker compose up -d --build`
-- [ ] `cd deploy && docker compose ps` shows every container healthy
+- [x] `cd deploy && docker compose up -d --build`
+- [x] `cd deploy && docker compose ps` shows every container healthy
       within 120 seconds.
-- [ ] `curl -fsS http://127.0.0.1:8080/ | grep -q '<app-root'`
-- [ ] `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/players`
+- [x] `curl -fsS http://127.0.0.1:8080/ | grep -q '<app-root'`
+- [x] `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/players`
       returns 404, not 502 or 503, proving Kong reached the service.
-- [ ] `docker compose port postgres 5432` fails; `docker compose port kong 8001`
+- [x] `docker compose port postgres 5432` fails; `docker compose port kong 8001`
       fails; `docker compose port frontend 8080` succeeds.
-- [ ] `cd deploy && docker compose down` preserves the volume.
+- [x] `cd deploy && docker compose down` preserves the volume.
+
+**Observed results (2026-11-03):**
+- The host already runs an unrelated container on `0.0.0.0:8080`, so the
+  local `.env` used `FRONTEND_PORT=8090` for this run. The default remains
+  `8080`; the bind address is always `127.0.0.1`.
+- All eight containers reached `healthy` in about 35 seconds.
+- `/` returned `<app-root>`; `/api/v1/{players,performances,matches,medical,contracts}`
+  all returned 404 from the Go mux, proving Kong routed to each service.
+  `/internal/v1/...` returned 404 through Nginx and 404 directly from Kong.
+- Readiness inside every service returned `{"status":"ready"}`.
+- `docker compose config` showed exactly one published port, the frontend.
+- `docker port` failed for PostgreSQL `5432` and Kong Admin `8001`. Compose
+  v5.6 prints `:0` with exit 0 for an unpublished port instead of failing;
+  `docker port` is the reliable check on this host.
+- `docker compose down` removed the containers and networks but kept the
+  `fcos_postgres-data` volume. A subsequent `up -d` reused it and did not
+  rerun the initialization script.
+- Logs contained request IDs and no test passwords.
+
+**Files changed:** `deploy/compose.yaml`, `deploy/.env.example`,
+`deploy/README.md`, `deploy/nginx/default.conf` (explicit `/internal` 404).
+
+**Host caveat:** this machine already uses port 8080 for an unrelated
+service. That is a local port collision, not a stack defect. Document the
+chosen `FRONTEND_PORT` before starting the stack.
 
 **Dependencies:** Tasks 2–6, 9, 10, 11
 
@@ -496,11 +521,11 @@ networks, and a single published port.
 
 ## Checkpoint C: Compose baseline
 
-- [ ] All eight containers are healthy.
-- [ ] Angular is reachable through Nginx.
-- [ ] Kong routes reach each service.
-- [ ] Only the frontend port is published.
-- [ ] Logs contain request IDs and no secrets.
+- [x] All eight containers are healthy.
+- [x] Angular is reachable through Nginx.
+- [x] Kong routes reach each service.
+- [x] Only the frontend port is published.
+- [x] Logs contain request IDs and no secrets.
 - [ ] Review the running baseline with the project owner before
       continuing.
 
