@@ -27,6 +27,8 @@ WORKDIR /app
 COPY --from=build /out/server /app/server
 COPY --from=build /out/migrate /app/migrate
 
+RUN mkdir -p /app/data/profile-photos && chown -R app:app /app/data
+
 USER app
 
 EXPOSE 8080

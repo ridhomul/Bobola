@@ -6,7 +6,7 @@ They follow [API conventions](../api-conventions.md) and the
 
 | Service | Contract | Status |
 | --- | --- | --- |
-| Player | [services/player/api/openapi.yaml](../../services/player/api/openapi.yaml) | Public CRUD and internal reference documented |
+| Player | [services/player/api/openapi.yaml](../../services/player/api/openapi.yaml) | Public CRUD, profile photo, and internal reference documented |
 | Match | [services/match/api/openapi.yaml](../../services/match/api/openapi.yaml) | Public CRUD and internal reference documented |
 | Performance | [services/performance/api/openapi.yaml](../../services/performance/api/openapi.yaml) | Health/readiness skeleton; domain paths pending B |
 | Medical | [services/medical/api/openapi.yaml](../../services/medical/api/openapi.yaml) | Health/readiness skeleton; domain paths pending B |

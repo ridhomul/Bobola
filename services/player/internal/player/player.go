@@ -89,6 +89,7 @@ type Player struct {
 	JerseyNumber      *int
 	CurrentClubStatus ClubStatus
 	ArchivedAt        *time.Time
+	ProfilePhotoPath  *string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 }

@@ -218,6 +218,77 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/players/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/PlayerID'
+    put:
+      operationId: uploadPlayerPhoto
+      tags: [Players]
+      summary: Upload or replace a profile photo
+      description: >-
+        Accepts one JPEG or PNG file up to 5 MiB. The image is re-encoded as a
+        normalized JPEG; EXIF and other metadata are removed.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Player with the new photo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    get:
+      operationId: getPlayerPhoto
+      tags: [Players]
+      summary: Get a profile photo
+      responses:
+        '200':
+          description: Normalized JPEG profile photo.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    delete:
+      operationId: deletePlayerPhoto
+      tags: [Players]
+      summary: Delete a profile photo
+      responses:
+        '204':
+          description: Photo deleted or already absent.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
   /internal/v1/players/{id}/reference:
     parameters:
       - $ref: '#/components/parameters/PlayerID'
@@ -361,6 +432,7 @@ components:
         - dominant_foot
         - current_club_status
         - archived_at
+        - profile_photo_url
         - created_at
         - updated_at
       properties:
@@ -394,6 +466,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        profile_photo_url:
+          type: string
+          nullable: true
+          description: Relative URL of the player photo, or null.
         created_at:
           type: string
           format: date-time

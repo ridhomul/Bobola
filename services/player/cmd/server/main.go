@@ -14,6 +14,7 @@ import (
 	"github.com/ridhomul/Bobola/services/player/internal/config"
 	"github.com/ridhomul/Bobola/services/player/internal/db"
 	"github.com/ridhomul/Bobola/services/player/internal/httpapi"
+	"github.com/ridhomul/Bobola/services/player/internal/photo"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
 )
 
@@ -45,9 +46,14 @@ func run(logger *slog.Logger) error {
 
 	playerRepository := player.NewPostgresRepository(pool)
 
+	photoStore, err := photo.NewLocalStore(cfg.ProfilePhotoDir)
+	if err != nil {
+		return fmt.Errorf("open profile photo store: %w", err)
+	}
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, playerRepository, logger).Handler(),
+		Handler:           httpapi.New(pool, playerRepository, photoStore, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

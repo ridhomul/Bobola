@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/player/internal/photo"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
 )
 
@@ -27,6 +28,8 @@ type PlayerStore interface {
 	GetByID(ctx context.Context, id uuid.UUID) (player.Player, error)
 	Update(ctx context.Context, input player.Player) (player.Player, error)
 	Archive(ctx context.Context, id uuid.UUID) (player.Player, error)
+	SetProfilePhoto(ctx context.Context, id uuid.UUID, path string) (player.Player, error)
+	ClearProfilePhoto(ctx context.Context, id uuid.UUID) (player.Player, error)
 	List(ctx context.Context, filter player.ListFilter) (player.ListResult, error)
 }
 
@@ -34,18 +37,21 @@ type PlayerStore interface {
 type Server struct {
 	pinger  Pinger
 	players PlayerStore
+	photos  photo.Store
 	logger  *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
-// players store makes player endpoints return dependency_unavailable.
-func New(pinger Pinger, players PlayerStore, logger *slog.Logger) *Server {
+// players store makes player endpoints return dependency_unavailable. A nil
+// photo store makes photo endpoints return dependency_unavailable.
+func New(pinger Pinger, players PlayerStore, photos photo.Store, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Server{
 		pinger:  pinger,
 		players: players,
+		photos:  photos,
 		logger:  logger,
 	}
 }
@@ -60,6 +66,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/players/{id}", s.handleGetPlayer)
 	mux.HandleFunc("PUT /api/v1/players/{id}", s.handleUpdatePlayer)
 	mux.HandleFunc("POST /api/v1/players/{id}/archive", s.handleArchivePlayer)
+	mux.HandleFunc("GET /api/v1/players/{id}/photo", s.handleGetPlayerPhoto)
+	mux.HandleFunc("PUT /api/v1/players/{id}/photo", s.handleUploadPlayerPhoto)
+	mux.HandleFunc("DELETE /api/v1/players/{id}/photo", s.handleDeletePlayerPhoto)
 	mux.HandleFunc("GET /internal/v1/players/{id}/reference", s.handlePlayerReference)
 
 	return s.withRequestID(s.logRequests(mux))

@@ -8,21 +8,24 @@ import (
 )
 
 const (
-	defaultPort = 8080
+	defaultPort            = 8080
+	defaultProfilePhotoDir = "data/profile-photos"
 )
 
 // Config contains the runtime settings for a service.
 type Config struct {
-	ServiceName string
-	Port        int
-	DatabaseURL string
+	ServiceName     string
+	Port            int
+	DatabaseURL     string
+	ProfilePhotoDir string
 }
 
 // Load reads configuration from the environment and validates it.
 func Load() (Config, error) {
 	cfg := Config{
-		ServiceName: envOrDefault("SERVICE_NAME", "player"),
-		Port:        defaultPort,
+		ServiceName:     envOrDefault("SERVICE_NAME", "player"),
+		Port:            defaultPort,
+		ProfilePhotoDir: envOrDefault("PROFILE_PHOTO_DIR", defaultProfilePhotoDir),
 	}
 
 	if rawPort := os.Getenv("PORT"); rawPort != "" {

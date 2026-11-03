@@ -69,6 +69,59 @@
       </div>
     }
 
+    <div class="photo-panel">
+      @if (player.profile_photo_url) {
+        <img
+          class="photo"
+          [src]="player.profile_photo_url"
+          [alt]="player.full_name + ' profile photo'"
+          width="160"
+          height="160"
+        />
+      } @else {
+        <div class="photo photo--empty" aria-hidden="true">No photo</div>
+      }
+
+      <div class="photo-actions">
+        <input
+          #photoInput
+          id="player-photo"
+          name="photo"
+          type="file"
+          accept="image/jpeg,image/png"
+          hidden
+          (change)="onPhotoSelected($event)"
+        />
+        <button
+          type="button"
+          class="button button--quiet"
+          [disabled]="uploading()"
+          (click)="photoInput.click()"
+        >
+          {{
+            uploading()
+              ? 'Uploading…'
+              : player.profile_photo_url
+                ? 'Change photo'
+                : 'Upload photo'
+          }}
+        </button>
+        @if (player.profile_photo_url) {
+          <button
+            type="button"
+            class="button button--quiet"
+            [disabled]="uploading()"
+            (click)="removePhoto()"
+          >
+            Remove photo
+          </button>
+        }
+        @if (photoError(); as error) {
+          <p class="error" role="alert">{{ error }}</p>
+        }
+      </div>
+    </div>
+
     <dl class="details">
       <div>
         <dt>Date of birth</dt>

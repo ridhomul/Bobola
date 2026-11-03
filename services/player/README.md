@@ -14,6 +14,9 @@ its own PostgreSQL database and does not read another service's database.
 | `GET` | `/api/v1/players/{id}` | Player detail |
 | `PUT` | `/api/v1/players/{id}` | Replace a player |
 | `POST` | `/api/v1/players/{id}/archive` | Archive a player |
+| `PUT` | `/api/v1/players/{id}/photo` | Upload or replace the profile photo |
+| `GET` | `/api/v1/players/{id}/photo` | Serve the normalized profile photo |
+| `DELETE` | `/api/v1/players/{id}/photo` | Delete the profile photo |
 | `GET` | `/internal/v1/players/{id}/reference` | Minimal reference for Performance, Medical, and Contract |
 
 The reference response is:
@@ -37,8 +40,20 @@ expose it outside the local stack.
 | `SERVICE_NAME` | no | Log field; defaults to `player` |
 | `PORT` | no | HTTP port; defaults to `8080` |
 | `DATABASE_URL` | yes | PostgreSQL DSN for `fcos_player` |
+| `PROFILE_PHOTO_DIR` | no | Photo directory; defaults to `data/profile-photos` |
 
 The API contract is [api/openapi.yaml](api/openapi.yaml).
+
+## Profile photos
+
+The Player service owns the photo. Uploads accept one JPEG or PNG up to 5 MiB,
+normalize it to a white-backed JPEG, strip metadata, and store one file per
+player on a local volume. Compose mounts `player-photos` at
+`/app/data/profile-photos`.
+
+Milestone 2 has no authentication. The upload and delete endpoints are
+local-only and must not be deployed. [ADR-0013](../../docs/adr/0013-profile-photo-storage.md)
+records the storage, validation, and backup rules.
 
 ## Migrations
 

@@ -16,7 +16,7 @@ import (
 
 const playerColumns = `id::text, full_name, date_of_birth, nationality,
 	position, dominant_foot, height_cm, weight_kg::float8, jersey_number,
-	current_club_status, archived_at, created_at, updated_at`
+	current_club_status, archived_at, profile_photo_path, created_at, updated_at`
 
 // PostgresRepository reads and writes player data in the Player database.
 type PostgresRepository struct {
@@ -152,6 +152,45 @@ func (r *PostgresRepository) Archive(ctx context.Context, id uuid.UUID) (Player,
 	return archived, nil
 }
 
+// SetProfilePhoto stores the filename of the player's current photo.
+func (r *PostgresRepository) SetProfilePhoto(ctx context.Context, id uuid.UUID, path string) (Player, error) {
+	row := r.pool.QueryRow(ctx,
+		`UPDATE players SET profile_photo_path = $2, updated_at = now()
+		WHERE id = $1::uuid
+		RETURNING `+playerColumns,
+		id.String(),
+		path,
+	)
+
+	updated, err := scanPlayer(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Player{}, ErrNotFound
+	}
+	if err != nil {
+		return Player{}, fmt.Errorf("set profile photo: %w", err)
+	}
+	return updated, nil
+}
+
+// ClearProfilePhoto removes the player's photo reference.
+func (r *PostgresRepository) ClearProfilePhoto(ctx context.Context, id uuid.UUID) (Player, error) {
+	row := r.pool.QueryRow(ctx,
+		`UPDATE players SET profile_photo_path = NULL, updated_at = now()
+		WHERE id = $1::uuid
+		RETURNING `+playerColumns,
+		id.String(),
+	)
+
+	updated, err := scanPlayer(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Player{}, ErrNotFound
+	}
+	if err != nil {
+		return Player{}, fmt.Errorf("clear profile photo: %w", err)
+	}
+	return updated, nil
+}
+
 // List returns a page of players and the total matching count.
 func (r *PostgresRepository) List(ctx context.Context, filter ListFilter) (ListResult, error) {
 	where := []string{}
@@ -224,15 +263,16 @@ func (r *PostgresRepository) List(ctx context.Context, filter ListFilter) (ListR
 
 func scanPlayer(row pgx.Row) (Player, error) {
 	var (
-		player       Player
-		id           string
-		position     string
-		dominantFoot string
-		clubStatus   string
-		heightCM     pgtype.Int4
-		weightKG     pgtype.Float8
-		jerseyNumber pgtype.Int4
-		archivedAt   pgtype.Timestamptz
+		player           Player
+		id               string
+		position         string
+		dominantFoot     string
+		clubStatus       string
+		heightCM         pgtype.Int4
+		weightKG         pgtype.Float8
+		jerseyNumber     pgtype.Int4
+		archivedAt       pgtype.Timestamptz
+		profilePhotoPath pgtype.Text
 	)
 
 	if err := row.Scan(
@@ -247,6 +287,7 @@ func scanPlayer(row pgx.Row) (Player, error) {
 		&jerseyNumber,
 		&clubStatus,
 		&archivedAt,
+		&profilePhotoPath,
 		&player.CreatedAt,
 		&player.UpdatedAt,
 	); err != nil {
@@ -277,6 +318,10 @@ func scanPlayer(row pgx.Row) (Player, error) {
 	if archivedAt.Valid {
 		value := archivedAt.Time
 		player.ArchivedAt = &value
+	}
+	if profilePhotoPath.Valid {
+		value := profilePhotoPath.String
+		player.ProfilePhotoPath = &value
 	}
 
 	return player, nil

@@ -8,7 +8,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 type QueryValue = string | number | boolean | undefined;
 type QueryParams = Record<string, QueryValue>;
-type HttpMethod = 'GET' | 'POST' | 'PUT';
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** Typed HTTP access to the public API. */
 @Injectable({ providedIn: 'root' })
@@ -25,6 +25,24 @@ export class ApiClient {
 
   put<T>(path: string, body: unknown): Observable<T> {
     return this.request<T>('PUT', path, body);
+  }
+
+  delete<T>(path: string): Observable<T> {
+    return this.request<T>('DELETE', path);
+  }
+
+  putForm<T>(path: string, body: FormData): Observable<T> {
+    return this.http
+      .request<T>('PUT', `${API_BASE_URL}${path}`, {
+        body,
+        headers: {
+          'X-Request-ID': createRequestId(),
+        },
+      })
+      .pipe(
+        timeout(REQUEST_TIMEOUT_MS),
+        catchError((error: unknown) => throwError(() => mapHttpError(error))),
+      );
   }
 
   private request<T>(

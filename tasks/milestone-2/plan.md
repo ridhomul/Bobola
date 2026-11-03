@@ -15,7 +15,8 @@
   [ADR-0009](../../docs/adr/0009-error-schema.md),
   [ADR-0010](../../docs/adr/0010-migrations.md),
   [ADR-0011](../../docs/adr/0011-player-match-domain-values.md),
-  [ADR-0012](../../docs/adr/0012-m3-auth-audit-seam.md)
+  [ADR-0012](../../docs/adr/0012-m3-auth-audit-seam.md),
+  [ADR-0013](../../docs/adr/0013-profile-photo-storage.md)
 - **Predecessor:** [Milestone 1 plan](../plan.md)
 
 ## 1. Purpose
@@ -232,7 +233,7 @@ stay `[VERIFY]` until the product owner decides.
 | G3 | Domain value lists: player status, position, dominant foot, match status, contract status, medical rehabilitation/recovery/availability statuses | Player, Match, Medical, Contract schemas | A for Player/Match; B for Medical/Contract; product-owner approval | ADR-0011 | Player/Match accepted; B Medical/Contract lists open |
 | G4 | Units and validation: height/weight units, date-of-birth bounds, jersey-number uniqueness, final-score shape, archive semantics for dependent records | Player and Match schemas | A with product owner | ADR-0011 | Accepted |
 | G5 | Performance metric definitions: passing statistics, defensive statistics, other approved metrics, and what "period" means | Performance schema and summary | B with product owner; A review | PRD addendum | Open |
-| G6 | Contract money: currency and salary representation; renewal-information shape; profile-photo representation | Contract and Player schemas | B for Contract; A for Profile Photo; product-owner approval | PRD addendum | Open |
+| G6 | Contract money: currency and salary representation; renewal-information shape; profile-photo representation | Contract and Player schemas | B for Contract; A for Profile Photo; product-owner approval | PRD addendum; ADR-0013 | Profile Photo accepted; Contract money open |
 | G7 | Pagination, filtering, sorting, and OpenAPI conventions | List endpoints and frontend | A | `docs/api-conventions.md` | Accepted; B review pending |
 | G8 | Milestone 3 readiness: where authorization and audit hooks will attach; no M2 audit implementation | Medical/Contract write paths | A | ADR-0012 | Accepted; B confirmation pending |
 
@@ -478,6 +479,6 @@ Approved 2026-11-03:
 4. Repository access and branch protection.
 5. M2 stays local-only until Milestone 3 adds auth and audit.
 
-Still open: G3 for Medical/Contract, G5, G6, B's review of G1/G2/G7, and
-B's confirmation of the G8 seam. These do not block A's completed
-Player/Match work.
+Still open: G3 for Medical/Contract, G5, G6 contract money, B's review of
+G1/G2/G7, and B's confirmation of the G8 seam. These do not block A's
+completed Player/Match work.

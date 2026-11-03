@@ -39,6 +39,7 @@ type playerResponse struct {
 	JerseyNumber      *int     `json:"jersey_number"`
 	CurrentClubStatus string   `json:"current_club_status"`
 	ArchivedAt        *string  `json:"archived_at"`
+	ProfilePhotoURL   *string  `json:"profile_photo_url"`
 	CreatedAt         string   `json:"created_at"`
 	UpdatedAt         string   `json:"updated_at"`
 }
@@ -314,6 +315,12 @@ func newPlayerResponse(value player.Player) playerResponse {
 		archivedAt = &formatted
 	}
 
+	var profilePhotoURL *string
+	if value.ProfilePhotoPath != nil {
+		url := "/api/v1/players/" + value.ID.String() + "/photo"
+		profilePhotoURL = &url
+	}
+
 	return playerResponse{
 		ID:                value.ID.String(),
 		FullName:          value.FullName,
@@ -326,6 +333,7 @@ func newPlayerResponse(value player.Player) playerResponse {
 		JerseyNumber:      value.JerseyNumber,
 		CurrentClubStatus: string(value.CurrentClubStatus),
 		ArchivedAt:        archivedAt,
+		ProfilePhotoURL:   profilePhotoURL,
 		CreatedAt:         value.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:         value.UpdatedAt.Format(time.RFC3339),
 	}

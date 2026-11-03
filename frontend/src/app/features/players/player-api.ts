@@ -31,4 +31,14 @@ export class PlayerApi {
   archive(id: string): Observable<void> {
     return this.api.post<void>(`/players/${id}/archive`, null);
   }
+
+  uploadPhoto(id: string, file: File): Observable<Player> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.api.putForm<Player>(`/players/${id}/photo`, form);
+  }
+
+  deletePhoto(id: string): Observable<void> {
+    return this.api.delete<void>(`/players/${id}/photo`);
+  }
 }

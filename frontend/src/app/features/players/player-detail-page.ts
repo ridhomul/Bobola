@@ -31,6 +31,8 @@ export class PlayerDetailPage implements OnInit {
   readonly confirmingArchive = signal(false);
   readonly archiving = signal(false);
   readonly archiveError = signal<ApiError | null>(null);
+  readonly uploading = signal(false);
+  readonly photoError = signal<string | null>(null);
 
   private playerID = '';
 
@@ -54,6 +56,60 @@ export class PlayerDetailPage implements OnInit {
             isApiError(error)
               ? error
               : new ApiError(0, 'internal_error', 'Could not load the player.'),
+          );
+        },
+      });
+  }
+
+  onPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+    if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      this.photoError.set('Choose a JPEG or PNG image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.photoError.set('The image must be 5 MiB or smaller.');
+      return;
+    }
+
+    this.uploading.set(true);
+    this.photoError.set(null);
+
+    this.playerApi
+      .uploadPhoto(this.playerID, file)
+      .pipe(finalize(() => this.uploading.set(false)))
+      .subscribe({
+        next: (player) => this.player.set(player),
+        error: (error: unknown) => {
+          this.photoError.set(
+            isApiError(error)
+              ? error.message
+              : 'Could not upload the profile photo.',
+          );
+        },
+      });
+  }
+
+  removePhoto(): void {
+    this.uploading.set(true);
+    this.photoError.set(null);
+
+    this.playerApi
+      .deletePhoto(this.playerID)
+      .pipe(finalize(() => this.uploading.set(false)))
+      .subscribe({
+        next: () => this.load(),
+        error: (error: unknown) => {
+          this.photoError.set(
+            isApiError(error)
+              ? error.message
+              : 'Could not remove the profile photo.',
           );
         },
       });

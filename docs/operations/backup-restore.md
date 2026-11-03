@@ -32,14 +32,21 @@ Back up all five PostgreSQL databases and their roles:
 Back up database roles and ownership with `pg_dumpall --globals-only`. Do not
 back up application secrets in plaintext.
 
+Back up the Player profile-photo volume
+(`/app/data/profile-photos` in Compose). The database stores only the filename;
+a database-only restore leaves `profile_photo_url` values pointing at missing
+files.
+
 ## Procedure
 
 1. Dump each database with `pg_dump` using a dedicated backup role.
 2. Dump globals separately.
-3. Encrypt each dump with an approved tool before it leaves the host.
-4. Copy the encrypted set off-host.
-5. Record a checksum and the backup timestamp.
-6. Verify the job completed and alert on failure.
+3. Archive the profile-photo volume.
+4. Encrypt each dump and photo archive with an approved tool before it leaves
+   the host.
+5. Copy the encrypted set off-host.
+6. Record a checksum and the backup timestamp.
+7. Verify the job completed and alert on failure.
 
 The encryption tool, off-host destination, and credential storage are
 `[VERIFY]` until the deployment host is provisioned. Keys must never be
@@ -49,22 +56,26 @@ committed to the repository.
 
 1. Provision a clean PostgreSQL instance or volume.
 2. Restore globals, then each database.
-3. Start the services with migrations disabled until the restore is verified.
-4. Run health checks and verify representative records in every database.
-5. Record the restore duration and result.
-6. Resume normal service.
+3. Restore the profile-photo volume to its configured location.
+4. Start the services with migrations disabled until the restore is verified.
+5. Run health checks and verify representative records and photos.
+6. Record the restore duration and result.
+7. Resume normal service.
 
 A restore that has not been tested is not a backup. The weekly test restores
 into a disposable environment, never over production.
 
 ## Security
 
-- Backups contain medical and contract data. Encrypt at rest and in transit.
+- Backups contain medical, contract, and personal photo data. Encrypt at rest
+  and in transit.
 - Restrict backup access to the owner and the backup job identity.
 - Do not log database contents, credentials, or encryption keys.
 - Development and test restores use synthetic data only.
 - A legal hold may require preserving backups beyond 30 days; that procedure is
   `[VERIFY]`.
+- Profile photos are personal data. Restrict restore access and never use real
+  photos in development or tests.
 
 ## Monitoring
 

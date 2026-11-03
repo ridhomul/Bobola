@@ -21,6 +21,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DatabaseURL == "" {
 		t.Error("DatabaseURL is empty")
 	}
+	if cfg.ProfilePhotoDir != "data/profile-photos" {
+		t.Errorf("ProfilePhotoDir = %q", cfg.ProfilePhotoDir)
+	}
 }
 
 func TestLoadOverrides(t *testing.T) {

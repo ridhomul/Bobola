@@ -41,6 +41,11 @@ type fakePlayerStore struct {
 	archived   player.Player
 	archiveErr error
 
+	photoPlayer   player.Player
+	photoErr      error
+	clearedPlayer player.Player
+	clearErr      error
+
 	list       player.ListResult
 	listErr    error
 	listFilter player.ListFilter
@@ -68,13 +73,21 @@ func (f *fakePlayerStore) Archive(context.Context, uuid.UUID) (player.Player, er
 	return f.archived, f.archiveErr
 }
 
+func (f *fakePlayerStore) SetProfilePhoto(_ context.Context, _ uuid.UUID, path string) (player.Player, error) {
+	return f.photoPlayer, f.photoErr
+}
+
+func (f *fakePlayerStore) ClearProfilePhoto(context.Context, uuid.UUID) (player.Player, error) {
+	return f.clearedPlayer, f.clearErr
+}
+
 func (f *fakePlayerStore) List(_ context.Context, filter player.ListFilter) (player.ListResult, error) {
 	f.listFilter = filter
 	return f.list, f.listErr
 }
 
 func newTestServer(pinger Pinger, players PlayerStore) *Server {
-	return New(pinger, players, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, players, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 const contentTypeJSON = "application/json; charset=utf-8"

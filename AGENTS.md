@@ -729,6 +729,8 @@ Resolved by approved ADRs and runbooks:
     `docs/adr/0011-player-match-domain-values.md`.
 -   M3 authorization and audit seam ---
     `docs/adr/0012-m3-auth-audit-seam.md`.
+-   Profile photo upload and storage ---
+    `docs/adr/0013-profile-photo-storage.md`.
 -   Backup retention and recovery objectives ---
     `docs/operations/backup-restore.md`.
 -   Production release approval ---

@@ -20,6 +20,7 @@ const player: Player = {
   jersey_number: 8,
   current_club_status: 'active',
   archived_at: null,
+  profile_photo_url: null,
   created_at: '2026-11-03T10:00:00Z',
   updated_at: '2026-11-03T10:00:00Z',
 };

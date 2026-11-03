@@ -129,6 +129,17 @@ The seed data is synthetic only. Do not put real club, medical, contract, or
 personal data in it. `docker compose down -v` removes the database volume and
 all seeded records.
 
+## Profile photos
+
+The Player service stores one normalized JPEG per player in the
+`player-photos` named volume, mounted at `/app/data/profile-photos`. Uploads
+are unauthenticated in Milestone 2: keep the stack local and use synthetic
+photos only.
+
+The photos are personal data and are part of the production backup scope. They
+are not served as a static directory; access goes through
+`/api/v1/players/{id}/photo`.
+
 ## Logs
 
 ```bash

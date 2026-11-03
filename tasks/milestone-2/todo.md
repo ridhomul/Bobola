@@ -122,12 +122,16 @@ statistic fields.
 
 - [ ] **B** Propose the salary currency, numeric representation, and
       renewal-information shape.
-- [ ] **A** Propose how Profile Photo is represented; no upload service is
-      added unless approved.
-- [ ] **A** Obtain product-owner approval and record the decisions.
-- [ ] **A/B** Review each other's decisions.
+- [x] **A** Propose how Profile Photo is represented; the upload service is
+      approved and recorded.
+- [x] **A** Obtain product-owner approval for the Profile Photo decision.
+- [ ] **A/B** Review the Contract decisions.
 
 **Done when:** Contract and Player migrations have no unresolved field shape.
+
+**Observed:** [ADR-0013](../../docs/adr/0013-profile-photo-storage.md) accepts a
+Player-owned upload, local JPEG volume, normalization, and delete behavior.
+Contract money and renewal remain open, so G6 is partially closed.
 
 ### G7: API conventions
 
@@ -275,6 +279,8 @@ proliferate.
       status, and duplicate/invalid jersey numbers as decided in G4.
 - [x] **PL-6** Integration test against a disposable PostgreSQL database.
 - [x] **PL-7** OpenAPI and service README updated.
+- [x] **PL-8** Profile photo upload, normalization, serve, delete, local volume,
+      and tests.
 
 **Done when:** `gofmt`, build, vet, and tests pass; every PRD Player feature is
 covered; no medical or contract field appears in the Player database.
@@ -291,6 +297,9 @@ covered; no medical or contract field appears in the Player database.
 - Player OpenAPI now documents all public paths and the internal reference.
 - Repository integration tests run with `-tags=integration` against the
   migrated Compose database, insert synthetic rows, and clean up afterwards.
+- Profile photo upload, normalization, serving, replacement, and deletion are
+  wired through the Player service and the `player-photos` volume. Invalid
+  files return 400; the browser rendered the normalized JPEG.
 
 ### Match (A)
 
@@ -393,6 +402,7 @@ recorded, not hidden.
 - [x] **FE-PL-4** Archive confirmation and archived-state display.
 - [x] **FE-PL-5** Component tests for success, empty, validation-error, and
       general-error states.
+- [x] **FE-PL-6** Profile photo upload, replace, and remove on the detail page.
 
 **Observed (2026-11-03):**
 - `/players` lists players with name search, position, status, and archive
@@ -403,6 +413,8 @@ recorded, not hidden.
   to fields, and show the shared error state for non-validation failures.
 - Component tests cover loading, empty, populated, general-error, and
   validation-error states. Browser console is clean at 768px.
+- The detail page uploads, replaces, and removes the profile photo; a cleared
+  photo returns to the placeholder.
 
 ### Match (A)
 
@@ -420,6 +432,8 @@ recorded, not hidden.
   fields only for completed matches.
 - Component tests cover loading, empty, populated, general-error, and
   validation-error states. Browser console is clean at 768px.
+- The detail page uploads, replaces, and removes the profile photo; a cleared
+  photo returns to the placeholder.
 
 ### Performance (B)
 

@@ -84,6 +84,9 @@ services:
       SERVICE_NAME: player
       PORT: "8080"
       DATABASE_URL: postgres://fcos_player:${PLAYER_DB_PASSWORD:?set PLAYER_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_player?sslmode=disable
+      PROFILE_PHOTO_DIR: /app/data/profile-photos
+    volumes:
+      - player-photos:/app/data/profile-photos
     depends_on:
       postgres:
         condition: service_healthy
@@ -291,3 +294,4 @@ networks:
 
 volumes:
   postgres-data:
+  player-photos:

@@ -25,6 +25,7 @@ export interface Player {
   readonly jersey_number: number | null;
   readonly current_club_status: ClubStatus;
   readonly archived_at: string | null;
+  readonly profile_photo_url: string | null;
   readonly created_at: string;
   readonly updated_at: string;
 }

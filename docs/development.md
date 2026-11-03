@@ -199,6 +199,18 @@ TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/match
 Apply migrations to the test database first. The tests insert synthetic rows
 and clean them up. Never point `TEST_DATABASE_URL` at staging or production.
 
+### Profile photos
+
+Player profile photos are owned by the Player service and stored in the
+`player-photos` volume at `/app/data/profile-photos`
+([ADR-0013](adr/0013-profile-photo-storage.md)). Uploads accept JPEG or PNG up
+to 5 MiB and are normalized to JPEG; SVG, GIF, WebP, and non-images are
+rejected.
+
+The endpoints are unauthenticated in Milestone 2, so the stack stays local and
+uses synthetic photos only. Milestone 3 protects upload and delete. The photo
+volume is part of the production backup scope.
+
 ### Smoke script
 
 ```bash
