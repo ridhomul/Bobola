@@ -12,3 +12,4 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0005](0005-permission-matrix.md) | Accepted | Action-level RBAC matrix and own-record scoping |
 | [0006](0006-data-retention.md) | Accepted (interim) | Retain and archive medical/contract records; no automated purge |
 | [0007](0007-schema-conventions.md) | Accepted | Schema ownership and conventions; tables defined in Milestone 2 |
+| [0008](0008-kong-dbless.md) | Accepted | Kong runs DB-less with a declarative, versioned configuration |

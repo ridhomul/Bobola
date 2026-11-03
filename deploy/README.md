@@ -28,7 +28,7 @@ and `backend` carries Kong-to-service and service-to-PostgreSQL traffic.
 
 ## Prerequisites
 
-- Docker Engine with the Compose v2 plugin.
+- Docker Engine with the Compose v2 plugin (verified with v5.6.0).
 - The repository checked out locally.
 - No real club, medical, contract, or personal data. Use synthetic records
   only.
@@ -45,6 +45,20 @@ Replace every `__CHANGE_ME__` value in `.env`. Use URL-safe passwords
 must be percent-encoded in the `DATABASE_URL` values in
 [compose.yaml](compose.yaml). Never commit `.env`.
 
+### Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `POSTGRES_USER` | yes | Cluster administrator created by the image |
+| `POSTGRES_PASSWORD` | yes | Administrator password, used only by the database container and init script |
+| `POSTGRES_DB` | yes | Administrator database; use `postgres` |
+| `PLAYER_DB_PASSWORD` | yes | Password for role and database `fcos_player` |
+| `PERFORMANCE_DB_PASSWORD` | yes | Password for role and database `fcos_performance` |
+| `MATCH_DB_PASSWORD` | yes | Password for role and database `fcos_match` |
+| `MEDICAL_DB_PASSWORD` | yes | Password for role and database `fcos_medical` |
+| `CONTRACT_DB_PASSWORD` | yes | Password for role and database `fcos_contract` |
+| `FRONTEND_PORT` | no | Loopback host port for the frontend; default `8080` |
+
 ```bash
 docker compose up -d --build
 docker compose ps
@@ -57,6 +71,31 @@ empty.
 
 Open <http://127.0.0.1:8080/>. `/healthz` and `/readyz` on a service are
 reachable only from other containers on the `backend` network.
+
+## Published ports
+
+Only the frontend publishes a host port:
+
+```text
+127.0.0.1:${FRONTEND_PORT:-8080} -> frontend:8080
+```
+
+If `8080` is already in use, set `FRONTEND_PORT` in `.env` to a free loopback
+port before starting. The bind address is always `127.0.0.1`; do not change it
+to `0.0.0.0`. PostgreSQL, the Kong Admin API, and every service port remain
+unpublished.
+
+## Smoke test
+
+```bash
+cd deploy
+./smoke.sh
+```
+
+The script checks container health, frontend delivery, Kong routing for every
+`/api/v1/` prefix, the `/internal` deny rule, service readiness, and port
+isolation. It prints `ok` and `FAIL` lines and exits non-zero if any check
+fails. It never prints environment values.
 
 ## Logs
 
@@ -90,6 +129,8 @@ run again on the next start. Use it only for a deliberate local reset.
   fails when the service cannot reach its own PostgreSQL database.
 - **The frontend returns 502 for `/api/…`:** Kong is not healthy or the target
   service is down. Check `docker compose ps` and the Kong logs.
+- **`Bind for 127.0.0.1:… failed: port is already allocated`:** another process
+  owns `FRONTEND_PORT`. Set a free port in `.env` and recreate the frontend.
 - **A password change does not take effect:** the init script runs only on an
   empty volume. Rotate the role password explicitly or reset the volume.
 

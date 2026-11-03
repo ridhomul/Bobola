@@ -675,26 +675,41 @@ guide, and the Kong DB-less ADR; update the ADR index and the constraint
 inventory to reflect the commands that now exist.
 
 **Acceptance criteria:**
-- [ ] Root `README.md` has prerequisites, quickstart, test commands, and
+- [x] Root `README.md` has prerequisites, quickstart, test commands, and
       links to `docs/PRD.md`, ADRs, and operations docs.
-- [ ] `docs/development.md` documents the exact commands used in Tasks
+- [x] `docs/development.md` documents the exact commands used in Tasks
       2–15.
-- [ ] `deploy/README.md` documents environment variables, ports, logs,
+- [x] `deploy/README.md` documents environment variables, ports, logs,
       reset behavior, and the smoke test.
-- [ ] `docs/adr/0008-kong-dbless.md` records the Kong mode decision,
+- [x] `docs/adr/0008-kong-dbless.md` records the Kong mode decision,
       consequences, and the DB-mode alternative.
-- [ ] `docs/adr/README.md` lists ADR-0008.
-- [ ] `CONSTRAINTS.md` updates the pending dimensions with the real
+- [x] `docs/adr/README.md` lists ADR-0008.
+- [x] `CONSTRAINTS.md` updates the pending dimensions with the real
       commands, without inventing numeric thresholds.
-- [ ] No secret or real club data appears in documentation.
+- [x] No secret or real club data appears in documentation.
 
 **Verification:**
-- [ ] Markdown link check across `README.md`, `docs/`, and `deploy/`.
-- [ ] Quickstart followed from a clean checkout: copy `.env.example` to
+- [x] Markdown link check across `README.md`, `docs/`, and `deploy/`.
+- [x] Quickstart followed from a clean checkout: copy `.env.example` to
       `.env`, fill placeholders, start Compose, run smoke.
-- [ ] `git ls-files` contains no tracked `.env` file.
-- [ ] `git grep -n 'PRIVATE KEY'` returns nothing.
-- [ ] Manual review confirms `.env.example` contains placeholders only.
+- [x] `git ls-files` contains no tracked `.env` file.
+- [x] A private-key header scan returns nothing outside this checklist:
+      `git grep -n 'PRIVATE KEY' -- ':!tasks/todo.md'`.
+- [x] Manual review confirms `.env.example` contains placeholders only.
+
+**Observed results (2026-11-03):**
+- The link check covered 21 Markdown files in `README.md`, `docs/`,
+  `deploy/`, and `CONSTRAINTS.md`; no relative link was missing.
+- Quickstart validation used `git archive HEAD` in
+  `/tmp/opencode/fcos-clean`, a separate Compose project named `fcos-clean`,
+  a fresh PostgreSQL volume, and `FRONTEND_PORT=18080`. The build, first
+  start, five-database initialization, and `./smoke.sh` all passed. The
+  environment was removed with `down -v --rmi local` afterwards.
+- `git ls-files` contained no `.env`. `deploy/.env` remains ignored.
+- The private-key scan returned nothing once this checklist line was excluded
+  (the line itself contains the search phrase).
+- `.env.example` contains only `__CHANGE_ME__` values for the six passwords.
+- ADR-0008 is listed in the ADR index and no ADR status was changed.
 
 **Dependencies:** Tasks 1–15
 

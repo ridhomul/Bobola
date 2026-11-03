@@ -27,21 +27,21 @@ Go is installed at `~/.local/go1.27.3`; `go` and `gofmt` are symlinked into
 go version
 ```
 
-Run commands from the service module, for example:
+Each service is an independent Go module. Run commands from the service
+module, or loop over all five:
 
 ```bash
-cd services/player
-go build ./...
-go vet ./...
-go test ./...
+for module in services/*/go.mod; do
+  dir="$(dirname "$module")"
+  (cd "$dir" && gofmt -l . && go build ./... && go vet ./... && go test ./...)
+done
 ```
 
-Each service is an independent Go module. Do not add a root `go.mod` or
-import another service's packages; see
+`gofmt -l .` prints files that need formatting; empty output is expected.
+Do not add a root `go.mod` or import another service's packages; see
 [ADR-0001](adr/0001-monorepo-layout.md).
 
-If the local toolchain is unavailable, the pinned container is the
-fallback:
+If the local toolchain is unavailable, the pinned container is the fallback:
 
 ```bash
 docker run --rm -v "$PWD/services/player:/src" -w /src \
@@ -63,11 +63,29 @@ npm run build
 
 The Angular CLI that generated the workspace is pinned in
 `frontend/package.json`. Use `npx @angular/cli@22.2.5` when a one-off CLI
-command is needed.
+command is needed. Tests run through Vitest with jsdom.
+
+### Frontend image
+
+The image build context is the repository root because the image copies the
+shared Nginx configuration from `deploy/nginx/`.
+
+```bash
+docker build -f frontend/Dockerfile -t fcos/frontend:dev .
+docker run --rm fcos/frontend:dev nginx -t
+
+docker run --rm -d --name fcos-frontend-test -p 127.0.0.1:8099:8080 fcos/frontend:dev
+curl -fsS http://127.0.0.1:8099/ | grep -q '<app-root'
+curl -fsS http://127.0.0.1:8099/some/unknown/route | grep -q '<app-root'
+docker rm -f fcos-frontend-test
+```
+
+The runtime stage runs as the `nginx` user on port 8080. PID and temporary
+paths live under `/tmp`.
 
 ## Docker Compose baseline
 
-Once the baseline exists, the local stack starts from `deploy/`.
+The local stack starts from `deploy/`.
 
 ```bash
 cd deploy
@@ -78,7 +96,20 @@ docker compose ps
 ./smoke.sh
 ```
 
-Stop the stack without deleting data:
+The default frontend URL is <http://127.0.0.1:8080/>. If that port is already
+in use, set `FRONTEND_PORT` in `.env` before starting; the bind address stays
+`127.0.0.1`. Only the frontend is published. PostgreSQL, the Kong Admin API,
+and service ports stay inside the Compose networks.
+
+Logs:
+
+```bash
+cd deploy
+docker compose logs -f
+docker compose logs -f player
+```
+
+Stop without deleting data:
 
 ```bash
 cd deploy
@@ -88,8 +119,57 @@ docker compose down
 `docker compose down -v` deletes the PostgreSQL volume. Use it only when a
 clean local reset is intended.
 
-Only the frontend is published, on `127.0.0.1:${FRONTEND_PORT:-8080}`.
-PostgreSQL, the Kong Admin API, and service ports are not host-published.
+### Database bootstrap
+
+[../deploy/postgres/init/01-databases.sh](../deploy/postgres/init/01-databases.sh)
+creates one login role and one database per service. It runs only when the
+PostgreSQL volume is empty. The roles are not superusers and cannot connect to
+each other's databases. No tables are created; schema migrations belong to
+Milestone 2 and [ADR-0007](adr/0007-schema-conventions.md).
+
+### Smoke script
+
+```bash
+cd deploy
+./smoke.sh
+```
+
+The script exits non-zero if a container is not healthy, the frontend does not
+serve the Angular shell, a `/api/v1/` prefix does not reach a service,
+`/internal` is exposed through the edge, a service readiness check fails, or a
+stateful/admin port is published to the host. It prints `ok` and `FAIL` lines
+and never prints environment values.
+
+### Kong configuration
+
+Kong runs DB-less. Validate a route change before restarting it:
+
+```bash
+docker run --rm -e KONG_DATABASE=off \
+  -v "$PWD/deploy/kong:/kong:ro" \
+  kong:3.9.4 kong config parse /kong/kong.yml
+```
+
+Then restart Kong with `docker compose restart kong` from `deploy/`.
+
+## Travis CI
+
+`.travis.yml` defines two verification jobs on Ubuntu Noble:
+
+- Go: installs 1.27.3 and loops over every `services/*/go.mod`, running
+  build, vet, and test per module.
+- Frontend: installs Node 24.21.0, then runs `npm ci`, lint, tests, and the
+  production build in `frontend/`.
+
+The pipeline has no security gates, image publishing, or deployment yet; those
+belong to Milestones 4–5. The repository has not been pushed or enabled on
+Travis CI, so the first real pipeline run is still `[VERIFY]`.
+
+Validate the file locally:
+
+```bash
+python3 -c "import yaml; yaml.safe_load(open('.travis.yml'))"
+```
 
 ## Secrets and data
 
@@ -98,24 +178,34 @@ PostgreSQL, the Kong Admin API, and service ports are not host-published.
 - Development and tests use synthetic data. Do not put real club, medical,
   or contract data in fixtures, logs, screenshots, or commits.
 - Do not log request bodies, tokens, passwords, medical notes, or salary.
+- Use URL-safe passwords in `.env`, or percent-encode them in the
+  `DATABASE_URL` values in `deploy/compose.yaml`.
 
 ## Checks before committing
 
 ```bash
+for module in services/*/go.mod; do
+  dir="$(dirname "$module")"
+  (cd "$dir" && go build ./... && go vet ./... && go test ./...)
+done
+
 cd frontend
 npm run lint
 npm run test -- --watch=false
 npm run build
 
-cd ../../services/player   # repeat for each service
-go build ./...
-go vet ./...
-go test ./...
-
-cd ../../deploy
+cd ../deploy
 docker compose config
 ./smoke.sh
 ```
 
 Documentation-only changes still require a link check and
 `git diff --check`.
+
+## Baseline measurements
+
+Idle CPU, memory, disk, database, and connection measurements for the
+Milestone 1 stack are recorded in
+[operations/host-sizing.md](operations/host-sizing.md). Host allocation stays
+`[VERIFY]` until load testing; see
+[operations/performance-baseline.md](operations/performance-baseline.md).
