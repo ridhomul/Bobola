@@ -577,18 +577,35 @@ record it in the host-sizing document. Do not choose the final host
 allocation yet.
 
 **Acceptance criteria:**
-- [ ] Idle CPU and memory per container are recorded with the date and
+- [x] Idle CPU and memory per container are recorded with the date and
       commit SHA.
-- [ ] PostgreSQL database count and connection count are recorded.
-- [ ] Image and volume disk usage are recorded.
-- [ ] `docs/operations/host-sizing.md` keeps the allocation `[VERIFY]`.
-- [ ] No numeric performance or availability target is invented.
+- [x] PostgreSQL database count and connection count are recorded.
+- [x] Image and volume disk usage are recorded.
+- [x] `docs/operations/host-sizing.md` keeps the allocation `[VERIFY]`.
+- [x] No numeric performance or availability target is invented.
 
 **Verification:**
-- [ ] `docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'`
-- [ ] `docker system df`
-- [ ] `docker compose exec postgres psql -U fcos_admin -d postgres -c 'select datname from pg_database order by datname;'`
-- [ ] Review the recorded numbers against the live output.
+- [x] `docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'`
+- [x] `docker system df`
+- [x] `docker compose exec postgres psql -U fcos_admin -d postgres -c 'select datname from pg_database order by datname;'`
+- [x] Review the recorded numbers against the live output.
+
+**Observed results (2026-11-03):**
+- Two idle samples five seconds apart were stable for memory. Kong used about
+  510 MiB; PostgreSQL about 37 MiB; the Go services 2.8–3.4 MiB each; the
+  frontend 7.9 MiB. The stack total was about 570 MiB.
+- CPU was 0.00% for most containers. Kong was 0.87–1.68%, and the Player
+  service briefly reported 3.37% during a `/readyz` probe.
+- Five service databases existed; `pg_stat_activity` showed six connections
+  (five service pools plus the administrator query).
+- Application images totalled about 228 MB and the PostgreSQL volume was
+  97.02 MB. Host-wide image and build-cache totals were recorded separately
+  and are not attributed to this stack.
+- The allocation stays `[VERIFY]`. No load test, New Relic, or Falco data
+  exists yet.
+
+**Measurement written to:** `docs/operations/host-sizing.md`, section
+"Measured baseline — 2026-11-03".
 
 **Dependencies:** Task 12
 
@@ -601,9 +618,9 @@ allocation yet.
 
 ## Checkpoint D: Baseline verified
 
-- [ ] Smoke script passes on a healthy stack and fails on a broken one.
-- [ ] Idle measurements are recorded.
-- [ ] Host allocation remains `[VERIFY]`.
+- [x] Smoke script passes on a healthy stack and fails on a broken one.
+- [x] Idle measurements are recorded.
+- [x] Host allocation remains `[VERIFY]`.
 - [ ] Review the baseline numbers with the project owner.
 
 ---
