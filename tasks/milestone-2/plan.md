@@ -125,9 +125,11 @@ requests stay small so review does not become the bottleneck.
 - [ ] Do not add a CODEOWNERS rule. A owns most paths, so a CODEOWNERS
       requirement would demand A's approval on A's own pull requests and
       deadlock the repository.
-- [ ] Restrict pushes to `main` to A. B keeps write access for feature
-      branches but cannot push or merge to `main`. This makes the
-      single-merger rule enforceable rather than a convention.
+- [ ] Record that A-only merging is a team rule. GitHub branch protection
+      prevents direct pushes and requires one approval, but a personally
+      owned repository cannot restrict which write collaborator clicks merge.
+      B must not merge. If strict enforcement is required, move the repository
+      to an organization or make B read-only and use forks.
 - [ ] Enable Travis for pull requests and pushes to `main`.
 - [ ] Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
@@ -154,8 +156,9 @@ requests stay small so review does not become the bottleneck.
   approval; A's pull requests need B's approval. The author never
   self-approves.
 - A merges every pull request with a squash merge after CI passes and the
-  branch is up to date. B does not merge; the `main` push restriction enforces
-  this. Delete the branch after merge.
+  branch is up to date. B does not merge. GitHub enforces the approval gate and
+  blocks direct pushes, not who clicks merge; B merging after A's approval is a
+  process violation, not a bypass of review. Delete the branch after merge.
 - The required reviewer responds within one business day. If A is unavailable,
   B's pull request waits. If B is unavailable, A may take over B's branch with
   a note in the pull request; A remains the reviewer for that PR and records
@@ -442,6 +445,7 @@ consequence of the PRD milestone order, not a safe end state.
 | A is the only reviewer for B's work and the only merger | High | One-business-day review SLA; small PRs; B self-checks the slice checklist; documented emergency only |
 | A's pull requests depend on B's review | Medium | B reviews within one business day; A keeps PRs small and scoped |
 | Admin bypass used routinely | High | Branch protection blocks it; any emergency bypass is recorded in the PR and reviewed afterwards |
+| B merges after A's approval | Low | Team rule; GitHub still requires A's approval. Strict enforcement needs an organization or a read-only B with fork-based PRs |
 | Shared-file merge conflicts | Medium | A owns shared files; short branches; isolate route additions |
 | Review queue stalls delivery | Medium | One-business-day SLA; open draft PRs early; A prioritizes blocking PRs |
 | CI is red after a merge | Medium | Required checks on the PR; rebase on `main` before merge; fix forward immediately |

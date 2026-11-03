@@ -26,8 +26,10 @@ been run. Open decision gates stay unchecked.
       and pipeline or infrastructure failures; no one merges a red PR.
 - [ ] **A** Do not add a CODEOWNERS rule; it would demand A's approval on A's
       own PRs and deadlock the repository.
-- [ ] **A** Restrict pushes to `main` to A. B keeps write access for feature
-      branches but cannot push or merge to `main`.
+- [ ] **A/B** Record the limitation: A-only merging is a team rule. A
+      personally owned repository cannot restrict which write collaborator
+      merges. B must not merge. Strict enforcement requires an organization or
+      a read-only B with fork-based PRs.
 - [ ] **A/B** Confirm that A merges every PR and B never merges to `main`.
 - [ ] **A** Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
