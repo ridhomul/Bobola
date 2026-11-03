@@ -1,0 +1,361 @@
+# Milestone 2 Task Checklist
+
+Companion to [plan.md](plan.md). Owner `A` is you; owner `B` is the
+collaborator. Check an item only after the command or manual check has actually
+been run. Open decision gates stay unchecked.
+
+## Prerequisite — close Milestone 1
+
+- [ ] **A** Complete Tasks 9–17 in the [Milestone 1 checklist](../todo.md):
+      PostgreSQL, Kong, Nginx, Compose, smoke script, resource baseline,
+      Travis, documentation, and final validation.
+- [ ] **A/B** Co-own Task 15 (Travis verification) as the first joint CI/CD
+      task.
+- [ ] **A** Push `main` to GitHub (owner approval required) and add B as a
+      collaborator.
+- [ ] **A/B** Protect `main`: require a pull request, one approval from the
+      other owner, passing CI checks, and an up-to-date branch.
+- [ ] **A** Add `.github/pull_request_template.md` with scope, test evidence,
+      security/data notes, and the pre-merge checklist.
+- [ ] **B** Clone the repository, install the pinned toolchain, run the
+      Milestone 1 checks, and report the results.
+- [ ] **A/B** Confirm the repository is not deployed anywhere until
+      Milestone 3.
+
+**Done when:** Milestone 1 is complete and both owners can run the baseline
+locally.
+
+---
+
+## Phase 0 — Decisions and contracts
+
+### G1: Canonical error schema
+
+- [ ] **A** Draft ADR-0009 with the error envelope, codes, and HTTP status
+      mapping.
+- [ ] **A/B** Review the schema against every planned endpoint and the Angular
+      error handler.
+- [ ] **A** Approve and commit ADR-0009 before the first endpoint is written.
+
+**Done when:** ADR-0009 is accepted; no endpoint invents a different error
+shape.
+
+### G2: Migration strategy
+
+- [ ] **A** Compare golang-migrate, goose, and a minimal embedded runner.
+- [ ] **A** Record the choice, execution model, and rollback limits in
+      ADR-0010.
+- [ ] **A/B** Confirm a disposable-database test path for each service.
+
+**Done when:** both owners can create, apply, and verify a migration in a
+throwaway database.
+
+### G3: Domain value lists
+
+- [ ] **A** Collect proposed values for player status, position, dominant foot,
+      and match status.
+- [ ] **B** Collect proposed values for contract status and the medical
+      rehabilitation/recovery/availability statuses.
+- [ ] **A/B** Review each other's lists.
+- [ ] **A** Obtain product-owner approval and record the lists.
+- [ ] **A** Update the schema plan; leave unapproved values `[VERIFY]`.
+
+**Done when:** every check constraint or lookup table maps to an approved list.
+
+### G4: Units and validation
+
+- [ ] **A** Decide height/weight units, date-of-birth bounds, jersey-number
+      uniqueness, final-score shape, and archive semantics.
+- [ ] **A** Record the decisions with the G3 output.
+- [ ] **A** Add the corresponding validation tests to the Player and Match
+      slices.
+
+**Done when:** no Player or Match field is modeled on a guess.
+
+### G5: Performance metrics
+
+- [ ] **B** Define passing statistics, defensive statistics, and any additional
+      approved metrics.
+- [ ] **B** Define what "period" means for filtering and summaries.
+- [ ] **A** Review the definitions against the PRD and ADR-0007.
+- [ ] **A** Obtain product-owner approval before the Performance migration.
+
+**Done when:** the Performance schema can be written without `[VERIFY]`
+statistic fields.
+
+### G6: Contract and profile representations
+
+- [ ] **B** Propose the salary currency, numeric representation, and
+      renewal-information shape.
+- [ ] **A** Propose how Profile Photo is represented; no upload service is
+      added unless approved.
+- [ ] **A** Obtain product-owner approval and record the decisions.
+- [ ] **A/B** Review each other's decisions.
+
+**Done when:** Contract and Player migrations have no unresolved field shape.
+
+### G7: API conventions
+
+- [ ] **A** Write `docs/api-conventions.md` covering pagination, filtering,
+      sorting, date formats, UUIDs, timestamps, and OpenAPI layout.
+- [ ] **A/B** Review the conventions before the first list endpoint.
+
+**Done when:** both owners can implement a list endpoint without asking.
+
+### G8: Milestone 3 readiness
+
+- [ ] **A** Record where authentication, permission checks, and audit events
+      will attach.
+- [ ] **A/B** Confirm that no fake role header, client permission, or no-op
+      audit stub is added in M2.
+
+**Done when:** the M3 seam is documented and no security stub exists.
+
+---
+
+## Phase 1 — Shared foundations
+
+### FND-1: Service slice checklist
+
+- [ ] **A** Write the standard order for migration, domain, repository,
+      handler, tests, OpenAPI, and README.
+- [ ] **B** Use it for the first Performance slice and report friction.
+
+**Done when:** both owners follow the same structure.
+
+### FND-2: Player reference endpoint
+
+- [ ] **A** After G3/G4, add the full Player migration, including the approved
+      Player attributes, UUID key, timestamps, and `archived_at`.
+- [ ] **A** Add the `Player` domain model.
+- [ ] **A** Implement `GET /internal/v1/players/{id}/reference`.
+- [ ] **A** Return 200 with `id` and `archived`, or 404.
+- [ ] **A** Add handler tests for found, missing, and malformed IDs.
+- [ ] **A** Confirm Kong has no `/internal` route.
+
+**Done when:** Performance, Medical, and Contract can validate a player.
+
+### FND-3: Match reference endpoint
+
+- [ ] **A** After G3/G4, add the full Match migration.
+- [ ] **A** Add the `Match` domain model.
+- [ ] **A** Implement `GET /internal/v1/matches/{id}/reference`.
+- [ ] **A** Return 200 with `id`, or 404.
+- [ ] **A** Add handler tests for found, missing, and malformed IDs.
+- [ ] **A** Add the match date only if G5 requires it.
+
+**Done when:** Performance can validate a match.
+
+### FND-4: Frontend core
+
+- [ ] **A** Add typed API client with base URL, request ID, timeout, and error
+      mapping.
+- [ ] **A** Add shared loading, empty, validation-error, and general-error
+      states.
+- [ ] **A** Add lazy feature-route structure for all five modules.
+- [ ] **A** Keep authorization-error handling as a documented M3 extension.
+
+**Done when:** a feature module can call an API and render all required states.
+
+### FND-5: OpenAPI skeleton
+
+- [ ] **A** Add `services/<domain>/api/openapi.yaml` for all five services.
+- [ ] **A** Add the canonical error schema and one health endpoint example.
+- [ ] **B** Draft Performance, Medical, and Contract paths from the PRD.
+
+**Done when:** the public and internal paths are documented before handlers
+proliferate.
+
+---
+
+## Phase 2 — Backend service slices
+
+### Player (A)
+
+- [ ] **PL-1** Verify the Phase 1 Player migration covers every approved
+      attribute and constraint.
+- [ ] **PL-2** Create, read, update, and archive behavior; archive is not
+      deletion.
+- [ ] **PL-3** Search and filter using only approved fields; bounded pagination.
+- [ ] **PL-4** Status changes validated against G3.
+- [ ] **PL-5** Validation tests for required fields, malformed dates, invalid
+      status, and duplicate/invalid jersey numbers as decided in G4.
+- [ ] **PL-6** Integration test against a disposable PostgreSQL database.
+- [ ] **PL-7** OpenAPI and service README updated.
+
+**Done when:** `gofmt`, build, vet, and tests pass; every PRD Player feature is
+covered; no medical or contract field appears in the Player database.
+
+### Match (A)
+
+- [ ] **MT-1** Verify the Phase 1 Match migration covers every approved
+      attribute and constraint.
+- [ ] **MT-2** Create, read, update, and history behavior.
+- [ ] **MT-3** Status transitions validated against G3; invalid transitions
+      rejected.
+- [ ] **MT-4** Result validation against G4.
+- [ ] **MT-5** Reference endpoint covered by tests.
+- [ ] **MT-6** Integration test against a disposable PostgreSQL database.
+- [ ] **MT-7** OpenAPI and service README updated.
+
+**Done when:** `gofmt`, build, vet, and tests pass; Performance can validate a
+match ID.
+
+### Performance (B)
+
+- [ ] **PF-1** Migration after G5, with player and match IDs stored as UUIDs and
+      no cross-database foreign keys.
+- [ ] **PF-2** Create and read a performance record.
+- [ ] **PF-3** Filter by player, match, and the approved period definition.
+- [ ] **PF-4** Summary endpoint using only approved metrics.
+- [ ] **PF-5** Validate player and match through internal HTTP; reject missing
+      references with 404/503 as appropriate.
+- [ ] **PF-6** Unit tests for metric validation and summary calculations.
+- [ ] **PF-7** API tests for invalid input, missing player, missing match, and
+      dependency failure.
+- [ ] **PF-8** Integration test against a disposable PostgreSQL database.
+- [ ] **PF-9** OpenAPI and service README updated.
+
+**Done when:** no performance record can reference a nonexistent player or
+match; no statistic definition is invented.
+
+### Medical (B)
+
+- [ ] **MD-1** Migration after G3, with the approved medical attributes and no
+      fields outside the Medical database.
+- [ ] **MD-2** Create and update a medical record; view injury history.
+- [ ] **MD-3** Rehabilitation, recovery, and availability status transitions.
+- [ ] **MD-4** Validate the player reference through internal HTTP.
+- [ ] **MD-5** Separate full-record and summary response shapes; no sensitive
+      field leaks into Player or general responses.
+- [ ] **MD-6** Tests use synthetic records only; no diagnosis or notes in logs.
+- [ ] **MD-7** Integration test against a disposable PostgreSQL database.
+- [ ] **MD-8** OpenAPI and service README updated.
+
+**Done when:** the module works locally and the M3 authorization/audit gap is
+recorded, not hidden.
+
+### Contract (B)
+
+- [ ] **CT-1** Migration after G3/G6, with the approved attributes and explicit
+      currency.
+- [ ] **CT-2** Create and update a contract; view contract details.
+- [ ] **CT-3** Duration, expiration, and status handling validated.
+- [ ] **CT-4** Contract history.
+- [ ] **CT-5** Validate the player reference through internal HTTP.
+- [ ] **CT-6** Separate full-record and summary response shapes; salary and
+      renewal data never appear in Player endpoints or logs.
+- [ ] **CT-7** Tests use synthetic records only.
+- [ ] **CT-8** Integration test against a disposable PostgreSQL database.
+- [ ] **CT-9** OpenAPI and service README updated.
+
+**Done when:** the module works locally and the M3 authorization/audit gap is
+recorded, not hidden.
+
+---
+
+## Phase 3 — Frontend modules
+
+### Core (A)
+
+- [ ] **FE-1** Shared layout, navigation entry points, and feature routes.
+- [ ] **FE-2** API client consumes the canonical error shape.
+- [ ] **FE-3** Shared table, form-field, status-badge, and empty-state
+      components.
+- [ ] **FE-4** Accessibility checks: landmarks, labels, focus order, keyboard
+      operation.
+
+### Player (A)
+
+- [ ] **FE-PL-1** List with search/filter and pagination.
+- [ ] **FE-PL-2** Detail view.
+- [ ] **FE-PL-3** Create and edit forms with server-side validation errors.
+- [ ] **FE-PL-4** Archive confirmation and archived-state display.
+- [ ] **FE-PL-5** Component tests for success, empty, validation-error, and
+      general-error states.
+
+### Match (A)
+
+- [ ] **FE-MT-1** List/history with pagination.
+- [ ] **FE-MT-2** Detail view.
+- [ ] **FE-MT-3** Create/edit form and status controls.
+- [ ] **FE-MT-4** Result entry and display.
+- [ ] **FE-MT-5** Component tests for the required states.
+
+### Performance (B)
+
+- [ ] **FE-PF-1** List filtered by player and match.
+- [ ] **FE-PF-2** Detail view.
+- [ ] **FE-PF-3** Create/edit form with server-side validation errors.
+- [ ] **FE-PF-4** Summary view using approved metrics only.
+- [ ] **FE-PF-5** Component tests for the required states.
+
+### Medical (B)
+
+- [ ] **FE-MD-1** List and injury history.
+- [ ] **FE-MD-2** Detail view with restricted fields.
+- [ ] **FE-MD-3** Create/edit form and availability/recovery status controls.
+- [ ] **FE-MD-4** Component tests with synthetic data only.
+
+### Contract (B)
+
+- [ ] **FE-CT-1** List and contract history.
+- [ ] **FE-CT-2** Detail view with restricted fields.
+- [ ] **FE-CT-3** Create/edit form, duration, expiration, and status controls.
+- [ ] **FE-CT-4** Component tests with synthetic data only.
+
+---
+
+## Phase 4 — Integration and CI/CD
+
+- [ ] **INT-1** Compose stack runs all five services with their databases.
+- [ ] **INT-2** Synthetic seed data loads in dependency order.
+- [ ] **INT-3** Smoke script checks each public module through Nginx/Kong.
+- [ ] **INT-4** Smoke script proves `/internal/v1/...` is not exposed.
+- [ ] **INT-5** Travis runs Go build/vet/test per module, migration tests,
+      frontend lint/test/build, and `docker compose config`.
+- [ ] **INT-6** CI does not add security gates or deployment yet; those remain
+      M4–M5.
+- [ ] **INT-7** OpenAPI index and `docs/development.md` updated.
+
+**Done when:** `docker compose up -d --build` yields a healthy stack, the smoke
+script exits 0, and CI is green.
+
+---
+
+## Checkpoints
+
+### C0 — Decisions
+
+- [ ] G1–G8 closed or explicitly deferred with a named owner.
+- [ ] No schema field or endpoint depends on a guessed value.
+
+### C1 — Contracts
+
+- [ ] Error schema approved.
+- [ ] Internal reference endpoints implemented and tested.
+- [ ] OpenAPI skeletons reviewed by both owners.
+
+### C2 — Backend
+
+- [ ] A's services pass gofmt, build, vet, unit, integration, and API tests.
+- [ ] B's services pass the same checks.
+- [ ] Cross-service validation failure paths are tested.
+
+### C3 — Frontend
+
+- [ ] All five modules render with loading, empty, success, validation-error,
+      and general-error states.
+- [ ] Keyboard and responsive checks pass for each module.
+
+### C4 — Integration
+
+- [ ] Compose stack healthy with seed data.
+- [ ] Smoke passes; `/internal` is unreachable through the gateway.
+- [ ] CI green on `main`.
+
+### C5 — Exit
+
+- [ ] Both owners review the M2 definition of done.
+- [ ] The handoff states that auth, RBAC, audit, scanning, and deployment are
+      not complete.

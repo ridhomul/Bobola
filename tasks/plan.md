@@ -224,3 +224,9 @@ Task 9 (PostgreSQL init) -------------> Task 12 (Compose stack)
   commands that were actually run.
 - Full security scanning, signing, deployment, and monitoring remain
   explicitly assigned to later milestones.
+
+## Next milestone
+
+Milestone 2 planning and the proposed two-person work split are in
+[milestone-2/plan.md](milestone-2/plan.md). That plan is a draft until both
+owners approve it.
