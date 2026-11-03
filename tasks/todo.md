@@ -1,0 +1,655 @@
+# Milestone 1 Task Checklist
+
+Detailed, verifiable tasks for
+[plan.md](plan.md). Check items only after the command or manual check has
+actually been run.
+
+## Task 1: Pin toolchain and update repository metadata
+
+**Description:** Record the verified toolchain versions, document the
+development commands, add the Node version file, and extend `.gitignore`
+for the Angular and Go build outputs.
+
+**Acceptance criteria:**
+- [ ] `.nvmrc` contains `24.21.0`.
+- [ ] `README.md` explains the project, the Milestone 1 baseline, the
+      repository layout, and links to the PRD, ADRs, and operations docs.
+- [ ] `docs/development.md` lists the pinned versions and exact commands,
+      including the Dockerized Go workflow.
+- [ ] `.gitignore` covers `node_modules/`, `dist/`, `.angular/`,
+      `coverage/`, Go build outputs, and `deploy/.env`.
+- [ ] No application code or invented requirement is added.
+
+**Verification:**
+- [ ] `node --version` prints `v24.21.0`.
+- [ ] `npm --version` prints `11.19.0`.
+- [ ] `docker run --rm golang:1.27.3 go version` prints `go1.27.3`.
+- [ ] `docker run --rm node:24.21.0-alpine node --version` prints
+      `v24.21.0`.
+- [ ] `git check-ignore -v deploy/.env` matches the ignore rule.
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `README.md`
+- `docs/development.md`
+- `.nvmrc`
+- `.gitignore`
+
+**Estimated scope:** S (4 files)
+
+---
+
+## Task 2: Player service skeleton
+
+**Description:** Create the Player Go module and the skeleton contract that
+the other four services follow: configuration, structured logging, request
+IDs, health and readiness endpoints, a PostgreSQL pool used only for
+readiness, graceful shutdown, tests, and a multi-stage Dockerfile.
+
+**Acceptance criteria:**
+- [ ] Module path is `github.com/ridhomul/Bobola/services/player` and it
+      declares Go 1.27.3.
+- [ ] Configuration reads `SERVICE_NAME` (default `player`), `PORT`
+      (default `8080`), and a required `DATABASE_URL`; startup fails
+      clearly when the DSN is missing.
+- [ ] `GET /healthz` returns 200 with `{"status":"ok"}` without touching
+      the database.
+- [ ] `GET /readyz` pings the database with a short timeout and returns
+      200 or 503; both paths are covered by tests with a fake pinger.
+- [ ] Incoming `X-Request-ID` is propagated and a missing value is
+      generated; logs are JSON and include the request ID.
+- [ ] SIGTERM and SIGINT trigger a bounded graceful shutdown.
+- [ ] The Docker image is multi-stage and runs as a non-root user.
+- [ ] The service imports no package from another service module.
+
+**Verification:**
+- [ ] `docker run --rm -v "$PWD/services/player:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `docker build -t fcos/player:dev services/player`
+- [ ] `docker run --rm --entrypoint id fcos/player:dev` shows a non-root
+      user.
+- [ ] `docker run --rm -e DATABASE_URL= fcos/player:dev` exits non-zero
+      and names the missing configuration.
+- [ ] Manual check after Task 12: `docker compose exec player wget -qO- http://127.0.0.1:8080/readyz`
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `services/player/go.mod`
+- `services/player/go.sum`
+- `services/player/cmd/server/main.go`
+- `services/player/internal/config/config.go`
+- `services/player/internal/config/config_test.go`
+- `services/player/internal/httpapi/server.go`
+- `services/player/internal/httpapi/server_test.go`
+- `services/player/internal/db/db.go`
+- `services/player/Dockerfile`
+- `services/player/.dockerignore`
+
+**Estimated scope:** M (10 files)
+
+---
+
+## Task 3: Performance service skeleton
+
+**Description:** Replicate the Task 2 skeleton for the Performance Service
+with its own module, database name, service name, and image.
+
+**Acceptance criteria:**
+- [ ] Module path is `github.com/ridhomul/Bobola/services/performance`.
+- [ ] Database name is `fcos_performance`; no other database is
+      referenced.
+- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+      behavior match Task 2.
+- [ ] The service imports no package from another service module.
+
+**Verification:**
+- [ ] `docker run --rm -v "$PWD/services/performance:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `docker build -t fcos/performance:dev services/performance`
+
+**Dependencies:** Task 2
+
+**Files likely touched:** Same ten-file layout as Task 2 under
+`services/performance/`.
+
+**Estimated scope:** M (10 files)
+
+---
+
+## Task 4: Match service skeleton
+
+**Description:** Replicate the Task 2 skeleton for the Match Service.
+
+**Acceptance criteria:**
+- [ ] Module path is `github.com/ridhomul/Bobola/services/match`.
+- [ ] Database name is `fcos_match`; no other database is referenced.
+- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+      behavior match Task 2.
+- [ ] The service imports no package from another service module.
+
+**Verification:**
+- [ ] `docker run --rm -v "$PWD/services/match:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `docker build -t fcos/match:dev services/match`
+
+**Dependencies:** Task 2
+
+**Files likely touched:** Same ten-file layout as Task 2 under
+`services/match/`.
+
+**Estimated scope:** M (10 files)
+
+---
+
+## Task 5: Medical service skeleton
+
+**Description:** Replicate the Task 2 skeleton for the Medical Service.
+This skeleton contains no medical fields, records, or endpoints; it only
+opens a pool to its own database for readiness.
+
+**Acceptance criteria:**
+- [ ] Module path is `github.com/ridhomul/Bobola/services/medical`.
+- [ ] Database name is `fcos_medical`; no other database is referenced.
+- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+      behavior match Task 2.
+- [ ] No medical data, diagnosis, notes, or placeholder medical fields
+      are added.
+- [ ] The service imports no package from another service module.
+
+**Verification:**
+- [ ] `docker run --rm -v "$PWD/services/medical:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `docker build -t fcos/medical:dev services/medical`
+
+**Dependencies:** Task 2
+
+**Files likely touched:** Same ten-file layout as Task 2 under
+`services/medical/`.
+
+**Estimated scope:** M (10 files)
+
+---
+
+## Task 6: Contract service skeleton
+
+**Description:** Replicate the Task 2 skeleton for the Contract Service.
+This skeleton contains no salary, renewal, or contract endpoints; it only
+opens a pool to its own database for readiness.
+
+**Acceptance criteria:**
+- [ ] Module path is `github.com/ridhomul/Bobola/services/contract`.
+- [ ] Database name is `fcos_contract`; no other database is referenced.
+- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+      behavior match Task 2.
+- [ ] No salary, renewal, or placeholder contract fields are added.
+- [ ] The service imports no package from another service module.
+
+**Verification:**
+- [ ] `docker run --rm -v "$PWD/services/contract:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `docker build -t fcos/contract:dev services/contract`
+
+**Dependencies:** Task 2
+
+**Files likely touched:** Same ten-file layout as Task 2 under
+`services/contract/`.
+
+**Estimated scope:** M (10 files)
+
+---
+
+## Checkpoint A: Backend skeletons
+
+- [ ] All five modules pass `go build`, `go vet`, and `go test`.
+- [ ] All five Docker images build.
+- [ ] `go list -m all` in each module shows only that module and its
+      dependencies; no sibling service module.
+- [ ] Health and readiness tests pass for every service.
+- [ ] Review the service skeleton with the project owner before continuing.
+
+---
+
+## Task 7: Angular workspace scaffold
+
+**Description:** Generate the Angular workspace in `frontend/` with
+standalone components, routing, Vitest, CSS, and no SSR. Keep it inside
+the existing repository and do not create a nested Git repository.
+
+**Command:**
+```bash
+npx --yes @angular/cli@22.2.5 new frontend --directory frontend \
+  --routing --style=css --ssr=false --test-runner=vitest \
+  --package-manager=npm --skip-git --defaults
+```
+
+**Acceptance criteria:**
+- [ ] `frontend/` is an Angular 22.2.x workspace with a committed
+      `package-lock.json`.
+- [ ] Standalone components, routing, Vitest, strict mode, and CSS are
+      configured; SSR is absent.
+- [ ] No nested `.git` directory exists.
+- [ ] Node engine range accepts the pinned `24.21.0`.
+- [ ] The default generated tests pass.
+
+**Verification:**
+- [ ] `cd frontend && npm ci`
+- [ ] `cd frontend && npm run build`
+- [ ] `cd frontend && npm run test -- --watch=false`
+- [ ] `test ! -d frontend/.git`
+
+**Dependencies:** Task 1
+
+**Files likely touched:** Generated Angular workspace under `frontend/`
+(about 25 files).
+
+**Estimated scope:** M (generated workspace)
+
+---
+
+## Task 8: Application shell, lint, and tests
+
+**Description:** Replace the generated welcome page with a minimal
+accessible shell: skip link, header, navigation, `<main>` landmark, router
+outlet, home route, wildcard not-found route, and footer. Add Angular
+ESLint and a `lint` script.
+
+**Command:**
+```bash
+cd frontend && npx ng add @angular-eslint/schematics@22.6.0 --skip-confirmation
+```
+
+**Acceptance criteria:**
+- [ ] The default Angular logo and welcome markup are removed.
+- [ ] The shell uses header, nav, main, and footer landmarks.
+- [ ] A skip link targets the main content and is visible on focus.
+- [ ] Home and wildcard not-found routes render distinct content.
+- [ ] `npm run lint` is defined and passes.
+- [ ] Tests cover the home render and the not-found route.
+- [ ] No API call, auth code, or domain data is added.
+- [ ] No secrets or placeholder credentials are present.
+
+**Verification:**
+- [ ] `cd frontend && npm run lint`
+- [ ] `cd frontend && npm run test -- --watch=false`
+- [ ] `cd frontend && npm run build`
+- [ ] Keyboard check: Tab reaches the skip link first; Enter moves focus
+      to the main landmark.
+- [ ] Narrow-viewport check at 768 px: no horizontal scrolling.
+
+**Dependencies:** Task 7
+
+**Files likely touched:**
+- `frontend/src/index.html`
+- `frontend/src/styles.css`
+- `frontend/src/app/app.ts`
+- `frontend/src/app/app.html`
+- `frontend/src/app/app.css`
+- `frontend/src/app/app.routes.ts`
+- `frontend/src/app/pages/home/*`
+- `frontend/src/app/pages/not-found/*`
+- `frontend/package.json`
+- `frontend/eslint.config.js`
+
+**Estimated scope:** M (5–8 files)
+
+---
+
+## Checkpoint B: Frontend
+
+- [ ] `npm run lint`, `npm run test -- --watch=false`, and `npm run build`
+      pass.
+- [ ] The welcome page is gone.
+- [ ] The shell is keyboard-navigable and has no obvious contrast or
+      landmark issues.
+- [ ] Review the shell with the project owner before continuing.
+
+---
+
+## Task 9: PostgreSQL bootstrap and per-service roles
+
+**Description:** Add the PostgreSQL initialization script and environment
+template that create five databases and five login roles, each owning only
+its own database. Do not create tables.
+
+**Acceptance criteria:**
+- [ ] A fresh volume creates `fcos_player`, `fcos_performance`,
+      `fcos_match`, `fcos_medical`, and `fcos_contract`.
+- [ ] Roles `fcos_player`, `fcos_performance`, `fcos_match`, `fcos_medical`,
+      and `fcos_contract` exist, each owning its own database.
+- [ ] Each role can connect to its own database.
+- [ ] Each role is denied connection to the other four databases.
+- [ ] `PUBLIC` cannot connect to the five service databases.
+- [ ] Passwords come from environment variables; no literal password is
+      committed.
+- [ ] `pg_isready` reports healthy.
+- [ ] No tables, fixtures, or sample records are created.
+
+**Verification:**
+- [ ] Start a disposable instance:
+      `docker run --rm -d --name fcos-pg-test -e POSTGRES_PASSWORD=test-admin -e PLAYER_DB_PASSWORD=test-player -e PERFORMANCE_DB_PASSWORD=test-performance -e MATCH_DB_PASSWORD=test-match -e MEDICAL_DB_PASSWORD=test-medical -e CONTRACT_DB_PASSWORD=test-contract -v "$PWD/deploy/postgres/init:/docker-entrypoint-initdb.d:ro" postgres:18.6`
+- [ ] `docker exec fcos-pg-test pg_isready -U postgres`
+- [ ] Positive: `docker exec -e PGPASSWORD=test-player fcos-pg-test psql -U fcos_player -d fcos_player -c 'select 1'`
+- [ ] Negative: the same role against `fcos_medical` exits non-zero.
+- [ ] `docker rm -f fcos-pg-test` after the checks.
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `deploy/postgres/init/01-databases.sh`
+- `deploy/postgres/README.md`
+- `deploy/.env.example`
+
+**Estimated scope:** M (3 files)
+
+---
+
+## Task 10: Kong declarative routes
+
+**Description:** Add the DB-less Kong declarative configuration with one
+upstream service and one route per domain, matching ADR-0003 paths.
+
+**Acceptance criteria:**
+- [ ] `_format_version` is `3.0`.
+- [ ] Services point to `http://player:8080`, `http://performance:8080`,
+      `http://match:8080`, `http://medical:8080`, and
+      `http://contract:8080`.
+- [ ] Routes are `/api/v1/players`, `/api/v1/performances`,
+      `/api/v1/matches`, `/api/v1/medical`, and `/api/v1/contracts`.
+- [ ] `strip_path: false` preserves the full path for the service.
+- [ ] No auth, rate-limiting, or other plugin is added yet.
+- [ ] Kong Admin API is not routed through the proxy.
+- [ ] `kong config parse` succeeds without a database.
+
+**Verification:**
+- [ ] `docker run --rm -v "$PWD/deploy/kong:/kong:ro" kong:3.9.4 kong config parse /kong/kong.yml`
+- [ ] `python3 -c "import yaml; d=yaml.safe_load(open('deploy/kong/kong.yml')); assert len(d['services']) == 5; print([s['name'] for s in d['services']])"`
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `deploy/kong/kong.yml`
+- `deploy/kong/README.md`
+
+**Estimated scope:** S (2 files)
+
+---
+
+## Task 11: Frontend production image and Nginx reverse proxy
+
+**Description:** Add the multi-stage frontend Dockerfile and the Nginx
+configuration. Nginx serves the Angular build and proxies `/api/` to Kong
+on the `edge` network.
+
+**Acceptance criteria:**
+- [ ] Builder stage uses `node:24.21.0-alpine` and runs `npm ci` and
+      `npm run build`.
+- [ ] Runtime stage uses `nginx:1.30.6-alpine`, listens on 8080, and runs
+      as the `nginx` user.
+- [ ] PID and temp paths are writable under `/tmp`.
+- [ ] Unknown non-API paths fall back to `index.html`.
+- [ ] `/api/` is proxied to `http://kong:8000` with the full path.
+- [ ] `X-Request-ID` is set from `$request_id` when absent.
+- [ ] Basic security headers are set: `X-Content-Type-Options`,
+      `X-Frame-Options`, and `Referrer-Policy`.
+- [ ] The image builds from the repository root so the shared Nginx
+      config in `deploy/nginx/` can be copied.
+- [ ] No backend port is exposed by the image.
+
+**Verification:**
+- [ ] `docker build -f frontend/Dockerfile -t fcos/frontend:dev .`
+- [ ] `docker run --rm fcos/frontend:dev nginx -t`
+- [ ] `docker run --rm -d --name fcos-frontend-test -p 127.0.0.1:8099:8080 fcos/frontend:dev`
+- [ ] `curl -fsS http://127.0.0.1:8099/ | grep -q '<app-root'`
+- [ ] `curl -fsS http://127.0.0.1:8099/some/unknown/route | grep -q '<app-root'`
+- [ ] `docker rm -f fcos-frontend-test`
+
+**Dependencies:** Tasks 8 and 10
+
+**Files likely touched:**
+- `frontend/Dockerfile`
+- `.dockerignore`
+- `deploy/nginx/default.conf`
+
+**Estimated scope:** M (3 files)
+
+---
+
+## Task 12: Docker Compose stack and environment template
+
+**Description:** Compose the frontend, Kong, PostgreSQL, and five services
+into one local baseline with health checks, dependency ordering, isolated
+networks, and a single published port.
+
+**Acceptance criteria:**
+- [ ] `deploy/compose.yaml` defines frontend, kong, postgres, player,
+      performance, match, medical, and contract.
+- [ ] PostgreSQL has a named volume and a `pg_isready` health check.
+- [ ] Every Go service waits for PostgreSQL to be healthy and has a
+      readiness health check.
+- [ ] Kong waits for the five services and mounts the declarative config.
+- [ ] The frontend waits for Kong and is published only on
+      `127.0.0.1:${FRONTEND_PORT:-8080}`.
+- [ ] PostgreSQL, Kong Admin, and service ports are not published.
+- [ ] `edge` and `backend` networks are separate.
+- [ ] Containers use `restart: unless-stopped` and
+      `security_opt: [no-new-privileges:true]`.
+- [ ] `deploy/.env.example` documents every required variable with
+      placeholders and no real secret.
+- [ ] `deploy/README.md` documents start, stop, logs, and the destructive
+      `down -v` reset.
+- [ ] `deploy/.env` is ignored by Git.
+
+**Verification:**
+- [ ] `cd deploy && docker compose config` succeeds.
+- [ ] `cd deploy && cp .env.example .env` then replace placeholders
+      locally; never commit `.env`.
+- [ ] `cd deploy && docker compose up -d --build`
+- [ ] `cd deploy && docker compose ps` shows every container healthy
+      within 120 seconds.
+- [ ] `curl -fsS http://127.0.0.1:8080/ | grep -q '<app-root'`
+- [ ] `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/players`
+      returns 404, not 502 or 503, proving Kong reached the service.
+- [ ] `docker compose port postgres 5432` fails; `docker compose port kong 8001`
+      fails; `docker compose port frontend 8080` succeeds.
+- [ ] `cd deploy && docker compose down` preserves the volume.
+
+**Dependencies:** Tasks 2–6, 9, 10, 11
+
+**Files likely touched:**
+- `deploy/compose.yaml`
+- `deploy/.env.example`
+- `deploy/README.md`
+
+**Estimated scope:** L (3 files, configuration-heavy)
+
+---
+
+## Checkpoint C: Compose baseline
+
+- [ ] All eight containers are healthy.
+- [ ] Angular is reachable through Nginx.
+- [ ] Kong routes reach each service.
+- [ ] Only the frontend port is published.
+- [ ] Logs contain request IDs and no secrets.
+- [ ] Review the running baseline with the project owner before
+      continuing.
+
+---
+
+## Task 13: Smoke script
+
+**Description:** Add a repeatable smoke script that verifies the running
+stack, service readiness, frontend delivery, and port isolation.
+
+**Acceptance criteria:**
+- [ ] Uses `set -euo pipefail`.
+- [ ] Fails when any container is not `healthy`.
+- [ ] Fails when the frontend does not return the Angular root element.
+- [ ] Checks `/readyz` inside every service container.
+- [ ] Fails when PostgreSQL or the Kong Admin API is host-published.
+- [ ] Succeeds on a healthy stack and fails after stopping one service.
+- [ ] Prints a short pass/fail summary without printing secrets.
+
+**Verification:**
+- [ ] `cd deploy && ./smoke.sh` exits 0 on the healthy stack.
+- [ ] `docker compose stop player && ./smoke.sh` exits non-zero.
+- [ ] `docker compose start player` restores the healthy state.
+
+**Dependencies:** Task 12
+
+**Files likely touched:**
+- `deploy/smoke.sh`
+
+**Estimated scope:** S (1 file)
+
+---
+
+## Task 14: Record Compose baseline measurements
+
+**Description:** Measure idle resource use of the running baseline and
+record it in the host-sizing document. Do not choose the final host
+allocation yet.
+
+**Acceptance criteria:**
+- [ ] Idle CPU and memory per container are recorded with the date and
+      commit SHA.
+- [ ] PostgreSQL database count and connection count are recorded.
+- [ ] Image and volume disk usage are recorded.
+- [ ] `docs/operations/host-sizing.md` keeps the allocation `[VERIFY]`.
+- [ ] No numeric performance or availability target is invented.
+
+**Verification:**
+- [ ] `docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'`
+- [ ] `docker system df`
+- [ ] `docker compose exec postgres psql -U fcos_admin -d postgres -c 'select datname from pg_database order by datname;'`
+- [ ] Review the recorded numbers against the live output.
+
+**Dependencies:** Task 12
+
+**Files likely touched:**
+- `docs/operations/host-sizing.md`
+
+**Estimated scope:** S (1 file)
+
+---
+
+## Checkpoint D: Baseline verified
+
+- [ ] Smoke script passes on a healthy stack and fails on a broken one.
+- [ ] Idle measurements are recorded.
+- [ ] Host allocation remains `[VERIFY]`.
+- [ ] Review the baseline numbers with the project owner.
+
+---
+
+## Task 15: Minimal Travis verification pipeline
+
+**Description:** Add a minimal `.travis.yml` that verifies the Go modules
+and the Angular workspace. Do not add security scanning, image publishing,
+deployment, or secrets; those belong to Milestones 4–5.
+
+**Acceptance criteria:**
+- [ ] `dist: noble`.
+- [ ] A Go job pins `1.27.3` and loops over every `services/*/go.mod`.
+- [ ] The Go job runs `go build ./...`, `go vet ./...`, and
+      `go test ./...` per module.
+- [ ] A Node job pins `24.21.0`, runs `npm ci`, `npm run lint`,
+      `npm run test -- --watch=false`, and `npm run build` in `frontend/`.
+- [ ] Build caches are configured for Go and npm.
+- [ ] No `deploy` stage, registry credentials, or secret variables.
+- [ ] The file is valid YAML.
+
+**Verification:**
+- [ ] `python3 -c "import yaml; yaml.safe_load(open('.travis.yml'))"`
+- [ ] `grep -nE 'deploy:|password|token|secret' .travis.yml` shows no
+      credential or deployment entry.
+- [ ] Actual Travis execution is `[VERIFY]` until the repository is
+      enabled on Travis CI and pushed.
+
+**Dependencies:** Tasks 2–8
+
+**Files likely touched:**
+- `.travis.yml`
+
+**Estimated scope:** S (1 file)
+
+---
+
+## Task 16: Documentation and ADR-0008
+
+**Description:** Write the root README, development guide, deployment
+guide, and the Kong DB-less ADR; update the ADR index and the constraint
+inventory to reflect the commands that now exist.
+
+**Acceptance criteria:**
+- [ ] Root `README.md` has prerequisites, quickstart, test commands, and
+      links to `docs/PRD.md`, ADRs, and operations docs.
+- [ ] `docs/development.md` documents the exact commands used in Tasks
+      2–15.
+- [ ] `deploy/README.md` documents environment variables, ports, logs,
+      reset behavior, and the smoke test.
+- [ ] `docs/adr/0008-kong-dbless.md` records the Kong mode decision,
+      consequences, and the DB-mode alternative.
+- [ ] `docs/adr/README.md` lists ADR-0008.
+- [ ] `CONSTRAINTS.md` updates the pending dimensions with the real
+      commands, without inventing numeric thresholds.
+- [ ] No secret or real club data appears in documentation.
+
+**Verification:**
+- [ ] Markdown link check across `README.md`, `docs/`, and `deploy/`.
+- [ ] Quickstart followed from a clean checkout: copy `.env.example` to
+      `.env`, fill placeholders, start Compose, run smoke.
+- [ ] `git ls-files` contains no tracked `.env` file.
+- [ ] `git grep -n 'PRIVATE KEY'` returns nothing.
+- [ ] Manual review confirms `.env.example` contains placeholders only.
+
+**Dependencies:** Tasks 1–15
+
+**Files likely touched:**
+- `README.md`
+- `docs/development.md`
+- `deploy/README.md`
+- `docs/adr/0008-kong-dbless.md`
+- `docs/adr/README.md`
+- `CONSTRAINTS.md`
+
+**Estimated scope:** M (6 files)
+
+---
+
+## Task 17: Final validation and commit
+
+**Description:** Run the complete local verification set, review the
+diff, confirm no secrets or build artifacts are staged, and commit the
+milestone.
+
+**Acceptance criteria:**
+- [ ] Every service passes build, vet, and test.
+- [ ] Frontend lint, tests, and production build pass.
+- [ ] Compose configuration is valid and the full stack is healthy.
+- [ ] Smoke script passes.
+- [ ] Documentation links resolve.
+- [ ] Git diff contains no `.env`, `node_modules`, build output, secret,
+      or unrelated change.
+- [ ] Commitment is a single reviewable commit; no push is performed.
+
+**Verification:**
+- [ ] Re-run the commands from Checkpoints A–D.
+- [ ] `git diff --check`
+- [ ] `git status --short`
+- [ ] `git diff --stat`
+- [ ] `git log --oneline -1` after committing.
+
+**Dependencies:** Tasks 1–16
+
+**Files likely touched:** Only fixes required by failed checks.
+
+**Estimated scope:** S (validation and commit)
+
+---
+
+## Checkpoint E: Complete
+
+- [ ] All task acceptance criteria are met.
+- [ ] All verification commands have actually been run and recorded.
+- [ ] The Milestone 1 handoff lists what changed, what was tested, and
+      what remains open.
+- [ ] The handoff does not claim that security scanning, deployment,
+      monitoring, or the full platform is complete.
