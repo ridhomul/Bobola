@@ -225,19 +225,19 @@ npx --yes @angular/cli@22.2.5 new frontend --directory frontend \
 ```
 
 **Acceptance criteria:**
-- [ ] `frontend/` is an Angular 22.2.x workspace with a committed
+- [x] `frontend/` is an Angular 22.2.x workspace with a committed
       `package-lock.json`.
-- [ ] Standalone components, routing, Vitest, strict mode, and CSS are
+- [x] Standalone components, routing, Vitest, strict mode, and CSS are
       configured; SSR is absent.
-- [ ] No nested `.git` directory exists.
-- [ ] Node engine range accepts the pinned `24.21.0`.
-- [ ] The default generated tests pass.
+- [x] No nested `.git` directory exists.
+- [x] Node engine range accepts the pinned `24.21.0`.
+- [x] The default generated tests pass.
 
 **Verification:**
-- [ ] `cd frontend && npm ci`
-- [ ] `cd frontend && npm run build`
-- [ ] `cd frontend && npm run test -- --watch=false`
-- [ ] `test ! -d frontend/.git`
+- [x] `cd frontend && npm ci`
+- [x] `cd frontend && npm run build`
+- [x] `cd frontend && npm run test -- --watch=false`
+- [x] `test ! -d frontend/.git`
 
 **Dependencies:** Task 1
 
@@ -261,22 +261,22 @@ cd frontend && npx ng add @angular-eslint/schematics@22.6.0 --skip-confirmation
 ```
 
 **Acceptance criteria:**
-- [ ] The default Angular logo and welcome markup are removed.
-- [ ] The shell uses header, nav, main, and footer landmarks.
-- [ ] A skip link targets the main content and is visible on focus.
-- [ ] Home and wildcard not-found routes render distinct content.
-- [ ] `npm run lint` is defined and passes.
-- [ ] Tests cover the home render and the not-found route.
-- [ ] No API call, auth code, or domain data is added.
-- [ ] No secrets or placeholder credentials are present.
+- [x] The default Angular logo and welcome markup are removed.
+- [x] The shell uses header, nav, main, and footer landmarks.
+- [x] A skip link targets the main content and is visible on focus.
+- [x] Home and wildcard not-found routes render distinct content.
+- [x] `npm run lint` is defined and passes.
+- [x] Tests cover the home render and the not-found route.
+- [x] No API call, auth code, or domain data is added.
+- [x] No secrets or placeholder credentials are present.
 
 **Verification:**
-- [ ] `cd frontend && npm run lint`
-- [ ] `cd frontend && npm run test -- --watch=false`
-- [ ] `cd frontend && npm run build`
-- [ ] Keyboard check: Tab reaches the skip link first; Enter moves focus
+- [x] `cd frontend && npm run lint`
+- [x] `cd frontend && npm run test -- --watch=false`
+- [x] `cd frontend && npm run build`
+- [x] Keyboard check: Tab reaches the skip link first; Enter moves focus
       to the main landmark.
-- [ ] Narrow-viewport check at 768 px: no horizontal scrolling.
+- [x] Narrow-viewport check at 768 px: no horizontal scrolling.
 
 **Dependencies:** Task 7
 
@@ -293,15 +293,14 @@ cd frontend && npx ng add @angular-eslint/schematics@22.6.0 --skip-confirmation
 - `frontend/eslint.config.js`
 
 **Estimated scope:** M (5–8 files)
-
 ---
 
 ## Checkpoint B: Frontend
 
-- [ ] `npm run lint`, `npm run test -- --watch=false`, and `npm run build`
+- [x] `npm run lint`, `npm run test -- --watch=false`, and `npm run build`
       pass.
-- [ ] The welcome page is gone.
-- [ ] The shell is keyboard-navigable and has no obvious contrast or
+- [x] The welcome page is gone.
+- [x] The shell is keyboard-navigable and has no obvious contrast or
       landmark issues.
 - [ ] Review the shell with the project owner before continuing.
 

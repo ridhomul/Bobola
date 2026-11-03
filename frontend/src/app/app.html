@@ -1,0 +1,32 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" routerLink="/" aria-label="Football Club OS home">
+      <span class="brand__mark" aria-hidden="true">FC</span>
+      <span>Football Club OS</span>
+    </a>
+
+    <nav aria-label="Primary">
+      <ul class="nav-list">
+        <li>
+          <a
+            routerLink="/"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            Home
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <p>Football Club OS · Internal club management</p>
+</footer>
