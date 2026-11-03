@@ -1,0 +1,150 @@
+<section class="page" aria-labelledby="matches-title">
+  <div class="page__header">
+    <div>
+      <p class="eyebrow">Matches</p>
+      <h1 id="matches-title">Match management</h1>
+      <p class="lede">Review fixtures, results, and match history.</p>
+    </div>
+    <a class="button" routerLink="/matches/new">Add match</a>
+  </div>
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <label>
+      <span>Search</span>
+      <input
+        type="search"
+        formControlName="q"
+        id="matches-q"
+        name="q"
+        placeholder="Opponent or competition"
+        autocomplete="off"
+      />
+    </label>
+
+    <label>
+      <span>Status</span>
+      <select formControlName="match_status"
+        id="matches-status"
+        name="match_status">
+        <option value="">All statuses</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="live">Live</option>
+        <option value="completed">Completed</option>
+        <option value="postponed">Postponed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </label>
+
+    <label>
+      <span>Home / away</span>
+      <select formControlName="home_away"
+        id="matches-home-away"
+        name="home_away">
+        <option value="">Both</option>
+        <option value="home">Home</option>
+        <option value="away">Away</option>
+      </select>
+    </label>
+
+    <label>
+      <span>From</span>
+      <input type="date" formControlName="from"
+        id="matches-from"
+        name="from" />
+    </label>
+
+    <label>
+      <span>To</span>
+      <input type="date" formControlName="to"
+        id="matches-to"
+        name="to" />
+    </label>
+
+    <div class="filters__actions">
+      <button type="submit">Apply</button>
+      <button type="button" class="button--quiet" (click)="resetFilters()">
+        Reset
+      </button>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <app-loading-state message="Loading matches…" />
+  } @else if (error(); as error) {
+    <app-error-state [error]="error" (retry)="load()" />
+  } @else if (result(); as result) {
+    @if (result.items.length === 0) {
+      <app-empty-state
+        title="No matches found"
+        message="Try a different filter or add the first match."
+      >
+        <a class="button" routerLink="/matches/new">Add match</a>
+      </app-empty-state>
+    } @else {
+      <div class="table-wrap">
+        <table aria-label="Matches">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Opponent</th>
+              <th scope="col">Competition</th>
+              <th scope="col">Venue</th>
+              <th scope="col">H/A</th>
+              <th scope="col">Status</th>
+              <th scope="col">Score</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (match of result.items; track match.id) {
+              <tr>
+                <td>{{ formatDate(match.match_date) }}</td>
+                <td>
+                  <a [routerLink]="['/matches', match.id]">
+                    {{ match.opponent }}
+                  </a>
+                </td>
+                <td>{{ match.competition }}</td>
+                <td>{{ match.venue ?? '—' }}</td>
+                <td>{{ match.home_away }}</td>
+                <td>
+                  <app-status-badge
+                    [label]="statusLabel(match.match_status)"
+                    [tone]="statusTone(match.match_status)"
+                  />
+                </td>
+                <td class="score">{{ scoreLabel(match) }}</td>
+                <td class="actions">
+                  <a [routerLink]="['/matches', match.id]">View</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pagination" aria-label="Match pages">
+        <button
+          type="button"
+          [disabled]="offset() === 0"
+          (click)="previousPage()"
+        >
+          Previous
+        </button>
+        <span>
+          Showing {{ result.items.length === 0 ? 0 : offset() + 1 }}–{{
+            pageEnd()
+          }}
+          of {{ result.total }}
+        </span>
+        <button
+          type="button"
+          [disabled]="offset() + result.items.length >= result.total"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

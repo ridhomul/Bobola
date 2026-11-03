@@ -1,0 +1,180 @@
+<section class="page" aria-labelledby="player-form-title">
+  <a class="back" routerLink="/players">← Back to players</a>
+
+  <div class="page__header">
+    <p class="eyebrow">Player profile</p>
+    <h1 id="player-form-title">
+      {{ isEdit ? 'Edit player' : 'Add player' }}
+    </h1>
+    <p class="lede">
+      Server validation is authoritative. Fields marked required must be
+      completed.
+    </p>
+  </div>
+
+  @if (loading()) {
+    <app-loading-state message="Loading player…" />
+  } @else {
+    @if (generalError(); as error) {
+      <app-error-state [error]="error" (retry)="submit()" />
+    }
+
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+      <label class="field field--wide">
+        <span>Full name *</span>
+        <input
+          type="text"
+          formControlName="full_name"
+          id="player-full-name"
+          name="full_name"
+          autocomplete="name"
+          maxlength="200"
+        />
+        @if (form.controls.full_name.touched && form.controls.full_name.invalid) {
+          <span class="error">Enter a name of 1–200 characters.</span>
+        }
+        @if (serverErrors()['full_name']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Date of birth *</span>
+        <input
+          type="date"
+          formControlName="date_of_birth"
+          id="player-date-of-birth"
+          name="date_of_birth"
+          [max]="today"
+        />
+        @if (
+          form.controls.date_of_birth.touched &&
+          form.controls.date_of_birth.invalid
+        ) {
+          <span class="error">Select a date of birth.</span>
+        }
+        @if (serverErrors()['date_of_birth']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Nationality *</span>
+        <input
+          type="text"
+          formControlName="nationality"
+          id="player-nationality"
+          name="nationality"
+          maxlength="2"
+          autocapitalize="characters"
+          autocomplete="country"
+          placeholder="ID"
+        />
+        @if (
+          form.controls.nationality.touched &&
+          form.controls.nationality.invalid
+        ) {
+          <span class="error">Use a two-letter country code.</span>
+        }
+        @if (serverErrors()['nationality']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Position *</span>
+        <select formControlName="position"
+          id="player-position"
+          name="position">
+          <option value="">Select a position</option>
+          <option value="goalkeeper">Goalkeeper</option>
+          <option value="defender">Defender</option>
+          <option value="midfielder">Midfielder</option>
+          <option value="forward">Forward</option>
+        </select>
+        @if (serverErrors()['position']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Dominant foot *</span>
+        <select formControlName="dominant_foot"
+          id="player-dominant-foot"
+          name="dominant_foot">
+          <option value="">Select a foot</option>
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+          <option value="both">Both</option>
+        </select>
+        @if (serverErrors()['dominant_foot']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Height (cm)</span>
+        <input type="number" formControlName="height_cm"
+          id="player-height-cm"
+          name="height_cm" min="100" max="250" />
+        @if (serverErrors()['height_cm']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Weight (kg)</span>
+        <input
+          type="number"
+          formControlName="weight_kg"
+          id="player-weight-kg"
+          name="weight_kg"
+          min="20"
+          max="250"
+          step="0.1"
+        />
+        @if (serverErrors()['weight_kg']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Jersey number</span>
+        <input
+          type="number"
+          formControlName="jersey_number"
+          id="player-jersey-number"
+          name="jersey_number"
+          min="1"
+          max="99"
+        />
+        @if (serverErrors()['jersey_number']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>Club status *</span>
+        <select formControlName="current_club_status"
+          id="player-club-status"
+          name="current_club_status">
+          <option value="active">Active</option>
+          <option value="loaned_out">Loaned out</option>
+          <option value="suspended">Suspended</option>
+          <option value="retired">Retired</option>
+          <option value="released">Released</option>
+        </select>
+        @if (serverErrors()['current_club_status']; as reason) {
+          <span class="error">{{ errorMessage(reason) }}</span>
+        }
+      </label>
+
+      <div class="actions">
+        <button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : 'Save player' }}
+        </button>
+        <a class="button button--quiet" routerLink="/players">Cancel</a>
+      </div>
+    </form>
+  }
+</section>

@@ -1,0 +1,154 @@
+<section class="page" aria-labelledby="players-title">
+  <div class="page__header">
+    <div>
+      <p class="eyebrow">Players</p>
+      <h1 id="players-title">Player management</h1>
+      <p class="lede">Search, filter, and maintain the club's player profiles.</p>
+    </div>
+    <a class="button" routerLink="/players/new">Add player</a>
+  </div>
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <label>
+      <span>Search</span>
+      <input
+        type="search"
+        formControlName="q"
+        id="players-q"
+        name="q"
+        placeholder="Player name"
+        autocomplete="off"
+      />
+    </label>
+
+    <label>
+      <span>Position</span>
+      <select formControlName="position"
+        id="players-position"
+        name="position">
+        <option value="">All positions</option>
+        <option value="goalkeeper">Goalkeeper</option>
+        <option value="defender">Defender</option>
+        <option value="midfielder">Midfielder</option>
+        <option value="forward">Forward</option>
+      </select>
+    </label>
+
+    <label>
+      <span>Status</span>
+      <select formControlName="current_club_status"
+        id="players-status"
+        name="current_club_status">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="loaned_out">Loaned out</option>
+        <option value="suspended">Suspended</option>
+        <option value="retired">Retired</option>
+        <option value="released">Released</option>
+      </select>
+    </label>
+
+    <label>
+      <span>Archived</span>
+      <select formControlName="archived"
+        id="players-archived"
+        name="archived">
+        <option value="false">Active records</option>
+        <option value="true">Archived only</option>
+        <option value="all">All records</option>
+      </select>
+    </label>
+
+    <div class="filters__actions">
+      <button type="submit">Apply</button>
+      <button type="button" class="button--quiet" (click)="resetFilters()">
+        Reset
+      </button>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <app-loading-state message="Loading players…" />
+  } @else if (error(); as error) {
+    <app-error-state [error]="error" (retry)="load()" />
+  } @else if (result(); as result) {
+    @if (result.items.length === 0) {
+      <app-empty-state
+        title="No players found"
+        message="Try a different filter or add the first player profile."
+      >
+        <a class="button" routerLink="/players/new">Add player</a>
+      </app-empty-state>
+    } @else {
+      <div class="table-wrap">
+        <table aria-label="Players">
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">Position</th>
+              <th scope="col">Foot</th>
+              <th scope="col">Jersey</th>
+              <th scope="col">Status</th>
+              <th scope="col">Archive</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (player of result.items; track player.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/players', player.id]">
+                    {{ player.full_name }}
+                  </a>
+                  <span class="meta">{{ player.nationality }}</span>
+                </td>
+                <td>{{ player.position }}</td>
+                <td>{{ player.dominant_foot }}</td>
+                <td>{{ player.jersey_number ?? '—' }}</td>
+                <td>
+                  <app-status-badge
+                    [label]="statusLabel(player.current_club_status)"
+                    [tone]="statusTone(player.current_club_status)"
+                  />
+                </td>
+                <td>
+                  @if (player.archived_at) {
+                    <app-status-badge label="Archived" tone="neutral" />
+                  } @else {
+                    <span class="meta">Active</span>
+                  }
+                </td>
+                <td class="actions">
+                  <a [routerLink]="['/players', player.id]">View</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pagination" aria-label="Player pages">
+        <button
+          type="button"
+          [disabled]="offset() === 0"
+          (click)="previousPage()"
+        >
+          Previous
+        </button>
+        <span>
+          Showing {{ result.items.length === 0 ? 0 : offset() + 1 }}–{{
+            pageEnd()
+          }}
+          of {{ result.total }}
+        </span>
+        <button
+          type="button"
+          [disabled]="offset() + result.items.length >= result.total"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

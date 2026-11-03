@@ -17,12 +17,60 @@ export const routes: Routes = [
     title: 'Players · Football Club OS',
   },
   {
+    path: 'players/new',
+    loadComponent: () =>
+      import('./features/players/player-form-page').then(
+        (module) => module.PlayerFormPage,
+      ),
+    title: 'New player · Football Club OS',
+  },
+  {
+    path: 'players/:id/edit',
+    loadComponent: () =>
+      import('./features/players/player-form-page').then(
+        (module) => module.PlayerFormPage,
+      ),
+    title: 'Edit player · Football Club OS',
+  },
+  {
+    path: 'players/:id',
+    loadComponent: () =>
+      import('./features/players/player-detail-page').then(
+        (module) => module.PlayerDetailPage,
+      ),
+    title: 'Player · Football Club OS',
+  },
+  {
     path: 'matches',
     loadComponent: () =>
       import('./features/matches/matches-page').then(
         (module) => module.MatchesPage,
       ),
     title: 'Matches · Football Club OS',
+  },
+  {
+    path: 'matches/new',
+    loadComponent: () =>
+      import('./features/matches/match-form-page').then(
+        (module) => module.MatchFormPage,
+      ),
+    title: 'New match · Football Club OS',
+  },
+  {
+    path: 'matches/:id/edit',
+    loadComponent: () =>
+      import('./features/matches/match-form-page').then(
+        (module) => module.MatchFormPage,
+      ),
+    title: 'Edit match · Football Club OS',
+  },
+  {
+    path: 'matches/:id',
+    loadComponent: () =>
+      import('./features/matches/match-detail-page').then(
+        (module) => module.MatchDetailPage,
+      ),
+    title: 'Match · Football Club OS',
   },
   {
     path: 'performances',

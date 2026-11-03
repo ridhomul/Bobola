@@ -383,20 +383,39 @@ recorded, not hidden.
 
 ### Player (A)
 
-- [ ] **FE-PL-1** List with search/filter and pagination.
-- [ ] **FE-PL-2** Detail view.
-- [ ] **FE-PL-3** Create and edit forms with server-side validation errors.
-- [ ] **FE-PL-4** Archive confirmation and archived-state display.
-- [ ] **FE-PL-5** Component tests for success, empty, validation-error, and
+- [x] **FE-PL-1** List with search/filter and pagination.
+- [x] **FE-PL-2** Detail view.
+- [x] **FE-PL-3** Create and edit forms with server-side validation errors.
+- [x] **FE-PL-4** Archive confirmation and archived-state display.
+- [x] **FE-PL-5** Component tests for success, empty, validation-error, and
       general-error states.
+
+**Observed (2026-11-03):**
+- `/players` lists players with name search, position, status, and archive
+  filters plus bounded pagination.
+- `/players/:id` shows the profile, status, archive badge, and archive
+  confirmation.
+- `/players/new` and `/players/:id/edit` share the form, map ADR-0009 details
+  to fields, and show the shared error state for non-validation failures.
+- Component tests cover loading, empty, populated, general-error, and
+  validation-error states. Browser console is clean at 768px.
 
 ### Match (A)
 
-- [ ] **FE-MT-1** List/history with pagination.
-- [ ] **FE-MT-2** Detail view.
-- [ ] **FE-MT-3** Create/edit form and status controls.
-- [ ] **FE-MT-4** Result entry and display.
-- [ ] **FE-MT-5** Component tests for the required states.
+- [x] **FE-MT-1** List/history with pagination.
+- [x] **FE-MT-2** Detail view.
+- [x] **FE-MT-3** Create/edit form and status controls.
+- [x] **FE-MT-4** Result entry and display.
+- [x] **FE-MT-5** Component tests for the required states.
+
+**Observed (2026-11-03):**
+- `/matches` lists match history with search, status, home/away, and date-range
+  filters plus bounded pagination.
+- `/matches/:id` shows the result, status, venue, and timestamps.
+- `/matches/new` and `/matches/:id/edit` provide status controls and show score
+  fields only for completed matches.
+- Component tests cover loading, empty, populated, general-error, and
+  validation-error states. Browser console is clean at 768px.
 
 ### Performance (B)
 

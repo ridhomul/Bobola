@@ -1,0 +1,117 @@
+<section class="page" aria-labelledby="player-title">
+  <a class="back" routerLink="/players">← Back to players</a>
+
+  @if (loading()) {
+    <app-loading-state message="Loading player…" />
+  } @else if (error(); as error) {
+    <app-error-state [error]="error" (retry)="load()" />
+  } @else if (player(); as player) {
+    <div class="page__header">
+      <div>
+        <p class="eyebrow">Player profile</p>
+        <h1 id="player-title">{{ player.full_name }}</h1>
+        <div class="badges">
+          <app-status-badge
+            [label]="statusLabel(player.current_club_status)"
+            [tone]="statusTone(player.current_club_status)"
+          />
+          @if (player.archived_at) {
+            <app-status-badge label="Archived" tone="neutral" />
+          }
+        </div>
+      </div>
+
+      <div class="actions">
+        <a class="button" [routerLink]="['/players', player.id, 'edit']">
+          Edit
+        </a>
+        @if (!player.archived_at) {
+          <button
+            type="button"
+            class="button button--danger"
+            (click)="confirmingArchive.set(true)"
+          >
+            Archive
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (confirmingArchive()) {
+      <div class="confirm" role="alert">
+        <h2>Archive this player?</h2>
+        <p>
+          The profile is retained and can still be read. New performance,
+          medical, and contract records should not reference an archived
+          player.
+        </p>
+        @if (archiveError(); as error) {
+          <app-error-state [error]="error" (retry)="archive()" />
+        }
+        <div class="confirm__actions">
+          <button
+            type="button"
+            class="button button--danger"
+            [disabled]="archiving()"
+            (click)="archive()"
+          >
+            {{ archiving() ? 'Archiving…' : 'Confirm archive' }}
+          </button>
+          <button
+            type="button"
+            class="button button--quiet"
+            [disabled]="archiving()"
+            (click)="confirmingArchive.set(false)"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    }
+
+    <dl class="details">
+      <div>
+        <dt>Date of birth</dt>
+        <dd>{{ formatDate(player.date_of_birth) }}</dd>
+      </div>
+      <div>
+        <dt>Nationality</dt>
+        <dd>{{ player.nationality }}</dd>
+      </div>
+      <div>
+        <dt>Position</dt>
+        <dd>{{ player.position }}</dd>
+      </div>
+      <div>
+        <dt>Dominant foot</dt>
+        <dd>{{ player.dominant_foot }}</dd>
+      </div>
+      <div>
+        <dt>Height</dt>
+        <dd>{{ player.height_cm ? player.height_cm + ' cm' : '—' }}</dd>
+      </div>
+      <div>
+        <dt>Weight</dt>
+        <dd>{{ player.weight_kg ? player.weight_kg + ' kg' : '—' }}</dd>
+      </div>
+      <div>
+        <dt>Jersey number</dt>
+        <dd>{{ player.jersey_number ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Created</dt>
+        <dd>{{ formatDateTime(player.created_at) }}</dd>
+      </div>
+      <div>
+        <dt>Updated</dt>
+        <dd>{{ formatDateTime(player.updated_at) }}</dd>
+      </div>
+      @if (player.archived_at) {
+        <div>
+          <dt>Archived</dt>
+          <dd>{{ formatDateTime(player.archived_at) }}</dd>
+        </div>
+      }
+    </dl>
+  }
+</section>
