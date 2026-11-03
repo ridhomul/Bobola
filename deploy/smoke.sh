@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Verifies the local Compose baseline. Run from any directory:
+#   deploy/smoke.sh
+#
+# It never prints passwords or environment values. It exits non-zero on the
+# first summary with one or more failures.
+
+cd "$(dirname "$0")"
+
+services=(player performance match medical contract)
+containers=(postgres player performance match medical contract kong frontend)
+failures=0
+
+pass() { printf 'ok   %s\n' "$*"; }
+fail() { printf 'FAIL %s\n' "$*" >&2; failures=$((failures + 1)); }
+
+container_id() {
+  docker compose ps -q "$1" 2>/dev/null | head -n 1
+}
+
+# 1. Every container exists and is healthy.
+for name in "${containers[@]}"; do
+  id=$(container_id "$name")
+  if [ -z "$id" ]; then
+    fail "container $name is not running"
+    continue
+  fi
+
+  health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id")
+  if [ "$health" = "healthy" ]; then
+    pass "container $name healthy"
+  else
+    fail "container $name health is '$health'"
+  fi
+done
+
+# 2. The frontend is published on loopback and serves the Angular shell.
+mapping=$(docker compose port frontend 8080 2>/dev/null | head -n 1 || true)
+case "$mapping" in
+  127.0.0.1:*)
+    pass "frontend published on $mapping"
+    ;;
+  "")
+    fail "frontend port is not published"
+    ;;
+  *)
+    fail "frontend published on $mapping, expected 127.0.0.1"
+    ;;
+esac
+
+if [ -n "$mapping" ]; then
+  base_url="http://$mapping"
+  if curl -fsS --max-time 5 "$base_url/" 2>/dev/null | grep -q '<app-root'; then
+    pass "frontend serves the Angular root element"
+  else
+    fail "frontend did not return <app-root>"
+  fi
+
+  # 3. Every public API prefix reaches a service. The service answers with a
+  # 404 until domain endpoints exist, but only the service sets X-Request-ID.
+  for prefix in players performances matches medical contracts; do
+    headers=$(curl -sS --max-time 5 -D - -o /dev/null "$base_url/api/v1/$prefix" 2>/dev/null || true)
+    if grep -qi '^x-request-id:' <<<"$headers"; then
+      pass "Kong routed /api/v1/$prefix to a service"
+    else
+      fail "Kong did not route /api/v1/$prefix to a service"
+    fi
+  done
+
+  # 4. Internal service endpoints never reach the edge.
+  internal_code=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' \
+    "$base_url/internal/v1/players/00000000-0000-0000-0000-000000000000" 2>/dev/null || true)
+  if [ "$internal_code" = "404" ]; then
+    pass "/internal is not exposed through the edge"
+  else
+    fail "/internal returned $internal_code, expected 404"
+  fi
+fi
+
+# 5. Readiness inside every service container.
+for service in "${services[@]}"; do
+  body=$(docker compose exec -T "$service" wget -qO- http://127.0.0.1:8080/readyz 2>/dev/null || true)
+  if grep -q '"status":"ready"' <<<"$body"; then
+    pass "$service readiness"
+  else
+    fail "$service readiness endpoint did not return ready"
+  fi
+done
+
+# 6. Stateful and admin ports stay off the host.
+for pair in "postgres 5432" "kong 8001" "player 8080" "performance 8080" \
+  "match 8080" "medical 8080" "contract 8080"; do
+  service=${pair%% *}
+  port=${pair##* }
+  id=$(container_id "$service")
+  if [ -z "$id" ]; then
+    continue
+  fi
+
+  if docker port "$id" "$port" >/dev/null 2>&1; then
+    fail "$service port $port is published to the host"
+  else
+    pass "$service port $port is not published"
+  fi
+done
+
+if [ "$failures" -ne 0 ]; then
+  printf '\nsmoke: %d check(s) failed\n' "$failures" >&2
+  exit 1
+fi
+
+printf '\nsmoke: all checks passed\n'

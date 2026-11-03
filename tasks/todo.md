@@ -537,18 +537,29 @@ chosen `FRONTEND_PORT` before starting the stack.
 stack, service readiness, frontend delivery, and port isolation.
 
 **Acceptance criteria:**
-- [ ] Uses `set -euo pipefail`.
-- [ ] Fails when any container is not `healthy`.
-- [ ] Fails when the frontend does not return the Angular root element.
-- [ ] Checks `/readyz` inside every service container.
-- [ ] Fails when PostgreSQL or the Kong Admin API is host-published.
-- [ ] Succeeds on a healthy stack and fails after stopping one service.
-- [ ] Prints a short pass/fail summary without printing secrets.
+- [x] Uses `set -euo pipefail`.
+- [x] Fails when any container is not `healthy`.
+- [x] Fails when the frontend does not return the Angular root element.
+- [x] Checks `/readyz` inside every service container.
+- [x] Fails when PostgreSQL or the Kong Admin API is host-published.
+- [x] Succeeds on a healthy stack and fails after stopping one service.
+- [x] Prints a short pass/fail summary without printing secrets.
 
 **Verification:**
-- [ ] `cd deploy && ./smoke.sh` exits 0 on the healthy stack.
-- [ ] `docker compose stop player && ./smoke.sh` exits non-zero.
-- [ ] `docker compose start player` restores the healthy state.
+- [x] `cd deploy && ./smoke.sh` exits 0 on the healthy stack.
+- [x] `docker compose stop player && ./smoke.sh` exits non-zero.
+- [x] `docker compose start player` restores the healthy state.
+
+**Observed results (2026-11-03):**
+- The healthy stack produced 25 `ok` lines and `smoke: all checks passed`,
+  exit 0.
+- After `docker compose stop player`, the script reported three failures
+  (container missing, Kong route not reaching a service, readiness failing)
+  and exited 1.
+- After `docker compose start player` and waiting for health, the script
+  returned to exit 0.
+- The script derives the frontend URL from Compose, so it works with the
+  local `FRONTEND_PORT` override, and it never prints environment values.
 
 **Dependencies:** Task 12
 
