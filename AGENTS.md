@@ -214,12 +214,13 @@ case. The PRD explicitly leaves their exact use cases open.
 
 ## 5. Monorepo and Architecture Rules
 
-The repository is a monorepo. The exact directory structure is an open
-decision in the PRD.
+The repository is a monorepo. The directory structure and Go module
+strategy are defined in `docs/adr/0001-monorepo-layout.md`.
 
 -   Inspect the existing repository before proposing or creating
     directories.
--   Do not assume a specific folder layout if one has not been approved.
+-   Follow the layout in ADR-0001; do not add top-level directories
+    without an approved decision.
 -   Keep the Angular frontend, shared infrastructure/configuration,
     documentation, and Go services clearly organized.
 -   The backend consists of five domain services:
@@ -233,10 +234,12 @@ decision in the PRD.
     internal database tables.
 -   Use documented APIs or an explicitly designed messaging contract for
     cross-service communication.
--   Do not assume whether PostgreSQL is shared or split into one
-    database per service. This is an open architecture decision.
--   Do not assume synchronous HTTP or asynchronous NATS for a service
-    interaction until the interaction contract is defined.
+-   PostgreSQL is one instance with one database per service
+    (`docs/adr/0002-database-ownership.md`). Services must not query
+    another service's database.
+-   Service-to-service calls use internal HTTP
+    (`docs/adr/0004-service-communication.md`). NATS and Redis stay out
+    until an approved ADR defines a use case.
 -   Keep API Gateway responsibilities separate from domain business
     logic.
 -   Keep authentication/identity responsibilities in Clerk; enforce
@@ -392,8 +395,9 @@ Requirements:
 -   Use transactions when a business operation requires atomic changes.
 -   Avoid destructive migrations unless explicitly approved and
     accompanied by a safe migration plan.
--   Never assume the final database-per-service or shared-database
-    strategy; it remains an open decision.
+-   PostgreSQL is one instance with one database per service
+    (`docs/adr/0002-database-ownership.md`); the schema inside each
+    database remains open.
 -   Do not put credentials or production data in migrations, fixtures,
     tests, or source control.
 -   Use synthetic records for tests and local development, especially
@@ -424,10 +428,10 @@ Requirements:
 -   Use request/correlation IDs where supported by the project's logging
     and observability setup.
 
-The PRD does not yet define an API versioning convention, exact endpoint
-paths, or a canonical error schema. Follow existing repository
-decisions; otherwise propose and document a convention rather than
-silently treating one as approved.
+API versioning is defined in `docs/adr/0003-api-versioning.md`. Exact
+endpoint paths and a canonical error schema are not yet defined. Follow
+existing repository decisions; otherwise propose and document a
+convention rather than silently treating one as approved.
 
 ## 8. Authentication, Authorization, and Privacy
 
@@ -692,20 +696,26 @@ service communication, and permission policy.
 
 ## 16. Open Decisions --- Do Not Guess
 
-The PRD explicitly leaves these items unresolved:
+The PRD leaves these items unresolved:
 
 -   Final permission matrix for every role.
--   Final database schema and service ownership.
--   Exact monorepo directory structure.
--   One PostgreSQL database per service versus a shared database with
-    schema ownership.
+-   Final database schema for each service.
 -   Specific use cases for Redis and NATS.
--   API versioning convention.
 -   Ubuntu VM resource allocation.
 -   Backup retention and recovery objectives.
 -   Performance and availability targets.
 -   Production release approval requirements.
 -   Medical and contract data retention policies.
+
+Resolved by approved ADRs:
+
+-   Monorepo layout and Go module strategy ---
+    `docs/adr/0001-monorepo-layout.md`.
+-   Database ownership --- `docs/adr/0002-database-ownership.md`.
+-   API versioning --- `docs/adr/0003-api-versioning.md`.
+-   Service communication --- `docs/adr/0004-service-communication.md`.
+
+Do not reopen a resolved decision silently. Supersede it with a new ADR.
 
 When a task depends on one of these decisions:
 
@@ -795,3 +805,5 @@ Constraints on skill use:
     including browser inspection, logging, and observability.
 -   Skills may not change CI/CD, observability, or deployment targets
     without an approved decision.
+-   Implementation plans use `tasks/plan.md` and task checklists use
+    `tasks/todo.md` unless an external tracker is adopted.

@@ -358,7 +358,7 @@ The frontend and backend are packaged as Docker containers and run using Docker 
         NATS: Asynchronous Messaging (when required)
 ```
 
-Actual database ownership and service-to-service communication contracts must be defined before implementation. Services must not access another service's internal database tables without an explicit design.
+Database ownership is defined in [ADR-0002](adr/0002-database-ownership.md) and service communication in [ADR-0004](adr/0004-service-communication.md). Services must not access another service's internal database tables.
 
 ## 4.3 Infrastructure
 
@@ -931,16 +931,22 @@ Football Club OS is considered successfully implemented when:
 The following details must be confirmed before implementation is considered complete:
 
 - Final permission matrix for every user role.
-- Final database schema and service ownership.
-- Exact frontend and backend repository structure.
-- Whether PostgreSQL uses one database per service or a shared database with schema ownership.
+- Final database schema for each service.
 - Specific use cases for Redis and NATS.
-- API versioning convention.
 - Exact resource allocation for the Ubuntu VM.
 - Backup retention and recovery objectives.
 - Performance and availability targets.
 - Production release approval requirements.
 - Medical and contract data retention policies.
+
+The following decisions are resolved by approved ADRs:
+
+- Monorepo layout and Go module strategy — [ADR-0001](adr/0001-monorepo-layout.md).
+- Database ownership — [ADR-0002](adr/0002-database-ownership.md).
+- API versioning — [ADR-0003](adr/0003-api-versioning.md).
+- Service communication — [ADR-0004](adr/0004-service-communication.md).
+
+Do not reopen a resolved decision silently; supersede it with a new ADR.
 
 ---
 
