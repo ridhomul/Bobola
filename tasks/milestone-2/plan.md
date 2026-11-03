@@ -34,7 +34,8 @@ and the order in which the work lands. It does not change Milestone 1 scope.
 
 ### In scope
 
-- Player Management: schema, CRUD, archive, search/filter, status.
+- Player Management: schema, CRUD, archive, search/filter, status, profile
+  photo upload and storage.
 - Match Management: schema, CRUD, history, results, status transitions.
 - Player Performance: schema, CRUD, filters, summary, reference validation.
 - Medical & Fitness: schema, CRUD, injury history, rehabilitation, recovery,
@@ -361,7 +362,7 @@ tests rather than a second migration.
 
 | Service | Owner | Main slices |
 | --- | --- | --- |
-| Player | A | Create, read, update, archive, search/filter, status, reference endpoint |
+| Player | A | Create, read, update, archive, search/filter, status, profile photo upload, reference endpoint |
 | Match | A | Create, update, history, results, status transitions, reference endpoint |
 | Performance | B | Create, read, filters by player/match/period, summary, reference validation |
 | Medical | B | Create, update, injury history, rehabilitation, recovery, availability, restricted shapes |
@@ -372,7 +373,7 @@ tests rather than a second migration.
 | Module | Owner | Notes |
 | --- | --- | --- |
 | Core shell and API client | A | Routing, error mapping, loading/empty/error states |
-| Player | A | List, detail, create, edit, archive, search/filter |
+| Player | A | List, detail, create, edit, archive, search/filter, profile photo |
 | Match | A | List, detail, create, edit, result, status |
 | Performance | B | List, detail, create, filters, summary |
 | Medical | B | List, detail, create, edit, availability; restricted fields |
@@ -429,6 +430,8 @@ consequence of the PRD milestone order, not a safe end state.
 - Never log request bodies, medical notes, salary, renewal information, or
   tokens.
 - Keep `/internal/...` out of Kong and off the host.
+- Profile photos are personal data. Use synthetic images, keep the photo volume
+  local, and treat upload/delete as unauthenticated until M3.
 - Treat M2 as feature-complete but not production-ready. Do not claim
   otherwise in documentation or the handoff.
 
@@ -442,6 +445,8 @@ consequence of the PRD milestone order, not a safe end state.
 - Every endpoint validates input and returns the canonical error shape.
 - Performance validates player and match references over internal HTTP.
 - Medical and Contract never expose sensitive fields through Player endpoints.
+- Profile photo upload, replacement, serving, deletion, and backup coverage
+  work locally.
 - OpenAPI is current for each service.
 - Unit, integration, API-validation, and frontend tests pass.
 - Compose is healthy with synthetic seed data; smoke passes.
@@ -465,6 +470,7 @@ consequence of the PRD milestone order, not a safe end state.
 | CI is red after a direct push | Medium | Run local checks first; fix `main` immediately; required checks gate B's PRs |
 | Service patterns drift | Medium | A reviews B's first slice in each service; shared slice checklist |
 | Sensitive data leaks through logs or responses | High | Response-shape review, synthetic data, no body logging, M3 audit |
+| Profile photo upload is unauthenticated in M2 | High | Local-only stack, synthetic images, strict image validation, M3 permission checks |
 | Migration tool chosen late | Medium | Close G2 before any schema task |
 | Scope creep into M3/M4 | Medium | Explicit out-of-scope list; no auth or scanning work in M2 |
 

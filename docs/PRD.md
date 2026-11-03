@@ -130,6 +130,7 @@ The system uses Role-Based Access Control (RBAC) to restrict user access accordi
 - Archive player profile.
 - Search and filter players.
 - Manage player status.
+- Upload, replace, and remove profile photo.
 
 ### Player Attributes
 
