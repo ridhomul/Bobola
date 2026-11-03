@@ -49,7 +49,7 @@ Versions were checked against their upstream registries on 2026-11-03.
 
 | Component | Version | Source |
 | --- | --- | --- |
-| Go | 1.27.3 | `go.dev/dl` |
+| Go | 1.27.3 | installed at `~/.local/go1.27.3` (owner-approved) |
 | Angular CLI | 22.2.5 | npm |
 | Angular runtime | 22.2.4 | npm |
 | Node.js | 24.21.0 | installed; satisfies Angular `^24.15.0` |
@@ -64,9 +64,9 @@ Versions were checked against their upstream registries on 2026-11-03.
 | Docker Compose | v5.6.0 | installed |
 | Travis CI | `dist: noble` | Travis documentation |
 
-Go is not installed on the development host. For Milestone 1, all Go
-commands run in the pinned `golang:1.27.3` image. Installing Go locally
-is optional and requires approval; it is not required for this plan.
+Go 1.27.3 is installed locally at `~/.local/go1.27.3` with `go` and
+`gofmt` symlinked into `~/.local/bin`. The `golang:1.27.3` image remains
+the fallback for CI parity and for reproducing a clean toolchain.
 
 ## Architecture decisions taken here
 
@@ -189,7 +189,7 @@ Task 9 (PostgreSQL init) -------------> Task 12 (Compose stack)
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Go is not installed locally | Medium | Run all Go commands in `golang:1.27.3`; document the commands |
+| Go version drifts between the host and CI | Medium | Pin 1.27.3 in `go.mod` and Travis; document the local install path |
 | Angular CLI version drift or prompts | Medium | Use exact `npx @angular/cli@22.2.5` and `--defaults` |
 | Travis configuration cannot be executed before the repository is enabled | Medium | Validate YAML locally; mark the first Travis run `[VERIFY]` |
 | Kong DB-less config has a routing typo | Medium | `kong config parse`, smoke test, explicit `strip_path: false` |
@@ -209,9 +209,7 @@ Task 9 (PostgreSQL init) -------------> Task 12 (Compose stack)
 2. **Angular ESLint** — adds `@angular-eslint` dev dependencies. This is
    tooling, not a runtime dependency, and satisfies the lint dimension in
    `CONSTRAINTS.md`.
-3. **Dockerized Go toolchain** — no local Go installation. If local Go is
-   preferred, install 1.27.3 first.
-4. **Local frontend port** — default `127.0.0.1:8080`, configurable via
+3. **Local frontend port** — default `127.0.0.1:8080`, configurable via
    `FRONTEND_PORT`. Production binding is decided in Milestone 5.
 
 ## Definition of done for this milestone

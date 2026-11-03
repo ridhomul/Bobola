@@ -6,27 +6,32 @@ actually been run.
 
 ## Task 1: Pin toolchain and update repository metadata
 
-**Description:** Record the verified toolchain versions, document the
-development commands, add the Node version file, and extend `.gitignore`
-for the Angular and Go build outputs.
+**Description:** Record the verified toolchain versions, install Go 1.27.3
+locally, document the development commands, add the Node version file, and
+extend `.gitignore` for the Angular and Go build outputs.
 
 **Acceptance criteria:**
-- [ ] `.nvmrc` contains `24.21.0`.
-- [ ] `README.md` explains the project, the Milestone 1 baseline, the
+- [x] `.nvmrc` contains `24.21.0`.
+- [x] Go 1.27.3 is installed at `~/.local/go1.27.3`; `go` and `gofmt`
+      resolve from `~/.local/bin`.
+- [x] `README.md` explains the project, the Milestone 1 baseline, the
       repository layout, and links to the PRD, ADRs, and operations docs.
-- [ ] `docs/development.md` lists the pinned versions and exact commands,
-      including the Dockerized Go workflow.
-- [ ] `.gitignore` covers `node_modules/`, `dist/`, `.angular/`,
+- [x] `docs/development.md` lists the pinned versions and exact commands,
+      including the local Go path and the container fallback.
+- [x] `.gitignore` covers `node_modules/`, `dist/`, `.angular/`,
       `coverage/`, Go build outputs, and `deploy/.env`.
-- [ ] No application code or invented requirement is added.
+- [x] No application code or invented requirement is added.
 
 **Verification:**
-- [ ] `node --version` prints `v24.21.0`.
-- [ ] `npm --version` prints `11.19.0`.
-- [ ] `docker run --rm golang:1.27.3 go version` prints `go1.27.3`.
-- [ ] `docker run --rm node:24.21.0-alpine node --version` prints
+- [x] `node --version` prints `v24.21.0`.
+- [x] `npm --version` prints `11.19.0`.
+- [x] `go version` prints `go1.27.3 linux/amd64`.
+- [x] `command -v go` resolves to `~/.local/bin/go`.
+- [x] `docker run --rm golang:1.27.3 go version` also prints `go1.27.3`
+      as the fallback.
+- [x] `docker run --rm node:24.21.0-alpine node --version` prints
       `v24.21.0`.
-- [ ] `git check-ignore -v deploy/.env` matches the ignore rule.
+- [x] `git check-ignore -v deploy/.env` matches the ignore rule.
 
 **Dependencies:** None
 
@@ -64,7 +69,7 @@ readiness, graceful shutdown, tests, and a multi-stage Dockerfile.
 - [ ] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `docker run --rm -v "$PWD/services/player:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `cd services/player && go build ./... && go vet ./... && go test ./...`
 - [ ] `docker build -t fcos/player:dev services/player`
 - [ ] `docker run --rm --entrypoint id fcos/player:dev` shows a non-root
       user.
@@ -104,7 +109,7 @@ with its own module, database name, service name, and image.
 - [ ] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `docker run --rm -v "$PWD/services/performance:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `cd services/performance && go build ./... && go vet ./... && go test ./...`
 - [ ] `docker build -t fcos/performance:dev services/performance`
 
 **Dependencies:** Task 2
@@ -128,7 +133,7 @@ with its own module, database name, service name, and image.
 - [ ] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `docker run --rm -v "$PWD/services/match:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `cd services/match && go build ./... && go vet ./... && go test ./...`
 - [ ] `docker build -t fcos/match:dev services/match`
 
 **Dependencies:** Task 2
@@ -156,7 +161,7 @@ opens a pool to its own database for readiness.
 - [ ] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `docker run --rm -v "$PWD/services/medical:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `cd services/medical && go build ./... && go vet ./... && go test ./...`
 - [ ] `docker build -t fcos/medical:dev services/medical`
 
 **Dependencies:** Task 2
@@ -183,7 +188,7 @@ opens a pool to its own database for readiness.
 - [ ] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `docker run --rm -v "$PWD/services/contract:/src" -w /src golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'`
+- [ ] `cd services/contract && go build ./... && go vet ./... && go test ./...`
 - [ ] `docker build -t fcos/contract:dev services/contract`
 
 **Dependencies:** Task 2

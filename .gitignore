@@ -2,3 +2,25 @@
 .vendor/
 .mcp.json
 .env
+
+# Node and Angular
+node_modules/
+dist/
+.angular/
+coverage/
+npm-debug.log*
+
+# Go
+services/**/bin/
+services/**/tmp/
+*.test
+*.out
+coverage.out
+
+# Local deployment secrets
+deploy/.env
+
+# Editors and OS files
+.DS_Store
+.idea/
+.vscode/
