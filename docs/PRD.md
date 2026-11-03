@@ -104,7 +104,7 @@ The system uses Role-Based Access Control (RBAC) to restrict user access accordi
 | Medical & Fitness | Full | Read* | Limited* | No | Manage | Own data* |
 | Contract Management | Full | Manage | Limited | No | No | Own summary* |
 
-\*Access must be determined according to the club's privacy policies and granted permissions.
+\*Access is resolved by [ADR-0005](adr/0005-permission-matrix.md) under the club's deny-by-default policy. This table remains the product-level summary; the ADR defines the enforceable action-level permissions.
 
 ## 2.3 Authorization Requirements
 
@@ -251,6 +251,7 @@ The system uses Role-Based Access Control (RBAC) to restrict user access accordi
 - Medical data must not be exposed through general Player Management endpoints.
 - The system must protect medical data against unauthorized access.
 - Medical data used for development and testing must be synthetic.
+- Retention follows [ADR-0006](adr/0006-data-retention.md): retain and archive, with no automated purge until legal review.
 
 ---
 
@@ -285,6 +286,7 @@ The system uses Role-Based Access Control (RBAC) to restrict user access accordi
 - Contract information may only be accessed by authorized roles.
 - Contract changes must generate an audit event.
 - The system will not handle payments or electronic signatures in the initial phase.
+- Retention follows [ADR-0006](adr/0006-data-retention.md): retain and archive, with no automated purge until legal review.
 
 ---
 
@@ -930,21 +932,22 @@ Football Club OS is considered successfully implemented when:
 
 The following details must be confirmed before implementation is considered complete:
 
-- Final permission matrix for every user role.
-- Final database schema for each service.
-- Specific use cases for Redis and NATS.
-- Exact resource allocation for the Ubuntu VM.
-- Backup retention and recovery objectives.
-- Performance and availability targets.
-- Production release approval requirements.
-- Medical and contract data retention policies.
+- Final tables and migrations for each service (Milestone 2; conventions in [ADR-0007](adr/0007-schema-conventions.md)).
+- Final medical and contract retention periods (legal/privacy review; interim policy in [ADR-0006](adr/0006-data-retention.md)).
+- Exact resource allocation for the Ubuntu VM ([VERIFY]; measure per [host sizing](operations/host-sizing.md)).
+- Numeric performance and availability targets ([VERIFY]; measure per [performance baseline](operations/performance-baseline.md)).
 
-The following decisions are resolved by approved ADRs:
+The following decisions are resolved by approved ADRs and runbooks:
 
 - Monorepo layout and Go module strategy — [ADR-0001](adr/0001-monorepo-layout.md).
 - Database ownership — [ADR-0002](adr/0002-database-ownership.md).
 - API versioning — [ADR-0003](adr/0003-api-versioning.md).
-- Service communication — [ADR-0004](adr/0004-service-communication.md).
+- Service communication and no initial Redis/NATS use — [ADR-0004](adr/0004-service-communication.md).
+- Permission matrix — [ADR-0005](adr/0005-permission-matrix.md).
+- Medical and contract retention interim policy — [ADR-0006](adr/0006-data-retention.md).
+- Schema conventions — [ADR-0007](adr/0007-schema-conventions.md).
+- Backup retention and recovery objectives — [backup and restore](operations/backup-restore.md).
+- Production release approval — [release process](operations/release-process.md).
 
 Do not reopen a resolved decision silently; supersede it with a new ADR.
 

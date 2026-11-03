@@ -511,7 +511,9 @@ confirms the policy.
 -   Restrict published ports to those required by the architecture.
 -   Verify Docker subnet ranges do not conflict with host, VPN, or other
     Docker networks before deployment.
--   Document backup, restore, rollback, and recovery procedures.
+-   Document backup, restore, rollback, and recovery procedures. See
+    `docs/operations/backup-restore.md` and
+    `docs/operations/release-process.md`.
 -   Do not introduce Kubernetes; it is explicitly out of scope.
 
 The initial deployment target is an Ubuntu Server 24.04 LTS home lab on
@@ -574,7 +576,8 @@ Additional rules:
     the explicitly authorized scope.
 -   Do not rebuild a different image for production after staging
     validation. Promote the tested artifact.
--   Keep rollback procedures available and documented.
+-   Keep rollback procedures available and documented; see
+    `docs/operations/release-process.md`.
 -   Do not claim that an image is trusted merely because it exists in
     GHCR; verify its signature and provenance according to the
     configured policy.
@@ -698,22 +701,31 @@ service communication, and permission policy.
 
 The PRD leaves these items unresolved:
 
--   Final permission matrix for every role.
--   Final database schema for each service.
--   Specific use cases for Redis and NATS.
--   Ubuntu VM resource allocation.
--   Backup retention and recovery objectives.
--   Performance and availability targets.
--   Production release approval requirements.
--   Medical and contract data retention policies.
+-   Final tables and migrations for each service (Milestone 2; conventions
+    in ADR-0007).
+-   Final medical and contract retention periods (legal/privacy review;
+    interim policy in ADR-0006).
+-   Ubuntu VM resource allocation (`[VERIFY]`; measure the Compose
+    baseline per `docs/operations/host-sizing.md`).
+-   Numeric performance and availability targets (`[VERIFY]`; measure per
+    `docs/operations/performance-baseline.md`).
 
-Resolved by approved ADRs:
+Resolved by approved ADRs and runbooks:
 
 -   Monorepo layout and Go module strategy ---
     `docs/adr/0001-monorepo-layout.md`.
 -   Database ownership --- `docs/adr/0002-database-ownership.md`.
 -   API versioning --- `docs/adr/0003-api-versioning.md`.
--   Service communication --- `docs/adr/0004-service-communication.md`.
+-   Service communication and no initial Redis/NATS use ---
+    `docs/adr/0004-service-communication.md`.
+-   Permission matrix --- `docs/adr/0005-permission-matrix.md`.
+-   Medical and contract retention interim policy ---
+    `docs/adr/0006-data-retention.md`.
+-   Schema conventions --- `docs/adr/0007-schema-conventions.md`.
+-   Backup retention and recovery objectives ---
+    `docs/operations/backup-restore.md`.
+-   Production release approval ---
+    `docs/operations/release-process.md`.
 
 Do not reopen a resolved decision silently. Supersede it with a new ADR.
 

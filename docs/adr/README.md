@@ -9,3 +9,6 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0002](0002-database-ownership.md) | Accepted | One PostgreSQL instance with one database per service |
 | [0003](0003-api-versioning.md) | Accepted | `/api/v1/<domain>` path versioning with OpenAPI contracts |
 | [0004](0004-service-communication.md) | Accepted | Internal HTTP; NATS and Redis deferred |
+| [0005](0005-permission-matrix.md) | Accepted | Action-level RBAC matrix and own-record scoping |
+| [0006](0006-data-retention.md) | Accepted (interim) | Retain and archive medical/contract records; no automated purge |
+| [0007](0007-schema-conventions.md) | Accepted | Schema ownership and conventions; tables defined in Milestone 2 |
