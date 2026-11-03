@@ -33,6 +33,8 @@ expose it outside the local stack.
 | `PORT` | no | HTTP port; defaults to `8080` |
 | `DATABASE_URL` | yes | PostgreSQL DSN for `fcos_match` |
 
+The API contract is [api/openapi.yaml](api/openapi.yaml).
+
 ## Migrations
 
 Migrations use goose and are embedded in the service image

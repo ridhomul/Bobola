@@ -80,6 +80,16 @@ command is needed. Tests run through Vitest with jsdom.
 - `unauthenticated` and `forbidden` are mapped, but the sign-in and permission
   UI arrives in Milestone 3.
 
+### OpenAPI contracts
+
+Each service publishes `services/<domain>/api/openapi.yaml` following
+[docs/api-conventions.md](api-conventions.md). Update it in the same commit as
+any behavior change. Internal operations are marked `x-internal: true` and are
+not routed through Kong.
+
+A YAML parser and an internal `$ref` check are the current validation baseline.
+An OpenAPI linter is not selected yet; the tool and rules are `[VERIFY]`.
+
 ### Frontend image
 
 The image build context is the repository root because the image copies the

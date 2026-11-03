@@ -238,12 +238,21 @@ written. B has not used it yet.
 
 ### FND-5: OpenAPI skeleton
 
-- [ ] **A** Add `services/<domain>/api/openapi.yaml` for all five services.
-- [ ] **A** Add the canonical error schema and one health endpoint example.
+- [x] **A** Add `services/<domain>/api/openapi.yaml` for all five services.
+- [x] **A** Add the canonical error schema and one health endpoint example.
 - [ ] **B** Draft Performance, Medical, and Contract paths from the PRD.
 
 **Done when:** the public and internal paths are documented before handlers
 proliferate.
+
+**Observed (2026-11-03):**
+- Five OpenAPI 3.0.3 files exist with health and readiness operations and the
+  canonical ADR-0009 error schema.
+- Player and Match also document their `/internal/v1/.../reference` paths;
+  those operations are marked `x-internal: true`.
+- Operation IDs are unique per file and every internal `$ref` resolves.
+- Performance, Medical, and Contract contain only health/readiness paths;
+  B's domain paths remain open.
 
 ---
 

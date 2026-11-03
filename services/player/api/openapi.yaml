@@ -1,0 +1,172 @@
+openapi: 3.0.3
+info:
+  title: Player Service API
+  version: 1.0.0
+  description: >-
+    Player profiles, status, archive behavior, and the internal player
+    reference used by Performance, Medical, and Contract. Public domain paths
+    are added in the Player CRUD slice.
+servers:
+  - url: /
+tags:
+  - name: Health
+    description: Liveness and readiness.
+  - name: Internal
+    description: Service-to-service endpoints. Not routed through Kong.
+paths:
+  /healthz:
+    get:
+      operationId: getPlayerHealth
+      tags: [Health]
+      summary: Liveness
+      responses:
+        '200':
+          description: Service is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusOK'
+  /readyz:
+    get:
+      operationId: getPlayerReadiness
+      tags: [Health]
+      summary: Readiness
+      description: Includes a PostgreSQL ping.
+      responses:
+        '200':
+          description: Service is ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusReady'
+        '503':
+          description: Service is not ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusUnavailable'
+  /internal/v1/players/{id}/reference:
+    get:
+      operationId: getPlayerReference
+      tags: [Internal]
+      summary: Get a player reference
+      description: >-
+        Returns only the id and archive flag. Performance, Medical, and
+        Contract use this to validate a player reference.
+      x-internal: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Player UUID in canonical lowercase form.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Player reference.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerReference'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    StatusOK:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    StatusReady:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready]
+    StatusUnavailable:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [unavailable]
+    PlayerReference:
+      type: object
+      required: [id, archived]
+      properties:
+        id:
+          type: string
+          format: uuid
+        archived:
+          type: boolean
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code:
+              type: string
+              enum:
+                - validation_error
+                - not_found
+                - conflict
+                - dependency_unavailable
+                - internal_error
+            message:
+              type: string
+            request_id:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, reason]
+                properties:
+                  field:
+                    type: string
+                  reason:
+                    type: string
+  responses:
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Unique-field collision or invalid state transition.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    DependencyUnavailable:
+      description: A required internal dependency is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: Unexpected server failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
