@@ -20,22 +20,25 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-// MatchReferenceReader reads the minimal match reference used by other
-// services.
-type MatchReferenceReader interface {
+// MatchStore reads and writes match data.
+type MatchStore interface {
 	GetReference(ctx context.Context, id uuid.UUID) (match.Reference, error)
+	Create(ctx context.Context, input match.Match) (match.Match, error)
+	GetByID(ctx context.Context, id uuid.UUID) (match.Match, error)
+	Update(ctx context.Context, input match.Match) (match.Match, error)
+	List(ctx context.Context, filter match.ListFilter) (match.ListResult, error)
 }
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
 	pinger  Pinger
-	matches MatchReferenceReader
+	matches MatchStore
 	logger  *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
-// matches reader makes the reference endpoint return dependency_unavailable.
-func New(pinger Pinger, matches MatchReferenceReader, logger *slog.Logger) *Server {
+// matches store makes match endpoints return dependency_unavailable.
+func New(pinger Pinger, matches MatchStore, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -51,6 +54,10 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("GET /api/v1/matches", s.handleListMatches)
+	mux.HandleFunc("POST /api/v1/matches", s.handleCreateMatch)
+	mux.HandleFunc("GET /api/v1/matches/{id}", s.handleGetMatch)
+	mux.HandleFunc("PUT /api/v1/matches/{id}", s.handleUpdateMatch)
 	mux.HandleFunc("GET /internal/v1/matches/{id}/reference", s.handleMatchReference)
 
 	return s.withRequestID(s.logRequests(mux))

@@ -9,6 +9,10 @@ PostgreSQL database and does not read another service's database.
 | --- | --- | --- |
 | `GET` | `/healthz` | Liveness |
 | `GET` | `/readyz` | Readiness, including a database ping |
+| `GET` | `/api/v1/matches` | List and filter match history |
+| `POST` | `/api/v1/matches` | Create a match |
+| `GET` | `/api/v1/matches/{id}` | Match detail |
+| `PUT` | `/api/v1/matches/{id}` | Replace a match, including result and status |
 | `GET` | `/internal/v1/matches/{id}/reference` | Minimal reference for Performance |
 
 The reference response is:

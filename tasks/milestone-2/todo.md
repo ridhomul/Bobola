@@ -97,15 +97,16 @@ open, so G3 is only partially closed.
 - [x] **A** Decide height/weight units, date-of-birth bounds, jersey-number
       uniqueness, final-score shape, and archive semantics.
 - [x] **A** Record the decisions with the G3 output.
-- [ ] **A** Add the corresponding validation tests to the Player and Match
+- [x] **A** Add the corresponding validation tests to the Player and Match
       slices.
 
 **Done when:** no Player or Match field is modeled on a guess.
 
 **Observed:** ADR-0011 records the accepted units and validation rules.
-Player and Match enum/status/score tests and the database constraints are in
-place. Automated migration/integration tests and full form validation arrive
-with the CRUD slices.
+Player and Match domain tests cover required fields, dates, ranges, status
+values, score rules, and transitions. Database constraints were also exercised
+against the Compose database. Automated disposable-database tests remain
+PL-6/MT-6.
 
 ### G5: Performance metrics
 
@@ -289,18 +290,32 @@ covered; no medical or contract field appears in the Player database.
 
 ### Match (A)
 
-- [ ] **MT-1** Verify the Phase 1 Match migration covers every approved
+- [x] **MT-1** Verify the Phase 1 Match migration covers every approved
       attribute and constraint.
-- [ ] **MT-2** Create, read, update, and history behavior.
-- [ ] **MT-3** Status transitions validated against G3; invalid transitions
+- [x] **MT-2** Create, read, update, and history behavior.
+- [x] **MT-3** Status transitions validated against G3; invalid transitions
       rejected.
-- [ ] **MT-4** Result validation against G4.
-- [ ] **MT-5** Reference endpoint covered by tests.
+- [x] **MT-4** Result validation against G4.
+- [x] **MT-5** Reference endpoint covered by tests.
 - [ ] **MT-6** Integration test against a disposable PostgreSQL database.
-- [ ] **MT-7** OpenAPI and service README updated.
+- [x] **MT-7** OpenAPI and service README updated.
 
 **Done when:** `gofmt`, build, vet, and tests pass; Performance can validate a
 match ID.
+
+**Observed (2026-11-03):**
+- Public CRUD works through Kong: create, list/search/filter, detail, and full
+  update with result/status.
+- Create returned 201 with `Location`; completed-without-score returned 400;
+  an invalid completed-to-scheduled transition returned 409 with
+  `invalid_transition`; score corrections within completed returned 200.
+- History filters support status, home/away, date range, search, bounded
+  pagination, and allowlisted sorting.
+- Domain tests cover status transitions, score/status consistency, and match
+  field validation.
+- Match OpenAPI now documents all public paths and the internal reference.
+- MT-6 remains open; the current verification is manual against the Compose
+  database, not an automated disposable-database test.
 
 ### Performance (B)
 

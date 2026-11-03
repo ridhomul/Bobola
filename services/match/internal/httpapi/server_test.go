@@ -23,16 +23,50 @@ func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
 
-type fakeMatchReader struct {
-	reference match.Reference
-	err       error
+type fakeMatchStore struct {
+	reference    match.Reference
+	referenceErr error
+
+	created      match.Match
+	createErr    error
+	createdInput match.Match
+
+	found  match.Match
+	getErr error
+
+	updated      match.Match
+	updateErr    error
+	updatedInput match.Match
+
+	list       match.ListResult
+	listErr    error
+	listFilter match.ListFilter
 }
 
-func (f fakeMatchReader) GetReference(context.Context, uuid.UUID) (match.Reference, error) {
-	return f.reference, f.err
+func (f *fakeMatchStore) GetReference(context.Context, uuid.UUID) (match.Reference, error) {
+	return f.reference, f.referenceErr
 }
 
-func newTestServer(pinger Pinger, matches MatchReferenceReader) *Server {
+func (f *fakeMatchStore) Create(_ context.Context, input match.Match) (match.Match, error) {
+	f.createdInput = input
+	return f.created, f.createErr
+}
+
+func (f *fakeMatchStore) GetByID(context.Context, uuid.UUID) (match.Match, error) {
+	return f.found, f.getErr
+}
+
+func (f *fakeMatchStore) Update(_ context.Context, input match.Match) (match.Match, error) {
+	f.updatedInput = input
+	return f.updated, f.updateErr
+}
+
+func (f *fakeMatchStore) List(_ context.Context, filter match.ListFilter) (match.ListResult, error) {
+	f.listFilter = filter
+	return f.list, f.listErr
+}
+
+func newTestServer(pinger Pinger, matches MatchStore) *Server {
 	return New(pinger, matches, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
@@ -116,18 +150,18 @@ func TestMatchReference(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		reader     MatchReferenceReader
+		reader     MatchStore
 		wantStatus int
 		wantCode   string
 	}{
 		{
 			name:       "found match",
-			reader:     fakeMatchReader{reference: match.Reference{ID: id}},
+			reader:     &fakeMatchStore{reference: match.Reference{ID: id}},
 			wantStatus: http.StatusOK,
 		},
 		{
 			name:       "missing match",
-			reader:     fakeMatchReader{err: match.ErrNotFound},
+			reader:     &fakeMatchStore{referenceErr: match.ErrNotFound},
 			wantStatus: http.StatusNotFound,
 			wantCode:   "not_found",
 		},
@@ -139,7 +173,7 @@ func TestMatchReference(t *testing.T) {
 		},
 		{
 			name:       "repository failure",
-			reader:     fakeMatchReader{err: errors.New("database secret")},
+			reader:     &fakeMatchStore{referenceErr: errors.New("database secret")},
 			wantStatus: http.StatusInternalServerError,
 			wantCode:   "internal_error",
 		},
@@ -192,7 +226,7 @@ func TestMatchReference(t *testing.T) {
 }
 
 func TestMatchReferenceRejectsMalformedIDs(t *testing.T) {
-	handler := newTestServer(fakePinger{}, fakeMatchReader{}).Handler()
+	handler := newTestServer(fakePinger{}, &fakeMatchStore{}).Handler()
 
 	for _, rawID := range []string{"not-a-uuid", "7C1D3E5F-2A4B-4C6D-8E0F-1A3B5C7D9E2F"} {
 		t.Run(rawID, func(t *testing.T) {

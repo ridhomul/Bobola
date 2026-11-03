@@ -3,14 +3,15 @@ info:
   title: Match Service API
   version: 1.0.0
   description: >-
-    Matches, results, status transitions, and the internal match reference
-    used by Performance. Public domain paths are added in the Match CRUD
-    slice.
+    Match fixtures, results, status transitions, history, and the internal
+    match reference used by Performance.
 servers:
   - url: /
 tags:
   - name: Health
     description: Liveness and readiness.
+  - name: Matches
+    description: Match and result operations.
   - name: Internal
     description: Service-to-service endpoints. Not routed through Kong.
 paths:
@@ -45,23 +46,168 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusUnavailable'
+  /api/v1/matches:
+    get:
+      operationId: listMatches
+      tags: [Matches]
+      summary: List match history
+      description: Returns a bounded page ordered by match date unless `sort` is supplied.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: q
+          in: query
+          description: Case-insensitive opponent or competition search.
+          schema:
+            type: string
+            maxLength: 200
+        - name: match_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/MatchStatus'
+        - name: home_away
+          in: query
+          schema:
+            $ref: '#/components/schemas/HomeAway'
+        - name: from
+          in: query
+          description: Inclusive match-date lower bound.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Inclusive match-date upper bound.
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: One allowlisted field, optionally prefixed with `-` for descending.
+          schema:
+            type: string
+            enum:
+              - match_date
+              - -match_date
+              - opponent
+              - -opponent
+              - competition
+              - -competition
+              - created_at
+              - -created_at
+              - updated_at
+              - -updated_at
+            default: -match_date
+      responses:
+        '200':
+          description: Match page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    post:
+      operationId: createMatch
+      tags: [Matches]
+      summary: Create a match
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchInput'
+            examples:
+              create:
+                value:
+                  opponent: Synthetic Opponent
+                  competition: Synthetic League
+                  match_date: '2026-10-01'
+                  venue: Synthetic Stadium
+                  home_away: home
+      responses:
+        '201':
+          description: Match created.
+          headers:
+            Location:
+              description: URL of the created match.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Match'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/matches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MatchID'
+    get:
+      operationId: getMatch
+      tags: [Matches]
+      summary: Get a match
+      responses:
+        '200':
+          description: Match.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Match'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    put:
+      operationId: updateMatch
+      tags: [Matches]
+      summary: Replace a match
+      description: >-
+        Full replacement. Status changes must follow the approved transition
+        table. Score corrections within completed are allowed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchInput'
+      responses:
+        '200':
+          description: Updated match.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Match'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
   /internal/v1/matches/{id}/reference:
+    parameters:
+      - $ref: '#/components/parameters/MatchID'
     get:
       operationId: getMatchReference
       tags: [Internal]
       summary: Get a match reference
-      description: >-
-        Returns the match id. Performance uses this to validate a match
-        reference.
+      description: Returns the match id for Performance reference validation.
       x-internal: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Match UUID in canonical lowercase form.
-          schema:
-            type: string
-            format: uuid
       responses:
         '200':
           description: Match reference.
@@ -78,6 +224,32 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Page size. Default 50, maximum 200.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      description: Number of matching records to skip.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    MatchID:
+      name: id
+      in: path
+      required: true
+      description: Match UUID in canonical lowercase form.
+      schema:
+        type: string
+        format: uuid
   schemas:
     StatusOK:
       type: object
@@ -100,6 +272,114 @@ components:
         status:
           type: string
           enum: [unavailable]
+    MatchStatus:
+      type: string
+      enum: [scheduled, live, completed, postponed, cancelled]
+    HomeAway:
+      type: string
+      enum: [home, away]
+    MatchInput:
+      type: object
+      description: >-
+        Mutable match fields. Unknown fields are rejected. match_status
+        defaults to scheduled when omitted.
+      required:
+        - opponent
+        - competition
+        - match_date
+        - home_away
+      properties:
+        opponent:
+          type: string
+          minLength: 1
+          maxLength: 120
+        competition:
+          type: string
+          minLength: 1
+          maxLength: 120
+        match_date:
+          type: string
+          format: date
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+          nullable: true
+        home_away:
+          $ref: '#/components/schemas/HomeAway'
+        match_status:
+          $ref: '#/components/schemas/MatchStatus'
+        goals_for:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Required when match_status is completed; absent otherwise.
+        goals_against:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Required when match_status is completed; absent otherwise.
+    Match:
+      type: object
+      required:
+        - id
+        - opponent
+        - competition
+        - match_date
+        - home_away
+        - match_status
+        - goals_for
+        - goals_against
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        opponent:
+          type: string
+        competition:
+          type: string
+        match_date:
+          type: string
+          format: date
+        venue:
+          type: string
+          nullable: true
+        home_away:
+          $ref: '#/components/schemas/HomeAway'
+        match_status:
+          $ref: '#/components/schemas/MatchStatus'
+        goals_for:
+          type: integer
+          nullable: true
+        goals_against:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MatchList:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Match'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          minimum: 0
     MatchReference:
       type: object
       required: [id]
@@ -151,7 +431,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: Unique-field collision or invalid state transition.
+      description: Invalid status transition or another state conflict.
       content:
         application/json:
           schema:
