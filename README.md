@@ -96,6 +96,8 @@ docker compose config
 ## Documentation
 
 - [Product requirements](docs/PRD.md)
+- [Software requirements specification](docs/srs.md) (supporting)
+- [Data flow diagram](docs/dfd.md) (supporting)
 - [Architecture decisions](docs/adr/README.md)
 - [Operations runbooks](docs/operations/README.md)
 - [Development guide](docs/development.md)
