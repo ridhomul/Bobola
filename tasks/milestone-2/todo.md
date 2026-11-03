@@ -105,8 +105,7 @@ open, so G3 is only partially closed.
 **Observed:** ADR-0011 records the accepted units and validation rules.
 Player and Match domain tests cover required fields, dates, ranges, status
 values, score rules, and transitions. Database constraints were also exercised
-against the Compose database. Automated disposable-database tests remain
-PL-6/MT-6.
+against the Compose database. Repository integration tests cover both services.
 
 ### G5: Performance metrics
 
@@ -269,7 +268,7 @@ proliferate.
 - [x] **PL-4** Status changes validated against G3.
 - [x] **PL-5** Validation tests for required fields, malformed dates, invalid
       status, and duplicate/invalid jersey numbers as decided in G4.
-- [ ] **PL-6** Integration test against a disposable PostgreSQL database.
+- [x] **PL-6** Integration test against a disposable PostgreSQL database.
 - [x] **PL-7** OpenAPI and service README updated.
 
 **Done when:** `gofmt`, build, vet, and tests pass; every PRD Player feature is
@@ -285,8 +284,8 @@ covered; no medical or contract field appears in the Player database.
 - Domain validation tests cover required fields, future and pre-1900 dates,
   nationality, position, foot, height, weight, jersey, and status.
 - Player OpenAPI now documents all public paths and the internal reference.
-- PL-6 remains open; the current verification is manual against the Compose
-  database, not an automated disposable-database test.
+- Repository integration tests run with `-tags=integration` against the
+  migrated Compose database, insert synthetic rows, and clean up afterwards.
 
 ### Match (A)
 
@@ -297,7 +296,7 @@ covered; no medical or contract field appears in the Player database.
       rejected.
 - [x] **MT-4** Result validation against G4.
 - [x] **MT-5** Reference endpoint covered by tests.
-- [ ] **MT-6** Integration test against a disposable PostgreSQL database.
+- [x] **MT-6** Integration test against a disposable PostgreSQL database.
 - [x] **MT-7** OpenAPI and service README updated.
 
 **Done when:** `gofmt`, build, vet, and tests pass; Performance can validate a
@@ -314,8 +313,8 @@ match ID.
 - Domain tests cover status transitions, score/status consistency, and match
   field validation.
 - Match OpenAPI now documents all public paths and the internal reference.
-- MT-6 remains open; the current verification is manual against the Compose
-  database, not an automated disposable-database test.
+- Repository integration tests run with `-tags=integration` against the
+  migrated Compose database, insert synthetic rows, and clean up afterwards.
 
 ### Performance (B)
 
@@ -443,15 +442,25 @@ recorded, not hidden.
 
 ## Phase 4 — Integration and CI/CD
 
-- [ ] **INT-1** Compose stack runs all five services with their databases.
+- [x] **INT-1** Compose stack runs all five services with their databases.
 - [ ] **INT-2** Synthetic seed data loads in dependency order.
 - [ ] **INT-3** Smoke script checks each public module through Nginx/Kong.
-- [ ] **INT-4** Smoke script proves `/internal/v1/...` is not exposed.
+- [x] **INT-4** Smoke script proves `/internal/v1/...` is not exposed.
 - [ ] **INT-5** Travis runs Go build/vet/test per module, migration tests,
       frontend lint/test/build, and `docker compose config`.
-- [ ] **INT-6** CI does not add security gates or deployment yet; those remain
+- [x] **INT-6** CI does not add security gates or deployment yet; those remain
       M4–M5.
 - [ ] **INT-7** OpenAPI index and `docs/development.md` updated.
+
+**Observed (2026-11-03):**
+- Player and Match seed jobs run after their migrations and load synthetic
+  records; the smoke script checks both list endpoints.
+- INT-2/INT-3 remain partially open because Performance, Medical, and Contract
+  do not have seeds or working list endpoints yet.
+- Travis configuration exists, but the pipeline has not run; migration and
+  integration tests are not yet in CI.
+- Player/Match OpenAPI and development docs are current; B's domain paths are
+  still pending.
 
 **Done when:** `docker compose up -d --build` yields a healthy stack, the smoke
 script exits 0, and CI is green.

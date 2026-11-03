@@ -182,6 +182,22 @@ Production is forward-only. Do not run down migrations outside a disposable
 database. A failed migration blocks the new service version; the previous
 version remains running until the migration succeeds.
 
+### Integration tests
+
+Repository integration tests use the `integration` build tag and a dedicated
+database DSN:
+
+```bash
+cd services/player
+TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/player
+
+cd ../match
+TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/match
+```
+
+Apply migrations to the test database first. The tests insert synthetic rows
+and clean them up. Never point `TEST_DATABASE_URL` at staging or production.
+
 ### Smoke script
 
 ```bash

@@ -69,5 +69,13 @@ go vet ./...
 go test ./...
 ```
 
-There is no migration integration test yet; it belongs to the Match CRUD
-slice.
+### Integration tests
+
+Repository integration tests use a build tag and a dedicated database DSN:
+
+```bash
+TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/match
+```
+
+Apply migrations to that database first. The tests insert synthetic rows and
+delete them afterwards. Never point `TEST_DATABASE_URL` at production.

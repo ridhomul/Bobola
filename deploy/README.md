@@ -119,6 +119,16 @@ docker compose run --rm match-migrate status
 Production is forward-only. Do not run down migrations outside a disposable
 database.
 
+## Seed data
+
+`player-seed` and `match-seed` run after their migrations and insert synthetic
+records for local development. They are idempotent and use fixed UUIDs.
+Dependent services add their own seed jobs in later slices.
+
+The seed data is synthetic only. Do not put real club, medical, contract, or
+personal data in it. `docker compose down -v` removes the database volume and
+all seeded records.
+
 ## Logs
 
 ```bash

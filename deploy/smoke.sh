@@ -69,6 +69,16 @@ if [ -n "$mapping" ]; then
     fi
   done
 
+  # 3b. Player and Match list endpoints return seeded data.
+  for module in players matches; do
+    body=$(curl -fsS --max-time 5 "$base_url/api/v1/$module?limit=1" 2>/dev/null || true)
+    if grep -q '"items"' <<<"$body" && ! grep -q '"total":0' <<<"$body"; then
+      pass "$module API returned seeded data"
+    else
+      fail "$module API did not return seeded data"
+    fi
+  done
+
   # 4. Internal service endpoints never reach the edge.
   internal_code=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' \
     "$base_url/internal/v1/players/00000000-0000-0000-0000-000000000000" 2>/dev/null || true)
