@@ -1,7 +1,7 @@
 # Implementation Plan: Milestone 2 — Core Application Development
 
-- **Status:** Draft for owner approval. The ownership split and decision
-  gates below are proposals, not established project decisions.
+- **Status:** Draft for owner approval. The pull-request workflow below is
+  approved; the ownership split and decision gates remain proposals.
 - **Date:** 2026-11-03
 - **Product source:** [PRD §3 and §10](../../docs/PRD.md)
 - **Architecture inputs:** [ADR-0001](../../docs/adr/0001-monorepo-layout.md),
@@ -90,34 +90,51 @@ and the order in which the work lands. It does not change Milestone 1 scope.
 
 ### 3.3 Shared responsibilities
 
-- A reviews B's schema migrations and every Medical/Contract response shape
-  against ADR-0005 and ADR-0007 before B's pull request is approved.
-- B reviews A's internal reference contracts and Player/Match API shapes.
-- Both review changes to `.travis.yml`, `deploy/compose.yaml`,
-  `deploy/kong/kong.yml`, and `frontend/src/app/app.routes.ts`.
-- A is the final editor for shared files to avoid overlapping edits. B
-  proposes changes in a small pull request.
+- A is the required reviewer on every B pull request, including schema
+  migrations and every Medical/Contract response shape against ADR-0005 and
+  ADR-0007.
+- B is the required reviewer on every A pull request, including internal
+  reference contracts and Player/Match API shapes.
+- Shared files (`.travis.yml`, `deploy/compose.yaml`, `deploy/kong/kong.yml`,
+  `frontend/src/app/app.routes.ts`) follow the same rule: the other owner
+  reviews them. A remains the final editor.
+- A merges every pull request. B never merges to `main`.
+- A owns CI configuration and overall pipeline health. The author fixes
+  failing checks on their own branch; A also fixes pipeline and
+  infrastructure failures.
 
 ## 4. Collaboration workflow
 
 Chosen model: short-lived branches with pull requests into `main`. `main` is
-protected: no direct pushes, one approval from the other owner, and passing CI
-status checks before merge. Pull requests stay small so review does not become
-the bottleneck.
+protected: no direct pushes, one approving review, passing CI status checks,
+and an up-to-date branch before merge. A is the required reviewer on every B
+pull request; B is the required reviewer on every A pull request, because
+GitHub does not allow self-approval. A merges every pull request. Pull
+requests stay small so review does not become the bottleneck.
 
 ### 4.1 Prerequisites
 
 - [ ] Push `main` to the GitHub remote (owner action; not done yet).
 - [ ] Add B as a collaborator with write access.
-- [ ] Protect `main`: require a pull request, one approval from the other
-      owner, passing CI status checks, and a branch up to date with `main`
-      before merge. The author does not self-approve.
+- [ ] Protect `main`: require a pull request, one approving review, passing CI
+      status checks, and a branch up to date with `main`; dismiss stale
+      approvals when new commits are pushed; block force pushes and branch
+      deletion. A reviews B's pull requests; B reviews A's pull requests. Do
+      not grant an admin bypass. The only exception is a documented emergency
+      recorded in the pull request.
+- [ ] Do not add a CODEOWNERS rule. A owns most paths, so a CODEOWNERS
+      requirement would demand A's approval on A's own pull requests and
+      deadlock the repository.
+- [ ] Restrict pushes to `main` to A. B keeps write access for feature
+      branches but cannot push or merge to `main`. This makes the
+      single-merger rule enforceable rather than a convention.
 - [ ] Enable Travis for pull requests and pushes to `main`.
 - [ ] Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
+- [ ] Agree the review SLA: one business day for the required reviewer.
 - [ ] Share secrets through an approved password manager, never through Git,
       chat, or `.env.example`.
-- [ ] B reads `AGENTS.md`, `CONSTRAINTS.md`, the PRD, ADR-0001–0007, and the
+- [ ] B reads `AGENTS.md`, `CONSTRAINTS.md`, the PRD, ADR-0001–0008, and the
       Milestone 1 plan.
 
 ### 4.2 Branch rules
@@ -133,9 +150,19 @@ the bottleneck.
   `feat(player): add archive endpoint` or `ci: test performance module`.
 - PR description: what changed, how it was tested, and any security or data
   impact. Use the repository pull-request template.
-- Require one approval from the other owner. The author does not self-approve.
-- Merge with a squash merge after CI passes and the branch is up to date.
-  Delete the branch after merge.
+- Require one approving review from the other owner. B's pull requests need A's
+  approval; A's pull requests need B's approval. The author never
+  self-approves.
+- A merges every pull request with a squash merge after CI passes and the
+  branch is up to date. B does not merge; the `main` push restriction enforces
+  this. Delete the branch after merge.
+- The required reviewer responds within one business day. If A is unavailable,
+  B's pull request waits. If B is unavailable, A may take over B's branch with
+  a note in the pull request; A remains the reviewer for that PR and records
+  the takeover. A branch-protection bypass is a separate documented emergency.
+- The author fixes failing checks on their own branch: B on B's branch, A on
+  A's branch. A also fixes pipeline and infrastructure failures. Do not merge a
+  red pull request; do not disable checks or tests to make it green.
 - If `main` moved, rebase and re-run the checks before merging.
 - Run `git diff --check` and the relevant checks before requesting review.
 
@@ -144,12 +171,14 @@ the bottleneck.
 - A service owner edits only their `services/<domain>/` tree, plus their
   frontend feature folder.
 - Shared files are edited by A. B may add one lazy route line in
-  `frontend/src/app/app.routes.ts`; keep that change isolated.
+  `frontend/src/app/app.routes.ts`; keep that change isolated and reviewed by
+  A.
 - A and B agree on `.travis.yml` changes before either merges. A applies the
   final edit.
-- Any change to an ADR or `CONSTRAINTS.md` needs both owners' approval.
+- Any change to an ADR or `CONSTRAINTS.md` needs the other owner's approval.
 - Sensitive changes (Medical/Contract schema, response shapes, logging, CI
-  credentials) need A's approval before merge.
+  credentials) need an explicit sensitive-data review by the non-author:
+  A reviews B's changes; B reviews A's changes.
 
 ### 4.4 Pre-PR and pre-merge checks
 
@@ -172,8 +201,10 @@ docker compose config
 ./smoke.sh
 ```
 
-Run these before opening or updating a pull request. CI repeats them on the PR;
-a red PR cannot merge. A red `main` is fixed before new feature work starts.
+Run these before opening or updating a pull request. The author fixes failures
+on their own branch; A owns pipeline and infrastructure failures. CI repeats
+the checks on the PR; a red PR cannot merge. A red `main` is fixed before new
+feature work starts. The required reviewer responds within one business day.
 
 ## 5. Decision gates
 
@@ -408,9 +439,11 @@ consequence of the PRD milestone order, not a safe end state.
 | M2 endpoints are unauthenticated | High | Local-only, synthetic data, no deployment, M3 gate before exposure |
 | Decision gates stall schema work | High | Timebox G1–G8; start non-blocked slices; keep `[VERIFY]` visible |
 | B blocked on A's reference endpoints | Medium | A delivers Player/Match reference endpoints in Phase 1 |
-| A becomes the review bottleneck | Medium | Review schema and response shapes, not every line; B self-checks the slice checklist |
+| A is the only reviewer for B's work and the only merger | High | One-business-day review SLA; small PRs; B self-checks the slice checklist; documented emergency only |
+| A's pull requests depend on B's review | Medium | B reviews within one business day; A keeps PRs small and scoped |
+| Admin bypass used routinely | High | Branch protection blocks it; any emergency bypass is recorded in the PR and reviewed afterwards |
 | Shared-file merge conflicts | Medium | A owns shared files; short branches; isolate route additions |
-| PR review becomes a bottleneck | Medium | Keep PRs small; open draft PRs early; reviewer prioritizes blocking PRs |
+| Review queue stalls delivery | Medium | One-business-day SLA; open draft PRs early; A prioritizes blocking PRs |
 | CI is red after a merge | Medium | Required checks on the PR; rebase on `main` before merge; fix forward immediately |
 | Service patterns drift | Medium | A reviews B's first slice in each service; shared slice checklist |
 | Sensitive data leaks through logs or responses | High | Response-shape review, synthetic data, no body logging, M3 audit |
@@ -422,5 +455,7 @@ consequence of the PRD milestone order, not a safe end state.
 1. Approve or change the ownership split.
 2. Approve or change the frontend module split.
 3. Approve the decision gates and their owners.
-4. Confirm repository access, branch protection, and the pull-request rules.
+4. Confirm repository access, the asymmetric review rule (A reviews every B
+   pull request, B reviews every A pull request), the single-merger rule, and
+   branch protection.
 5. Confirm that M2 stays local-only until Milestone 3 adds auth and audit.

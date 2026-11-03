@@ -6,15 +6,29 @@ been run. Open decision gates stay unchecked.
 
 ## Prerequisite — close Milestone 1
 
-- [ ] **A** Complete Tasks 9–17 in the [Milestone 1 checklist](../todo.md):
+- [x] **A** Complete Tasks 9–17 in the [Milestone 1 checklist](../todo.md):
       PostgreSQL, Kong, Nginx, Compose, smoke script, resource baseline,
-      Travis, documentation, and final validation.
+      Travis, documentation, and final validation. Local validation is
+      complete; the owner-review items in the Milestone 1 checklist remain.
 - [ ] **A/B** Co-own Task 15 (Travis verification) as the first joint CI/CD
       task.
 - [ ] **A** Push `main` to GitHub (owner approval required) and add B as a
       collaborator.
-- [ ] **A/B** Protect `main`: require a pull request, one approval from the
-      other owner, passing CI checks, and an up-to-date branch.
+- [ ] **A/B** Protect `main`: require a pull request, one approving review,
+      passing CI checks, and an up-to-date branch; dismiss stale approvals
+      when new commits are pushed; block force pushes and branch deletion.
+      A reviews B's pull requests; B reviews A's pull requests.
+- [ ] **A/B** Agree the one-business-day review SLA and the escalation rule:
+      B's PR waits if A is unavailable; A may take over B's branch with a
+      note and records the takeover. A branch-protection bypass is a separate
+      documented emergency.
+- [ ] **A/B** Confirm check ownership: B fixes B's branch; A fixes A's branch
+      and pipeline or infrastructure failures; no one merges a red PR.
+- [ ] **A** Do not add a CODEOWNERS rule; it would demand A's approval on A's
+      own PRs and deadlock the repository.
+- [ ] **A** Restrict pushes to `main` to A. B keeps write access for feature
+      branches but cannot push or merge to `main`.
+- [ ] **A/B** Confirm that A merges every PR and B never merges to `main`.
 - [ ] **A** Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
 - [ ] **B** Clone the repository, install the pinned toolchain, run the
