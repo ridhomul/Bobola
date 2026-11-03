@@ -398,27 +398,40 @@ configuration. Nginx serves the Angular build and proxies `/api/` to Kong
 on the `edge` network.
 
 **Acceptance criteria:**
-- [ ] Builder stage uses `node:24.21.0-alpine` and runs `npm ci` and
+- [x] Builder stage uses `node:24.21.0-alpine` and runs `npm ci` and
       `npm run build`.
-- [ ] Runtime stage uses `nginx:1.30.6-alpine`, listens on 8080, and runs
+- [x] Runtime stage uses `nginx:1.30.6-alpine`, listens on 8080, and runs
       as the `nginx` user.
-- [ ] PID and temp paths are writable under `/tmp`.
-- [ ] Unknown non-API paths fall back to `index.html`.
-- [ ] `/api/` is proxied to `http://kong:8000` with the full path.
-- [ ] `X-Request-ID` is set from `$request_id` when absent.
-- [ ] Basic security headers are set: `X-Content-Type-Options`,
+- [x] PID and temp paths are writable under `/tmp`.
+- [x] Unknown non-API paths fall back to `index.html`.
+- [x] `/api/` is proxied to `http://kong:8000` with the full path.
+- [x] `X-Request-ID` is set from `$request_id` when absent.
+- [x] Basic security headers are set: `X-Content-Type-Options`,
       `X-Frame-Options`, and `Referrer-Policy`.
-- [ ] The image builds from the repository root so the shared Nginx
+- [x] The image builds from the repository root so the shared Nginx
       config in `deploy/nginx/` can be copied.
-- [ ] No backend port is exposed by the image.
+- [x] No backend port is exposed by the image.
 
 **Verification:**
-- [ ] `docker build -f frontend/Dockerfile -t fcos/frontend:dev .`
-- [ ] `docker run --rm fcos/frontend:dev nginx -t`
-- [ ] `docker run --rm -d --name fcos-frontend-test -p 127.0.0.1:8099:8080 fcos/frontend:dev`
-- [ ] `curl -fsS http://127.0.0.1:8099/ | grep -q '<app-root'`
-- [ ] `curl -fsS http://127.0.0.1:8099/some/unknown/route | grep -q '<app-root'`
-- [ ] `docker rm -f fcos-frontend-test`
+- [x] `docker build -f frontend/Dockerfile -t fcos/frontend:dev .`
+- [x] `docker run --rm fcos/frontend:dev nginx -t`
+- [x] `docker run --rm -d --name fcos-frontend-test -p 127.0.0.1:8099:8080 fcos/frontend:dev`
+- [x] `curl -fsS http://127.0.0.1:8099/ | grep -q '<app-root'`
+- [x] `curl -fsS http://127.0.0.1:8099/some/unknown/route | grep -q '<app-root'`
+- [x] `docker rm -f fcos-frontend-test`
+
+**Observed results (2026-11-03):**
+- The image built and `nginx -t` passed without a running Kong container.
+  Kong is resolved at request time through Docker's DNS, so the config stays
+  valid outside Compose and survives a Kong restart that changes its address.
+- `/` and `/some/unknown/route` both returned 200 with `<app-root>`.
+- The three security headers were present; the nginx version was hidden.
+- `/api/v1/players` returned 502 while Kong was absent, which is the expected
+  proxy failure, not a routing error.
+- The container ran as `uid=101(nginx)`.
+
+**Files changed:** `frontend/Dockerfile`, `.dockerignore`,
+`deploy/nginx/nginx.conf`, `deploy/nginx/default.conf`.
 
 **Dependencies:** Tasks 8 and 10
 

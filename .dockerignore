@@ -1,0 +1,27 @@
+# Build context is the repository root because the frontend image copies the
+# shared Nginx configuration from deploy/nginx.
+
+# Version control and local tooling
+.git
+.gitignore
+.venv
+.vendor
+.mcp.json
+.opencode
+tools
+docs
+tasks
+
+# Node and Angular outputs
+node_modules
+**/node_modules
+dist
+**/dist
+.angular
+**/.angular
+coverage
+**/coverage
+npm-debug.log*
+
+# Local secrets
+deploy/.env
