@@ -727,6 +727,8 @@ Resolved by approved ADRs and runbooks:
 -   Database migrations --- `docs/adr/0010-migrations.md`.
 -   Player and Match domain values ---
     `docs/adr/0011-player-match-domain-values.md`.
+-   M3 authorization and audit seam ---
+    `docs/adr/0012-m3-auth-audit-seam.md`.
 -   Backup retention and recovery objectives ---
     `docs/operations/backup-restore.md`.
 -   Production release approval ---

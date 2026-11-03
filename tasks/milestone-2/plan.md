@@ -13,7 +13,9 @@
   [ADR-0007](../../docs/adr/0007-schema-conventions.md),
   [ADR-0008](../../docs/adr/0008-kong-dbless.md),
   [ADR-0009](../../docs/adr/0009-error-schema.md),
-  [ADR-0010](../../docs/adr/0010-migrations.md)
+  [ADR-0010](../../docs/adr/0010-migrations.md),
+  [ADR-0011](../../docs/adr/0011-player-match-domain-values.md),
+  [ADR-0012](../../docs/adr/0012-m3-auth-audit-seam.md)
 - **Predecessor:** [Milestone 1 plan](../plan.md)
 
 ## 1. Purpose
@@ -232,7 +234,7 @@ stay `[VERIFY]` until the product owner decides.
 | G5 | Performance metric definitions: passing statistics, defensive statistics, other approved metrics, and what "period" means | Performance schema and summary | B with product owner; A review | PRD addendum | Open |
 | G6 | Contract money: currency and salary representation; renewal-information shape; profile-photo representation | Contract and Player schemas | B for Contract; A for Profile Photo; product-owner approval | PRD addendum | Open |
 | G7 | Pagination, filtering, sorting, and OpenAPI conventions | List endpoints and frontend | A | `docs/api-conventions.md` | Accepted; B review pending |
-| G8 | Milestone 3 readiness: where authorization and audit hooks will attach; no M2 audit implementation | Medical/Contract write paths | A | ADR-0012 | Open |
+| G8 | Milestone 3 readiness: where authorization and audit hooks will attach; no M2 audit implementation | Medical/Contract write paths | A | ADR-0012 | Accepted; B confirmation pending |
 
 ### 5.1 Approved defaults for G1 and G7
 
@@ -476,6 +478,6 @@ Approved 2026-11-03:
 4. Repository access and branch protection.
 5. M2 stays local-only until Milestone 3 adds auth and audit.
 
-Still open: G3, G4, G5, G6, G8, and B's review of G1/G2/G7. B's review must
-happen before B's first endpoint, but it does not block A's Player/Match work
-after G3/G4.
+Still open: G3 for Medical/Contract, G5, G6, B's review of G1/G2/G7, and
+B's confirmation of the G8 seam. These do not block A's completed
+Player/Match work.

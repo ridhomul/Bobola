@@ -143,12 +143,17 @@ endpoint.
 
 ### G8: Milestone 3 readiness
 
-- [ ] **A** Record where authentication, permission checks, and audit events
+- [x] **A** Record where authentication, permission checks, and audit events
       will attach.
 - [ ] **A/B** Confirm that no fake role header, client permission, or no-op
       audit stub is added in M2.
 
 **Done when:** the M3 seam is documented and no security stub exists.
+
+**Observed:** [ADR-0012](../../docs/adr/0012-m3-auth-audit-seam.md) records the
+middleware order, permission enforcement, own-record scoping, internal service
+authentication, and audit attachment points. No M2 auth or audit stub exists.
+B confirmation is still pending.
 
 ---
 
@@ -450,7 +455,7 @@ recorded, not hidden.
       frontend lint/test/build, and `docker compose config`.
 - [x] **INT-6** CI does not add security gates or deployment yet; those remain
       M4–M5.
-- [ ] **INT-7** OpenAPI index and `docs/development.md` updated.
+- [x] **INT-7** OpenAPI index and `docs/development.md` updated.
 
 **Observed (2026-11-03):**
 - Player and Match seed jobs run after their migrations and load synthetic
@@ -460,8 +465,8 @@ recorded, not hidden.
 - `.travis.yml` now includes gofmt, `docker compose config`, and a disposable
   PostgreSQL job that applies both migrations and runs the tagged integration
   tests. The commands were reproduced locally; Travis itself has not run.
-- Player/Match OpenAPI and development docs are current; B's domain paths are
-  still pending.
+- Player/Match OpenAPI, the API index, and development docs are current; B's
+  domain paths are still pending.
 
 **Done when:** `docker compose up -d --build` yields a healthy stack, the smoke
 script exits 0, and CI is green.

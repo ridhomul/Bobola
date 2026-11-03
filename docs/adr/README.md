@@ -16,3 +16,4 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0009](0009-error-schema.md) | Accepted | One JSON error envelope, stable codes, and HTTP status mapping |
 | [0010](0010-migrations.md) | Accepted | goose with embedded SQL migrations and a per-service `cmd/migrate` |
 | [0011](0011-player-match-domain-values.md) | Accepted | Player and Match values, units, score shape, and validation |
+| [0012](0012-m3-auth-audit-seam.md) | Accepted | M3 authentication, authorization, own-record, and audit attachment points |

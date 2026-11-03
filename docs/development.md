@@ -83,7 +83,8 @@ command is needed. Tests run through Vitest with jsdom.
 ### OpenAPI contracts
 
 Each service publishes `services/<domain>/api/openapi.yaml` following
-[docs/api-conventions.md](api-conventions.md). Update it in the same commit as
+[docs/api-conventions.md](api-conventions.md). The contract index is
+[docs/api/README.md](api/README.md). Update the contract in the same commit as
 any behavior change. Internal operations are marked `x-internal: true` and are
 not routed through Kong.
 

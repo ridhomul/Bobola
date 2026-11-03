@@ -99,6 +99,7 @@ docker compose config
 - [Software requirements specification](docs/srs.md) (supporting)
 - [Data flow diagram](docs/dfd.md) (supporting)
 - [API conventions](docs/api-conventions.md)
+- [API contracts](docs/api/README.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Operations runbooks](docs/operations/README.md)
 - [Development guide](docs/development.md)
