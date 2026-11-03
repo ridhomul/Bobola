@@ -9,6 +9,46 @@ export const routes: Routes = [
     title: 'Football Club OS',
   },
   {
+    path: 'players',
+    loadComponent: () =>
+      import('./features/players/players-page').then(
+        (module) => module.PlayersPage,
+      ),
+    title: 'Players · Football Club OS',
+  },
+  {
+    path: 'matches',
+    loadComponent: () =>
+      import('./features/matches/matches-page').then(
+        (module) => module.MatchesPage,
+      ),
+    title: 'Matches · Football Club OS',
+  },
+  {
+    path: 'performances',
+    loadComponent: () =>
+      import('./features/performances/performances-page').then(
+        (module) => module.PerformancesPage,
+      ),
+    title: 'Performance · Football Club OS',
+  },
+  {
+    path: 'medical',
+    loadComponent: () =>
+      import('./features/medical/medical-page').then(
+        (module) => module.MedicalPage,
+      ),
+    title: 'Medical · Football Club OS',
+  },
+  {
+    path: 'contracts',
+    loadComponent: () =>
+      import('./features/contracts/contracts-page').then(
+        (module) => module.ContractsPage,
+      ),
+    title: 'Contracts · Football Club OS',
+  },
+  {
     path: '**',
     component: NotFound,
     title: 'Page not found · Football Club OS',

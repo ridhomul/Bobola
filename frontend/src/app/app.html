@@ -13,9 +13,55 @@
           <a
             routerLink="/"
             routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: true }"
           >
             Home
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/players"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
+            Players
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/matches"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
+            Matches
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/performances"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
+            Performance
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/medical"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
+            Medical
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/contracts"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
+            Contracts
           </a>
         </li>
       </ul>

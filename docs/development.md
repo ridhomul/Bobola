@@ -65,6 +65,21 @@ The Angular CLI that generated the workspace is pinned in
 `frontend/package.json`. Use `npx @angular/cli@22.2.5` when a one-off CLI
 command is needed. Tests run through Vitest with jsdom.
 
+### Frontend API client
+
+- `src/app/core/api/api-client.ts` provides `get`, `post`, and `put` against
+  the relative `/api/v1` base path.
+- It sends a generated `X-Request-ID`, applies a 10-second timeout, and maps
+  failures to `ApiError`.
+- `src/app/core/api/api-error.ts` normalizes the ADR-0009 envelope and keeps
+  the stable `code`, `request_id`, and `details`.
+- Use `LoadingState`, `EmptyState`, and `ErrorState` for the required screen
+  states. `ErrorState` renders validation details and the request ID.
+- Feature routes live under `src/app/features/<domain>/` and are lazy-loaded
+  from `app.routes.ts`.
+- `unauthenticated` and `forbidden` are mapped, but the sign-in and permission
+  UI arrives in Milestone 3.
+
 ### Frontend image
 
 The image build context is the repository root because the image copies the

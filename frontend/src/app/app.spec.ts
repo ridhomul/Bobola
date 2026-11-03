@@ -26,6 +26,7 @@ describe('App', () => {
     expect(compiled.querySelector('header')).toBeTruthy();
     expect(compiled.querySelector('main#main-content')).toBeTruthy();
     expect(compiled.querySelector('footer')).toBeTruthy();
+    expect(compiled.querySelectorAll('.nav-list a').length).toBe(6);
     expect(compiled.querySelector('.skip-link')?.getAttribute('href')).toBe(
       '#main-content',
     );

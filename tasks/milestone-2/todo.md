@@ -213,14 +213,28 @@ written. B has not used it yet.
 
 ### FND-4: Frontend core
 
-- [ ] **A** Add typed API client with base URL, request ID, timeout, and error
+- [x] **A** Add typed API client with base URL, request ID, timeout, and error
       mapping.
-- [ ] **A** Add shared loading, empty, validation-error, and general-error
+- [x] **A** Add shared loading, empty, validation-error, and general-error
       states.
-- [ ] **A** Add lazy feature-route structure for all five modules.
-- [ ] **A** Keep authorization-error handling as a documented M3 extension.
+- [x] **A** Add lazy feature-route structure for all five modules.
+- [x] **A** Keep authorization-error handling as a documented M3 extension.
 
 **Done when:** a feature module can call an API and render all required states.
+
+**Observed (2026-11-03):**
+- `ApiClient` uses `/api/v1`, sends a generated `X-Request-ID`, applies a
+  10-second timeout, and maps server, network, and timeout failures to
+  `ApiError`.
+- Shared `LoadingState`, `EmptyState`, and `ErrorState` components render the
+  required states; `ErrorState` handles validation details and request IDs.
+- All five feature routes are lazy-loaded shells: Players, Matches,
+  Performance, Medical, and Contracts.
+- `unauthenticated` and `forbidden` are mapped, but no sign-in or permission UI
+  exists until M3.
+- Frontend lint, 6 test files / 14 tests, and the production build pass.
+- Browser check: all five routes render, the active nav link is correct,
+  768px has no horizontal overflow, and the console is clean.
 
 ### FND-5: OpenAPI skeleton
 
