@@ -313,25 +313,41 @@ template that create five databases and five login roles, each owning only
 its own database. Do not create tables.
 
 **Acceptance criteria:**
-- [ ] A fresh volume creates `fcos_player`, `fcos_performance`,
+- [x] A fresh volume creates `fcos_player`, `fcos_performance`,
       `fcos_match`, `fcos_medical`, and `fcos_contract`.
-- [ ] Roles `fcos_player`, `fcos_performance`, `fcos_match`, `fcos_medical`,
+- [x] Roles `fcos_player`, `fcos_performance`, `fcos_match`, `fcos_medical`,
       and `fcos_contract` exist, each owning its own database.
-- [ ] Each role can connect to its own database.
-- [ ] Each role is denied connection to the other four databases.
-- [ ] `PUBLIC` cannot connect to the five service databases.
-- [ ] Passwords come from environment variables; no literal password is
+- [x] Each role can connect to its own database.
+- [x] Each role is denied connection to the other four databases.
+- [x] `PUBLIC` cannot connect to the five service databases.
+- [x] Passwords come from environment variables; no literal password is
       committed.
-- [ ] `pg_isready` reports healthy.
-- [ ] No tables, fixtures, or sample records are created.
+- [x] `pg_isready` reports healthy.
+- [x] No tables, fixtures, or sample records are created.
 
 **Verification:**
-- [ ] Start a disposable instance:
+- [x] Start a disposable instance:
       `docker run --rm -d --name fcos-pg-test -e POSTGRES_PASSWORD=test-admin -e PLAYER_DB_PASSWORD=test-player -e PERFORMANCE_DB_PASSWORD=test-performance -e MATCH_DB_PASSWORD=test-match -e MEDICAL_DB_PASSWORD=test-medical -e CONTRACT_DB_PASSWORD=test-contract -v "$PWD/deploy/postgres/init:/docker-entrypoint-initdb.d:ro" postgres:18.6`
-- [ ] `docker exec fcos-pg-test pg_isready -U postgres`
-- [ ] Positive: `docker exec -e PGPASSWORD=test-player fcos-pg-test psql -U fcos_player -d fcos_player -c 'select 1'`
-- [ ] Negative: the same role against `fcos_medical` exits non-zero.
-- [ ] `docker rm -f fcos-pg-test` after the checks.
+- [x] `docker exec fcos-pg-test pg_isready -U postgres`
+- [x] Positive: `docker exec -e PGPASSWORD=test-player fcos-pg-test psql -U fcos_player -d fcos_player -c 'select 1'`
+- [x] Negative: the same role against `fcos_medical` exits non-zero.
+- [x] `docker rm -f fcos-pg-test` after the checks.
+
+**Observed results (2026-11-03):**
+- Init log reported all five roles and databases created; `pg_isready`
+  succeeded and the server restarted normally.
+- `pg_database` showed each database owned by its matching role.
+- `pg_roles` showed `LOGIN` only: no superuser, createdb, createrole,
+  replication, or bypassrls.
+- Each role connected over TCP to its own database with its own password.
+- `fcos_player` against `fcos_match` failed with
+  `permission denied for database`.
+- `has_database_privilege('public', …, 'CONNECT')` was false for all five;
+  a fresh unprivileged role also had no `CONNECT`.
+- A wrong password over the container bridge address failed with
+  `password authentication failed`. Loopback is trusted by the upstream
+  image, so password checks must use the bridge address.
+- Every database had zero user tables.
 
 **Dependencies:** Task 1
 
