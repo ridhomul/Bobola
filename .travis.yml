@@ -1,0 +1,34 @@
+dist: noble
+
+language: minimal
+
+jobs:
+  include:
+    - name: Go services
+      language: go
+      go: "1.27.3"
+      cache:
+        directories:
+          - "$HOME/go/pkg/mod"
+          - "$HOME/.cache/go-build"
+      script:
+        - |
+          set -e
+          for module in services/*/go.mod; do
+            dir="$(dirname "$module")"
+            echo "==> $dir"
+            (cd "$dir" && go build ./... && go vet ./... && go test ./...)
+          done
+
+    - name: Frontend
+      language: node_js
+      node_js: "24.21.0"
+      cache:
+        directories:
+          - "$HOME/.npm"
+      install:
+        - cd frontend && npm ci
+      script:
+        - cd frontend && npm run lint
+        - cd frontend && npm run test -- --watch=false
+        - cd frontend && npm run build

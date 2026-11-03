@@ -632,22 +632,32 @@ and the Angular workspace. Do not add security scanning, image publishing,
 deployment, or secrets; those belong to Milestones 4–5.
 
 **Acceptance criteria:**
-- [ ] `dist: noble`.
-- [ ] A Go job pins `1.27.3` and loops over every `services/*/go.mod`.
-- [ ] The Go job runs `go build ./...`, `go vet ./...`, and
+- [x] `dist: noble`.
+- [x] A Go job pins `1.27.3` and loops over every `services/*/go.mod`.
+- [x] The Go job runs `go build ./...`, `go vet ./...`, and
       `go test ./...` per module.
-- [ ] A Node job pins `24.21.0`, runs `npm ci`, `npm run lint`,
+- [x] A Node job pins `24.21.0`, runs `npm ci`, `npm run lint`,
       `npm run test -- --watch=false`, and `npm run build` in `frontend/`.
-- [ ] Build caches are configured for Go and npm.
-- [ ] No `deploy` stage, registry credentials, or secret variables.
-- [ ] The file is valid YAML.
+- [x] Build caches are configured for Go and npm.
+- [x] No `deploy` stage, registry credentials, or secret variables.
+- [x] The file is valid YAML.
 
 **Verification:**
-- [ ] `python3 -c "import yaml; yaml.safe_load(open('.travis.yml'))"`
-- [ ] `grep -nE 'deploy:|password|token|secret' .travis.yml` shows no
+- [x] `python3 -c "import yaml; yaml.safe_load(open('.travis.yml'))"`
+- [x] `grep -nE 'deploy:|password|token|secret' .travis.yml` shows no
       credential or deployment entry.
 - [ ] Actual Travis execution is `[VERIFY]` until the repository is
       enabled on Travis CI and pushed.
+
+**Observed results (2026-11-03):**
+- YAML parsed; `dist` was `noble` and the jobs were `Go services` and
+  `Frontend`.
+- The credential scan found no match.
+- The Go loop and the frontend commands were run locally as written and
+  passed: five modules built, vetted, and tested; lint passed; 4 test files
+  with 6 tests passed; the production build succeeded.
+- Travis itself has not run. The repository is still local and not enabled on
+  Travis CI, so the pipeline result is unverified.
 
 **Dependencies:** Tasks 2–8
 
