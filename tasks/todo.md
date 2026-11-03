@@ -53,29 +53,29 @@ IDs, health and readiness endpoints, a PostgreSQL pool used only for
 readiness, graceful shutdown, tests, and a multi-stage Dockerfile.
 
 **Acceptance criteria:**
-- [ ] Module path is `github.com/ridhomul/Bobola/services/player` and it
+- [x] Module path is `github.com/ridhomul/Bobola/services/player` and it
       declares Go 1.27.3.
-- [ ] Configuration reads `SERVICE_NAME` (default `player`), `PORT`
+- [x] Configuration reads `SERVICE_NAME` (default `player`), `PORT`
       (default `8080`), and a required `DATABASE_URL`; startup fails
       clearly when the DSN is missing.
-- [ ] `GET /healthz` returns 200 with `{"status":"ok"}` without touching
+- [x] `GET /healthz` returns 200 with `{"status":"ok"}` without touching
       the database.
-- [ ] `GET /readyz` pings the database with a short timeout and returns
+- [x] `GET /readyz` pings the database with a short timeout and returns
       200 or 503; both paths are covered by tests with a fake pinger.
-- [ ] Incoming `X-Request-ID` is propagated and a missing value is
+- [x] Incoming `X-Request-ID` is propagated and a missing value is
       generated; logs are JSON and include the request ID.
-- [ ] SIGTERM and SIGINT trigger a bounded graceful shutdown.
-- [ ] The Docker image is multi-stage and runs as a non-root user.
-- [ ] The service imports no package from another service module.
+- [x] SIGTERM and SIGINT trigger a bounded graceful shutdown.
+- [x] The Docker image is multi-stage and runs as a non-root user.
+- [x] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `cd services/player && go build ./... && go vet ./... && go test ./...`
-- [ ] `docker build -t fcos/player:dev services/player`
-- [ ] `docker run --rm --entrypoint id fcos/player:dev` shows a non-root
+- [x] `cd services/player && go build ./... && go vet ./... && go test ./...`
+- [x] `docker build -t fcos/player:dev services/player`
+- [x] `docker run --rm --entrypoint id fcos/player:dev` shows a non-root
       user.
-- [ ] `docker run --rm -e DATABASE_URL= fcos/player:dev` exits non-zero
+- [x] `docker run --rm -e DATABASE_URL= fcos/player:dev` exits non-zero
       and names the missing configuration.
-- [ ] Manual check after Task 12: `docker compose exec player wget -qO- http://127.0.0.1:8080/readyz`
+- [x] Manual check after Task 12: `docker compose exec player wget -qO- http://127.0.0.1:8080/readyz`
 
 **Dependencies:** Task 1
 
@@ -101,16 +101,16 @@ readiness, graceful shutdown, tests, and a multi-stage Dockerfile.
 with its own module, database name, service name, and image.
 
 **Acceptance criteria:**
-- [ ] Module path is `github.com/ridhomul/Bobola/services/performance`.
-- [ ] Database name is `fcos_performance`; no other database is
+- [x] Module path is `github.com/ridhomul/Bobola/services/performance`.
+- [x] Database name is `fcos_performance`; no other database is
       referenced.
-- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+- [x] Health, readiness, request ID, logging, shutdown, and non-root
       behavior match Task 2.
-- [ ] The service imports no package from another service module.
+- [x] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `cd services/performance && go build ./... && go vet ./... && go test ./...`
-- [ ] `docker build -t fcos/performance:dev services/performance`
+- [x] `cd services/performance && go build ./... && go vet ./... && go test ./...`
+- [x] `docker build -t fcos/performance:dev services/performance`
 
 **Dependencies:** Task 2
 
@@ -126,15 +126,15 @@ with its own module, database name, service name, and image.
 **Description:** Replicate the Task 2 skeleton for the Match Service.
 
 **Acceptance criteria:**
-- [ ] Module path is `github.com/ridhomul/Bobola/services/match`.
-- [ ] Database name is `fcos_match`; no other database is referenced.
-- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+- [x] Module path is `github.com/ridhomul/Bobola/services/match`.
+- [x] Database name is `fcos_match`; no other database is referenced.
+- [x] Health, readiness, request ID, logging, shutdown, and non-root
       behavior match Task 2.
-- [ ] The service imports no package from another service module.
+- [x] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `cd services/match && go build ./... && go vet ./... && go test ./...`
-- [ ] `docker build -t fcos/match:dev services/match`
+- [x] `cd services/match && go build ./... && go vet ./... && go test ./...`
+- [x] `docker build -t fcos/match:dev services/match`
 
 **Dependencies:** Task 2
 
@@ -152,17 +152,17 @@ This skeleton contains no medical fields, records, or endpoints; it only
 opens a pool to its own database for readiness.
 
 **Acceptance criteria:**
-- [ ] Module path is `github.com/ridhomul/Bobola/services/medical`.
-- [ ] Database name is `fcos_medical`; no other database is referenced.
-- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+- [x] Module path is `github.com/ridhomul/Bobola/services/medical`.
+- [x] Database name is `fcos_medical`; no other database is referenced.
+- [x] Health, readiness, request ID, logging, shutdown, and non-root
       behavior match Task 2.
-- [ ] No medical data, diagnosis, notes, or placeholder medical fields
+- [x] No medical data, diagnosis, notes, or placeholder medical fields
       are added.
-- [ ] The service imports no package from another service module.
+- [x] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `cd services/medical && go build ./... && go vet ./... && go test ./...`
-- [ ] `docker build -t fcos/medical:dev services/medical`
+- [x] `cd services/medical && go build ./... && go vet ./... && go test ./...`
+- [x] `docker build -t fcos/medical:dev services/medical`
 
 **Dependencies:** Task 2
 
@@ -180,16 +180,16 @@ This skeleton contains no salary, renewal, or contract endpoints; it only
 opens a pool to its own database for readiness.
 
 **Acceptance criteria:**
-- [ ] Module path is `github.com/ridhomul/Bobola/services/contract`.
-- [ ] Database name is `fcos_contract`; no other database is referenced.
-- [ ] Health, readiness, request ID, logging, shutdown, and non-root
+- [x] Module path is `github.com/ridhomul/Bobola/services/contract`.
+- [x] Database name is `fcos_contract`; no other database is referenced.
+- [x] Health, readiness, request ID, logging, shutdown, and non-root
       behavior match Task 2.
-- [ ] No salary, renewal, or placeholder contract fields are added.
-- [ ] The service imports no package from another service module.
+- [x] No salary, renewal, or placeholder contract fields are added.
+- [x] The service imports no package from another service module.
 
 **Verification:**
-- [ ] `cd services/contract && go build ./... && go vet ./... && go test ./...`
-- [ ] `docker build -t fcos/contract:dev services/contract`
+- [x] `cd services/contract && go build ./... && go vet ./... && go test ./...`
+- [x] `docker build -t fcos/contract:dev services/contract`
 
 **Dependencies:** Task 2
 
@@ -202,11 +202,11 @@ opens a pool to its own database for readiness.
 
 ## Checkpoint A: Backend skeletons
 
-- [ ] All five modules pass `go build`, `go vet`, and `go test`.
-- [ ] All five Docker images build.
-- [ ] `go list -m all` in each module shows only that module and its
+- [x] All five modules pass `go build`, `go vet`, and `go test`.
+- [x] All five Docker images build.
+- [x] `go list -m all` in each module shows only that module and its
       dependencies; no sibling service module.
-- [ ] Health and readiness tests pass for every service.
+- [x] Health and readiness tests pass for every service.
 - [ ] Review the service skeleton with the project owner before continuing.
 
 ---
