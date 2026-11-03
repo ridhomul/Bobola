@@ -457,8 +457,9 @@ recorded, not hidden.
   records; the smoke script checks both list endpoints.
 - INT-2/INT-3 remain partially open because Performance, Medical, and Contract
   do not have seeds or working list endpoints yet.
-- Travis configuration exists, but the pipeline has not run; migration and
-  integration tests are not yet in CI.
+- `.travis.yml` now includes gofmt, `docker compose config`, and a disposable
+  PostgreSQL job that applies both migrations and runs the tagged integration
+  tests. The commands were reproduced locally; Travis itself has not run.
 - Player/Match OpenAPI and development docs are current; B's domain paths are
   still pending.
 
