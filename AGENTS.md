@@ -428,10 +428,10 @@ Requirements:
 -   Use request/correlation IDs where supported by the project's logging
     and observability setup.
 
-API versioning is defined in `docs/adr/0003-api-versioning.md`. Exact
-endpoint paths and a canonical error schema are not yet defined. Follow
-existing repository decisions; otherwise propose and document a
-convention rather than silently treating one as approved.
+API versioning is defined in `docs/adr/0003-api-versioning.md`, the canonical
+error schema in `docs/adr/0009-error-schema.md`, and transport conventions in
+`docs/api-conventions.md`. Follow these decisions; otherwise propose and
+document a convention rather than silently treating one as approved.
 
 ## 8. Authentication, Authorization, and Privacy
 
@@ -701,8 +701,8 @@ service communication, and permission policy.
 
 The PRD leaves these items unresolved:
 
--   Final tables and migrations for each service (Milestone 2; conventions
-    in ADR-0007).
+-   Final tables for each service (Milestone 2; conventions in ADR-0007 and
+    ADR-0010).
 -   Final medical and contract retention periods (legal/privacy review;
     interim policy in ADR-0006).
 -   Ubuntu VM resource allocation (`[VERIFY]`; measure the Compose
@@ -722,6 +722,9 @@ Resolved by approved ADRs and runbooks:
 -   Medical and contract retention interim policy ---
     `docs/adr/0006-data-retention.md`.
 -   Schema conventions --- `docs/adr/0007-schema-conventions.md`.
+-   Kong DB-less mode --- `docs/adr/0008-kong-dbless.md`.
+-   Canonical API error schema --- `docs/adr/0009-error-schema.md`.
+-   Database migrations --- `docs/adr/0010-migrations.md`.
 -   Backup retention and recovery objectives ---
     `docs/operations/backup-restore.md`.
 -   Production release approval ---

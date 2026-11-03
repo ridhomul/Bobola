@@ -13,3 +13,5 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0006](0006-data-retention.md) | Accepted (interim) | Retain and archive medical/contract records; no automated purge |
 | [0007](0007-schema-conventions.md) | Accepted | Schema ownership and conventions; tables defined in Milestone 2 |
 | [0008](0008-kong-dbless.md) | Accepted | Kong runs DB-less with a declarative, versioned configuration |
+| [0009](0009-error-schema.md) | Accepted | One JSON error envelope, stable codes, and HTTP status mapping |
+| [0010](0010-migrations.md) | Accepted | goose with embedded SQL migrations and a per-service `cmd/migrate` |

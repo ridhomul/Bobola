@@ -1,8 +1,8 @@
 # Milestone 2 Task Checklist
 
-Companion to [plan.md](plan.md). Owner `A` is you; owner `B` is the
-collaborator. Check an item only after the command or manual check has actually
-been run. Open decision gates stay unchecked.
+Companion to [plan.md](plan.md). Owner `A` is ridhomul; owner `B` is hafidz
+(`hafidz03-abd`). Check an item only after the command or manual check has
+actually been run. Open decision gates stay unchecked.
 
 ## Prerequisite — close Milestone 1
 
@@ -50,24 +50,31 @@ locally.
 
 ### G1: Canonical error schema
 
-- [ ] **A** Draft ADR-0009 with the error envelope, codes, and HTTP status
+- [x] **A** Draft ADR-0009 with the error envelope, codes, and HTTP status
       mapping.
 - [ ] **A/B** Review the schema against every planned endpoint and the Angular
       error handler.
-- [ ] **A** Approve and commit ADR-0009 before the first endpoint is written.
+- [x] **A** Approve and commit ADR-0009 before the first endpoint is written.
 
 **Done when:** ADR-0009 is accepted; no endpoint invents a different error
 shape.
 
+**Observed:** [ADR-0009](../../docs/adr/0009-error-schema.md) is accepted.
+B's review is still pending; it must happen before B's first endpoint.
+
 ### G2: Migration strategy
 
-- [ ] **A** Compare golang-migrate, goose, and a minimal embedded runner.
-- [ ] **A** Record the choice, execution model, and rollback limits in
+- [x] **A** Compare golang-migrate, goose, and a minimal embedded runner.
+- [x] **A** Record the choice, execution model, and rollback limits in
       ADR-0010.
 - [ ] **A/B** Confirm a disposable-database test path for each service.
 
 **Done when:** both owners can create, apply, and verify a migration in a
 throwaway database.
+
+**Observed:** [ADR-0010](../../docs/adr/0010-migrations.md) is accepted with
+goose. The disposable-database path is documented but not yet exercised; it
+stays open until the migration tooling exists in Phase 1.
 
 ### G3: Domain value lists
 
@@ -115,11 +122,15 @@ statistic fields.
 
 ### G7: API conventions
 
-- [ ] **A** Write `docs/api-conventions.md` covering pagination, filtering,
+- [x] **A** Write `docs/api-conventions.md` covering pagination, filtering,
       sorting, date formats, UUIDs, timestamps, and OpenAPI layout.
 - [ ] **A/B** Review the conventions before the first list endpoint.
 
 **Done when:** both owners can implement a list endpoint without asking.
+
+**Observed:** [docs/api-conventions.md](../../docs/api-conventions.md) is
+accepted. B's review is still pending; it must happen before B's first list
+endpoint.
 
 ### G8: Milestone 3 readiness
 

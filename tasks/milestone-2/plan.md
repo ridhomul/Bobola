@@ -1,7 +1,8 @@
 # Implementation Plan: Milestone 2 — Core Application Development
 
-- **Status:** Draft for owner approval. The pull-request workflow below is
-  approved; the ownership split and decision gates remain proposals.
+- **Status:** Approved for execution. The ownership split, pull-request
+  workflow, and G1/G2/G7 are approved. G3–G6 and G8 remain open.
+- **Owners:** A = ridhomul; B = hafidz (hafidz03-abd)
 - **Date:** 2026-11-03
 - **Product source:** [PRD §3 and §10](../../docs/PRD.md)
 - **Architecture inputs:** [ADR-0001](../../docs/adr/0001-monorepo-layout.md),
@@ -9,7 +10,10 @@
   [ADR-0003](../../docs/adr/0003-api-versioning.md),
   [ADR-0004](../../docs/adr/0004-service-communication.md),
   [ADR-0005](../../docs/adr/0005-permission-matrix.md),
-  [ADR-0007](../../docs/adr/0007-schema-conventions.md)
+  [ADR-0007](../../docs/adr/0007-schema-conventions.md),
+  [ADR-0008](../../docs/adr/0008-kong-dbless.md),
+  [ADR-0009](../../docs/adr/0009-error-schema.md),
+  [ADR-0010](../../docs/adr/0010-migrations.md)
 - **Predecessor:** [Milestone 1 plan](../plan.md)
 
 ## 1. Purpose
@@ -52,7 +56,7 @@ and the order in which the work lands. It does not change Milestone 1 scope.
 - Load testing, numeric performance targets, and host allocation.
 - Real club, medical, or contract data.
 
-## 3. Proposed ownership split
+## 3. Ownership split (approved)
 
 ### 3.1 Primary owners
 
@@ -219,20 +223,22 @@ These decisions block schema or endpoint work. Do not guess a value and do not
 mark a module complete while a gate it depends on is open. `[VERIFY]` items
 stay `[VERIFY]` until the product owner decides.
 
-| ID | Decision | Blocks | Owner | Output |
-| --- | --- | --- | --- | --- |
-| G1 | Canonical error response schema and status mapping | Every endpoint | A | ADR-0009 |
-| G2 | Migration tool and execution model | Every schema task | A | ADR-0010 |
-| G3 | Domain value lists: player status, position, dominant foot, match status, contract status, medical rehabilitation/recovery/availability statuses | Player, Match, Medical, Contract schemas | A for Player/Match; B for Medical/Contract; product-owner approval | PRD addendum or ADR-0011 |
-| G4 | Units and validation: height/weight units, date-of-birth bounds, jersey-number uniqueness, final-score shape, archive semantics for dependent records | Player and Match schemas | A with product owner | Same addendum as G3 |
-| G5 | Performance metric definitions: passing statistics, defensive statistics, other approved metrics, and what "period" means | Performance schema and summary | B with product owner; A review | PRD addendum |
-| G6 | Contract money: currency and salary representation; renewal-information shape; profile-photo representation | Contract and Player schemas | B for Contract; A for Profile Photo; product-owner approval | PRD addendum |
-| G7 | Pagination, filtering, sorting, and OpenAPI conventions | List endpoints and frontend | A | `docs/api-conventions.md` |
-| G8 | Milestone 3 readiness: where authorization and audit hooks will attach; no M2 audit implementation | Medical/Contract write paths | A | ADR-0012 |
+| ID | Decision | Blocks | Owner | Output | Status |
+| --- | --- | --- | --- | --- | --- |
+| G1 | Canonical error response schema and status mapping | Every endpoint | A | ADR-0009 | Accepted; B review pending |
+| G2 | Migration tool and execution model | Every schema task | A | ADR-0010 | Accepted; B review pending |
+| G3 | Domain value lists: player status, position, dominant foot, match status, contract status, medical rehabilitation/recovery/availability statuses | Player, Match, Medical, Contract schemas | A for Player/Match; B for Medical/Contract; product-owner approval | PRD addendum or ADR-0011 | Open |
+| G4 | Units and validation: height/weight units, date-of-birth bounds, jersey-number uniqueness, final-score shape, archive semantics for dependent records | Player and Match schemas | A with product owner | Same addendum as G3 | Open |
+| G5 | Performance metric definitions: passing statistics, defensive statistics, other approved metrics, and what "period" means | Performance schema and summary | B with product owner; A review | PRD addendum | Open |
+| G6 | Contract money: currency and salary representation; renewal-information shape; profile-photo representation | Contract and Player schemas | B for Contract; A for Profile Photo; product-owner approval | PRD addendum | Open |
+| G7 | Pagination, filtering, sorting, and OpenAPI conventions | List endpoints and frontend | A | `docs/api-conventions.md` | Accepted; B review pending |
+| G8 | Milestone 3 readiness: where authorization and audit hooks will attach; no M2 audit implementation | Medical/Contract write paths | A | ADR-0012 | Open |
 
-### 5.1 Proposed defaults for G1 and G7
+### 5.1 Approved defaults for G1 and G7
 
-These are proposals for approval, not decisions.
+These defaults are approved. [ADR-0009](../../docs/adr/0009-error-schema.md) and
+[docs/api-conventions.md](../../docs/api-conventions.md) are the authoritative
+contracts; the summaries below are for quick reference.
 
 **Error shape (G1):**
 
@@ -247,7 +253,7 @@ These are proposals for approval, not decisions.
 }
 ```
 
-Proposed codes: `validation_error` (400), `not_found` (404), `conflict`
+Approved codes: `validation_error` (400), `not_found` (404), `conflict`
 (409), `dependency_unavailable` (503), `internal_error` (500). Internal
 details, SQL errors, and stack traces never appear in the response.
 
@@ -262,8 +268,9 @@ details, SQL errors, and stack traces never appear in the response.
 }
 ```
 
-Proposed defaults: `limit` 50, maximum 200, `offset` 0, allowlisted `sort`
-per endpoint. Confirm the numbers before the first list endpoint lands.
+Approved defaults: `limit` 50, maximum 200, `offset` 0, allowlisted `sort`
+per endpoint. These values are fixed for v1; changing them requires a
+convention change.
 
 ## 6. Cross-service contracts
 
@@ -458,11 +465,17 @@ consequence of the PRD milestone order, not a safe end state.
 | Migration tool chosen late | Medium | Close G2 before any schema task |
 | Scope creep into M3/M4 | Medium | Explicit out-of-scope list; no auth or scanning work in M2 |
 
-## 12. Approval requested
+## 12. Approval status
 
-1. Approve or change the ownership split.
-2. Approve or change the frontend module split.
-3. Approve the decision gates and their owners.
-4. Confirm that A may push directly as repository administrator, B requires a
-   pull request and A's approval, and B never merges.
-5. Confirm that M2 stays local-only until Milestone 3 adds auth and audit.
+Approved 2026-11-03:
+
+1. Ownership split and frontend module split.
+2. Pull-request workflow, admin direct pushes, and single-merger rule.
+3. G1 error schema (ADR-0009), G2 migration strategy (ADR-0010), and G7 API
+   conventions.
+4. Repository access and branch protection.
+5. M2 stays local-only until Milestone 3 adds auth and audit.
+
+Still open: G3, G4, G5, G6, G8, and B's review of G1/G2/G7. B's review must
+happen before B's first endpoint, but it does not block A's Player/Match work
+after G3/G4.

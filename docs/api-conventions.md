@@ -1,0 +1,276 @@
+# API conventions
+
+- **Status:** Accepted
+- **Date:** 2026-11-03
+- **Applies to:** public `/api/v1` and internal `/internal/v1` JSON APIs
+- **Related:** [ADR-0003](adr/0003-api-versioning.md),
+  [ADR-0007](adr/0007-schema-conventions.md),
+  [ADR-0009](adr/0009-error-schema.md),
+  [ADR-0010](adr/0010-migrations.md)
+
+Domain-specific values, units, metrics, and money representations are decided
+by G3–G6. This document defines the transport and contract conventions that
+apply to all of them.
+
+## 1. Paths
+
+- Public paths: `/api/v1/<domain>/...`
+- Internal paths: `/internal/v1/<domain>/...`
+- Domain prefixes are fixed by [ADR-0003](adr/0003-api-versioning.md):
+  `players`, `performances`, `matches`, `medical`, `contracts`.
+- Resource segments are lowercase plural nouns. Multiword segments use
+  hyphens, for example `/medical/injury-records`.
+- Path parameters are UUIDs in canonical lowercase form.
+- No trailing slash. Clients use the exact path.
+- Internal paths are never routed through Kong and are not reachable from the
+  host.
+
+## 2. JSON
+
+- `Content-Type: application/json; charset=utf-8`.
+- JSON field names use `snake_case`.
+- Request bodies are decoded strictly. Unknown fields are rejected with
+  `validation_error` so typos do not pass silently.
+- Omit a field when it does not apply. Use `null` only when null is an
+  explicit, documented value.
+- Empty collections are `[]`, never `null`.
+- Enumerations are lowercase `snake_case` strings. An unknown value is a
+  validation error.
+- Integers are used for counts. Do not use JSON floating point for money.
+  G6 defines the money representation.
+- When G4 fixes units, field names make the unit explicit, for example
+  `height_cm` or `weight_kg`.
+- Field names must not encode sensitive data in logs or query strings.
+
+## 3. Identifiers and time
+
+- Resource IDs are UUID strings, lowercase, canonical hyphenated form.
+- A malformed UUID in a path or body is `validation_error` (400).
+- Timestamps use RFC 3339 in UTC with a `Z` suffix, for example
+  `2026-11-03T12:00:00Z`.
+- Calendar dates use `YYYY-MM-DD`. G4 and G6 decide which fields are
+  date-only.
+- `created_at` and `updated_at` are returned on resources that persist them.
+  `archived_at` is returned when archive behavior applies and is `null` for an
+  active record.
+- Clients must not send `created_at`, `updated_at`, or `archived_at`; those are
+  server-managed.
+
+## 4. Single resources and lists
+
+A single resource is returned as a raw JSON object, without an envelope:
+
+```json
+{
+  "id": "5b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+  "full_name": "Synthetic Player",
+  "created_at": "2026-11-03T12:00:00Z",
+  "updated_at": "2026-11-03T12:00:00Z"
+}
+```
+
+A list response uses this envelope:
+
+```json
+{
+  "items": [],
+  "total": 0,
+  "limit": 50,
+  "offset": 0
+}
+```
+
+- `items` is the page of resources.
+- `total` is the total number of matching records before pagination.
+- `limit` and `offset` echo the effective values.
+- The list envelope is not used for single resources.
+
+### Create, update, archive
+
+- `POST /<resources>` creates a resource and returns `201 Created` with the
+  created object and a `Location` header.
+- `PUT /<resources>/{id}` replaces the full resource and returns `200 OK` with
+  the updated object. Omitted optional fields are cleared. Clients send the
+  full object, not a partial patch.
+- `POST /<resources>/{id}/archive` archives the resource and returns
+  `204 No Content`.
+- `PATCH` and `DELETE` are not used in v1. Archive replaces deletion.
+- State-changing actions that are not a full replacement use
+  `POST /<resources>/{id}/<action>` with a documented request and response.
+
+## 5. Pagination
+
+- `limit` defaults to `50`. Minimum `1`, maximum `200`.
+- `offset` defaults to `0`. Minimum `0`.
+- Values outside the range are `validation_error` (400).
+- Pagination is offset-based in v1. If deep offsets become slow, a cursor
+  convention requires a new decision.
+- The default sort order is documented per endpoint and is stable. Every sort
+  includes `id` as the final tiebreaker.
+
+## 6. Sorting
+
+- `sort=<field>` sorts ascending.
+- `sort=-<field>` sorts descending.
+- Only allowlisted fields are accepted. An unsupported field is
+  `validation_error` (400).
+- One sort field per request in v1. Multi-field sorting requires a new
+  convention.
+
+## 7. Filtering and search
+
+- Filters are exact-match query parameters documented per endpoint. There is no
+  generic filter expression language in v1.
+- Unknown query parameters are rejected with `validation_error` (400).
+- `q` is a simple free-text search term where an endpoint documents it. It is
+  not a query language.
+- For resources with archive support, `archived` accepts `false` (default),
+  `true`, or `all`. `false` excludes archived records, `true` returns only
+  archived records, and `all` returns both.
+- Filtering by a reference ID uses the UUID string and validates its form
+  before querying.
+
+## 8. Errors
+
+All errors generated by a service use [ADR-0009](adr/0009-error-schema.md).
+Kong and Nginx may return their own error pages; those are outside the service
+contract.
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed",
+    "request_id": "8f3c2a1d4b6e4f0a9c7d5e3b1a2c4d6e",
+    "details": [
+      { "field": "limit", "reason": "out_of_range" }
+    ]
+  }
+}
+```
+
+- `details[].field` is the JSON field name or a dotted request path.
+- `details[].reason` is a short stable token such as `required`,
+  `invalid_format`, `out_of_range`, or `duplicate`.
+- Validation errors include at least one detail. Other codes may omit details.
+- `500` responses never contain internal details.
+
+## 9. Status codes
+
+| Status | Use |
+| --- | --- |
+| `200 OK` | Successful read or update |
+| `201 Created` | Resource created; include `Location` |
+| `204 No Content` | Successful action with no response body, such as archive |
+| `400 Bad Request` | Validation failure |
+| `404 Not Found` | Missing resource or unknown route |
+| `409 Conflict` | Unique-field collision or invalid state transition |
+| `503 Service Unavailable` | Internal dependency unavailable; the write was not persisted |
+| `500 Internal Server Error` | Unexpected failure |
+
+M3 adds `401` and `403` with the same error envelope. Do not use a different
+shape for authorization failures.
+
+## 10. Request IDs
+
+- Accept `X-Request-ID` when it is 1–128 characters of `A-Z`, `a-z`, `0-9`,
+  `.`, `_`, or `-`.
+- If the header is absent or invalid, generate a new ID.
+- Echo the effective ID in the `X-Request-ID` response header and in
+  `error.request_id`.
+- Forward the ID on internal HTTP calls.
+- Log the ID with the request outcome, never the request body.
+
+## 11. OpenAPI
+
+Each service publishes `services/<domain>/api/openapi.yaml`.
+
+- OpenAPI 3.0.3.
+- One server with `url: /`; paths include the full `/api/v1/<domain>/...` or
+  `/internal/v1/<domain>/...` path.
+- `info.version` is `1.0.0` for the v1 contract.
+- Every operation has a unique `operationId`, a summary, parameters, request
+  body where applicable, and all response codes it can return.
+- Every service defines `components.schemas.Error` with the ADR-0009 shape.
+  The five copies are kept in sync by review; a shared schema file can be
+  introduced later if tooling needs it.
+- Internal operations are documented with `x-internal: true` and a description
+  that they are not routed through Kong.
+- Include examples for a list response, a create request, and an error.
+- Update the OpenAPI file in the same commit as the behavior change.
+- OpenAPI linting is not selected yet; the tool and rules are `[VERIFY]`.
+
+## 12. Versioning and compatibility
+
+- [ADR-0003](adr/0003-api-versioning.md) defines path versioning.
+- Additive changes stay in v1: new optional fields, new endpoints, new error
+  codes.
+- Removing or renaming a field, changing a type or meaning, or changing
+  authorization in a breaking way requires a new version.
+- Deprecation uses `deprecated: true` in OpenAPI and a `Sunset` header. The
+  deprecation window is `[VERIFY]`.
+
+## 13. Security and data
+
+- M2 has no authentication or authorization. M3 adds bearer authentication and
+  backend RBAC.
+- Medical and contract fields are returned only by their own domain APIs. They
+  must not appear in Player responses or general list endpoints.
+- Do not put tokens, medical notes, salary, or renewal data in URLs.
+- No CORS headers in v1: the frontend and API share the Nginx origin at
+  `/api/`. A separate origin requires an explicit CORS decision.
+- Never log request bodies, authorization headers, medical notes, or salary.
+
+## 14. Concurrency
+
+v1 uses last-write-wins for `PUT`. There is no `ETag` or `If-Match` handling
+yet. If concurrent edits cause lost updates in a domain, that domain needs a
+concurrency decision before adding optimistic locking.
+
+## 15. Examples
+
+List:
+
+```json
+{
+  "items": [
+    {
+      "id": "5b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+      "full_name": "Synthetic Player",
+      "archived_at": null,
+      "created_at": "2026-11-03T12:00:00Z",
+      "updated_at": "2026-11-03T12:00:00Z"
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0
+}
+```
+
+Create request:
+
+```json
+{
+  "full_name": "Synthetic Player",
+  "date_of_birth": "2000-01-15"
+}
+```
+
+Create response: `201 Created`, `Location: /api/v1/players/5b0e2f9a-...`, and the
+created object.
+
+Error:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed",
+    "request_id": "8f3c2a1d4b6e4f0a9c7d5e3b1a2c4d6e",
+    "details": [
+      { "field": "full_name", "reason": "required" }
+    ]
+  }
+}
+```
