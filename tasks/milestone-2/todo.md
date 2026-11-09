@@ -79,7 +79,7 @@ stays open until the migration tooling exists in Phase 1.
 
 - [x] **A** Collect proposed values for player status, position, dominant foot,
       and match status.
-- [ ] **B** Collect proposed values for contract status and the medical
+- [x] **B** Collect proposed values for contract status and the medical
       rehabilitation/recovery/availability statuses.
 - [ ] **A/B** Review each other's lists.
 - [x] **A** Obtain product-owner approval and record the Player/Match lists.
@@ -108,9 +108,9 @@ against the Compose database. Repository integration tests cover both services.
 
 ### G5: Performance metrics
 
-- [ ] **B** Define passing statistics, defensive statistics, and any additional
+- [x] **B** Define passing statistics, defensive statistics, and any additional
       approved metrics.
-- [ ] **B** Define what "period" means for filtering and summaries.
+- [x] **B** Define what "period" means for filtering and summaries.
 - [ ] **A** Review the definitions against the PRD and ADR-0007.
 - [ ] **A** Obtain product-owner approval before the Performance migration.
 
@@ -119,7 +119,7 @@ statistic fields.
 
 ### G6: Contract and profile representations
 
-- [ ] **B** Propose the salary currency, numeric representation, and
+- [x] **B** Propose the salary currency, numeric representation, and
       renewal-information shape.
 - [x] **A** Propose how Profile Photo is represented; the upload service is
       approved and recorded.
