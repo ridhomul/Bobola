@@ -349,16 +349,16 @@ match; no statistic definition is invented.
 
 ### Medical (B)
 
-- [ ] **MD-1** Migration after G3, with the approved medical attributes and no
+- [x] **MD-1** Migration after G3, with the approved medical attributes and no
       fields outside the Medical database.
-- [ ] **MD-2** Create and update a medical record; view injury history.
-- [ ] **MD-3** Rehabilitation, recovery, and availability status transitions.
-- [ ] **MD-4** Validate the player reference through internal HTTP.
-- [ ] **MD-5** Separate full-record and summary response shapes; no sensitive
+- [x] **MD-2** Create and update a medical record; view injury history.
+- [x] **MD-3** Rehabilitation, recovery, and availability status transitions.
+- [x] **MD-4** Validate the player reference through internal HTTP.
+- [x] **MD-5** Separate full-record and summary response shapes; no sensitive
       field leaks into Player or general responses.
-- [ ] **MD-6** Tests use synthetic records only; no diagnosis or notes in logs.
+- [x] **MD-6** Tests use synthetic records only; no diagnosis or notes in logs.
 - [ ] **MD-7** Integration test against a disposable PostgreSQL database.
-- [ ] **MD-8** OpenAPI and service README updated.
+- [x] **MD-8** OpenAPI and service README updated.
 
 **Done when:** the module works locally and the M3 authorization/audit gap is
 recorded, not hidden.

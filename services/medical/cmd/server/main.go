@@ -14,6 +14,8 @@ import (
 	"github.com/ridhomul/Bobola/services/medical/internal/config"
 	"github.com/ridhomul/Bobola/services/medical/internal/db"
 	"github.com/ridhomul/Bobola/services/medical/internal/httpapi"
+	"github.com/ridhomul/Bobola/services/medical/internal/medical"
+	"github.com/ridhomul/Bobola/services/medical/internal/reference"
 )
 
 func main() {
@@ -42,9 +44,12 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	repo := medical.NewPostgresRepository(pool)
+	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, nil)
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, logger).Handler(),
+		Handler:           httpapi.New(pool, repo, validator, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
