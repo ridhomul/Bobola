@@ -88,8 +88,12 @@ stays open until the migration tooling exists in Phase 1.
 **Done when:** every check constraint or lookup table maps to an approved list.
 
 **Observed:** [ADR-0011](../../docs/adr/0011-player-match-domain-values.md) is
-accepted for Player and Match on 2026-11-03. B's Medical/Contract lists remain
-open, so G3 is only partially closed.
+accepted for Player and Match on 2026-11-03. B proposed the Medical/Contract
+lists in
+[g3-medical-contract-domain-values.md](g3-medical-contract-domain-values.md).
+Owner A reviewed and approved the proposal, and the Medical frontend now uses
+the same values as the backend. Product-owner confirmation remains the open
+part of G3.
 
 ### G4: Units and validation
 
@@ -111,11 +115,16 @@ against the Compose database. Repository integration tests cover both services.
 - [x] **B** Define passing statistics, defensive statistics, and any additional
       approved metrics.
 - [x] **B** Define what "period" means for filtering and summaries.
-- [ ] **A** Review the definitions against the PRD and ADR-0007.
+- [x] **A** Review the definitions against the PRD and ADR-0007.
 - [ ] **A** Obtain product-owner approval before the Performance migration.
 
 **Done when:** the Performance schema can be written without `[VERIFY]`
 statistic fields.
+
+**Observed:** B proposed the metrics and period semantics in
+[g5-performance-metrics.md](g5-performance-metrics.md). Owner A reviewed and
+approved the proposal; the Performance schema, summary, match-date reference,
+and integration test follow it. Product-owner confirmation remains open.
 
 ### G6: Contract and profile representations
 
@@ -130,7 +139,11 @@ statistic fields.
 
 **Observed:** [ADR-0013](../../docs/adr/0013-profile-photo-storage.md) accepts a
 Player-owned upload, local JPEG volume, normalization, and delete behavior.
-Contract money and renewal remain open, so G6 is partially closed.
+B proposed the Contract money and renewal shape in
+[g6-contract-money-renewal.md](g6-contract-money-renewal.md). Owner A reviewed
+and approved the proposal; the Contract schema, API, frontend, and seeds follow
+it. Product-owner confirmation of the default currency and renewal policy
+remains open.
 
 ### G7: API conventions
 
@@ -504,7 +517,8 @@ recorded, not hidden.
 - `.travis.yml` runs the pinned Go and Node toolchains in containers. The
   Migrations and integration job now applies and tests all five services.
 - `main` requires `Travis CI - Pull Request` with a strict up-to-date branch;
-  A can still bypass as administrator.
+  A can still bypass as administrator. `dev` now has the same protection, so a
+  red PR can no longer merge; A retains the administrator bypass.
 - OpenAPI, the API index, and development docs are current.
 
 **Done when:** `docker compose up -d --build` yields a healthy stack, the smoke
@@ -565,5 +579,6 @@ fixes; `main` remains green at `17f2760` until the merge.
 - [ ] The handoff states that auth, RBAC, audit, scanning, and deployment are
       not complete.
 
-**Observed (2026-11-10):** A's local review is complete. B's review and the
-final handoff remain open.
+**Observed (2026-11-10):** A's local review is complete. The Milestone 2
+integration pull request is #22 (`dev` → `main`). B's final review remains
+open; the handoff will state the M3+ gaps.
