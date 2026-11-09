@@ -119,7 +119,7 @@ statistic fields.
 
 ### G6: Contract and profile representations
 
-- [ ] **B** Propose the salary currency, numeric representation, and
+- [x] **B** Propose the salary currency, numeric representation, and
       renewal-information shape.
 - [x] **A** Propose how Profile Photo is represented; the upload service is
       approved and recorded.
