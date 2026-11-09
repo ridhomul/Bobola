@@ -566,15 +566,13 @@ Keyboard operation has not been recorded as a separate pass for every module.
 
 - [x] Compose stack healthy with seed data.
 - [x] Smoke passes; `/internal` is unreachable through the gateway.
-- [ ] CI green on `main`.
+- [x] CI green on `main`.
 
 **Observed (2026-11-10):** All eight containers are healthy; Player, Match,
 Performance, Medical, and Contract seed jobs completed; smoke checks all five
 list endpoints and passes. PR #22 was squash-merged to `main` as `a3bd2b1`;
-the tree matches `dev` `79934de`. Travis build `279154962` for `main` is still
-queued behind stale builds, so the final CI-green check is not yet recorded.
-All local Go, integration, frontend, Compose, smoke, and browser checks passed
-before the merge.
+the tree matches `dev` `79934de`. Travis build #53 (`2065b94`) passed all
+three jobs: Go services, migrations/integration, and frontend.
 
 ### C5 — Exit
 
