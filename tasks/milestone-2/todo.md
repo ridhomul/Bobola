@@ -79,7 +79,7 @@ stays open until the migration tooling exists in Phase 1.
 
 - [x] **A** Collect proposed values for player status, position, dominant foot,
       and match status.
-- [ ] **B** Collect proposed values for contract status and the medical
+- [x] **B** Collect proposed values for contract status and the medical
       rehabilitation/recovery/availability statuses.
 - [ ] **A/B** Review each other's lists.
 - [x] **A** Obtain product-owner approval and record the Player/Match lists.
