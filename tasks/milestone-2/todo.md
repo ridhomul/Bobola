@@ -365,17 +365,17 @@ recorded, not hidden.
 
 ### Contract (B)
 
-- [ ] **CT-1** Migration after G3/G6, with the approved attributes and explicit
+- [x] **CT-1** Migration after G3/G6, with the approved attributes and explicit
       currency.
-- [ ] **CT-2** Create and update a contract; view contract details.
-- [ ] **CT-3** Duration, expiration, and status handling validated.
-- [ ] **CT-4** Contract history.
-- [ ] **CT-5** Validate the player reference through internal HTTP.
-- [ ] **CT-6** Separate full-record and summary response shapes; salary and
+- [x] **CT-2** Create and update a contract; view contract details.
+- [x] **CT-3** Duration, expiration, and status handling validated.
+- [x] **CT-4** Contract history.
+- [x] **CT-5** Validate the player reference through internal HTTP.
+- [x] **CT-6** Separate full-record and summary response shapes; salary and
       renewal data never appear in Player endpoints or logs.
-- [ ] **CT-7** Tests use synthetic records only.
+- [x] **CT-7** Tests use synthetic records only.
 - [ ] **CT-8** Integration test against a disposable PostgreSQL database.
-- [ ] **CT-9** OpenAPI and service README updated.
+- [x] **CT-9** OpenAPI and service README updated.
 
 **Done when:** the module works locally and the M3 authorization/audit gap is
 recorded, not hidden.
