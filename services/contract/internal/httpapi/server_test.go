@@ -20,7 +20,7 @@ func (f fakePinger) Ping(context.Context) error {
 }
 
 func newTestServer(pinger Pinger) *Server {
-	return New(pinger, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func TestHealth(t *testing.T) {
