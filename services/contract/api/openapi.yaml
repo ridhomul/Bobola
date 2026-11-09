@@ -3,13 +3,15 @@ info:
   title: Contract Service API
   version: 1.0.0
   description: >-
-    Health endpoints for the Contract Service. Domain paths are added by the
-    Contract slice owner in Milestone 2.
+    Player contracts, duration, expiration tracking, salary and compensation,
+    contract renewals, and contract history for Football Club OS.
 servers:
   - url: /
 tags:
   - name: Health
     description: Liveness and readiness.
+  - name: Contracts
+    description: Contract management and history operations.
 paths:
   /healthz:
     get:
@@ -42,8 +44,340 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusUnavailable'
+  /api/v1/contracts:
+    get:
+      operationId: listContracts
+      tags: [Contracts]
+      summary: List contracts
+      description: Returns a bounded page of contract history filtered by player, status, or date range.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: player_id
+          in: query
+          description: Filter by player UUID.
+          schema:
+            type: string
+            format: uuid
+        - name: contract_status
+          in: query
+          description: Filter by contract status.
+          schema:
+            $ref: '#/components/schemas/ContractStatus'
+        - name: from
+          in: query
+          description: Inclusive start-date lower bound (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Inclusive end-date upper bound (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: One allowlisted field, optionally prefixed with `-` for descending.
+          schema:
+            type: string
+            enum:
+              - start_date
+              - -start_date
+              - end_date
+              - -end_date
+              - created_at
+              - -created_at
+            default: -start_date
+      responses:
+        '200':
+          description: Page of contracts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    post:
+      operationId: createContract
+      tags: [Contracts]
+      summary: Create contract
+      description: Creates a new player contract record. Validates active player reference and enforces single active contract rule.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractInput'
+      responses:
+        '201':
+          description: Contract created.
+          headers:
+            Location:
+              description: URI of the newly created contract.
+              schema:
+                type: string
+                example: /api/v1/contracts/3f2a0b1c-3d4e-4f5a-8b9c-0d1e2f3a4b5c
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/contracts/{id}:
+    get:
+      operationId: getContract
+      tags: [Contracts]
+      summary: Get contract by ID
+      parameters:
+        - $ref: '#/components/parameters/PathID'
+      responses:
+        '200':
+          description: Contract details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    put:
+      operationId: updateContract
+      tags: [Contracts]
+      summary: Update contract
+      description: Updates contract dates, salary, renewal, and manages allowed status transitions.
+      parameters:
+        - $ref: '#/components/parameters/PathID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractUpdateInput'
+      responses:
+        '200':
+          description: Contract updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
 components:
+  parameters:
+    PathID:
+      name: id
+      in: path
+      required: true
+      description: Contract UUID.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of records to return (1-200, default 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      description: Number of records to skip (non-negative, default 0).
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
   schemas:
+    ContractStatus:
+      type: string
+      enum:
+        - draft
+        - active
+        - expired
+        - terminated
+    SalaryPeriod:
+      type: string
+      enum:
+        - weekly
+        - monthly
+        - annual
+    RenewalOptionType:
+      type: string
+      enum:
+        - none
+        - club_option
+        - player_option
+        - mutual_option
+    Salary:
+      type: object
+      required:
+        - amount
+        - currency
+        - period
+      properties:
+        amount:
+          type: string
+          example: '150000.00'
+          description: Numeric amount formatted as fixed 2-decimal string.
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          example: EUR
+          description: ISO 4217 uppercase 3-letter currency code.
+        period:
+          $ref: '#/components/schemas/SalaryPeriod'
+    Renewal:
+      type: object
+      required:
+        - option_type
+      properties:
+        option_type:
+          $ref: '#/components/schemas/RenewalOptionType'
+        extension_months:
+          type: integer
+          minimum: 1
+          maximum: 60
+          nullable: true
+          example: 12
+        notification_deadline:
+          type: string
+          format: date
+          nullable: true
+          example: '2029-05-31'
+        terms:
+          type: string
+          maxLength: 1000
+          nullable: true
+          example: Club unilateral option for 1 additional season
+    ContractInput:
+      type: object
+      required:
+        - player_id
+        - start_date
+        - end_date
+        - salary
+        - contract_status
+      properties:
+        player_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+          example: '2026-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2029-06-30'
+        salary:
+          $ref: '#/components/schemas/Salary'
+        contract_status:
+          $ref: '#/components/schemas/ContractStatus'
+        renewal:
+          $ref: '#/components/schemas/Renewal'
+    ContractUpdateInput:
+      type: object
+      required:
+        - start_date
+        - end_date
+        - salary
+        - contract_status
+      properties:
+        start_date:
+          type: string
+          format: date
+          example: '2026-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2029-06-30'
+        salary:
+          $ref: '#/components/schemas/Salary'
+        contract_status:
+          $ref: '#/components/schemas/ContractStatus'
+        renewal:
+          $ref: '#/components/schemas/Renewal'
+    Contract:
+      type: object
+      required:
+        - id
+        - player_id
+        - start_date
+        - end_date
+        - salary
+        - contract_status
+        - renewal
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        player_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+          example: '2026-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2029-06-30'
+        salary:
+          $ref: '#/components/schemas/Salary'
+        contract_status:
+          $ref: '#/components/schemas/ContractStatus'
+        renewal:
+          $ref: '#/components/schemas/Renewal'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ContractList:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contract'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+        offset:
+          type: integer
     StatusOK:
       type: object
       required: [status]
@@ -79,6 +413,7 @@ components:
                 - validation_error
                 - not_found
                 - conflict
+                - invalid_transition
                 - dependency_unavailable
                 - internal_error
             message:

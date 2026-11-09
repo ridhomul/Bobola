@@ -3,13 +3,15 @@ info:
   title: Medical Service API
   version: 1.0.0
   description: >-
-    Health endpoints for the Medical Service. Domain paths are added by the
-    Medical slice owner in Milestone 2.
+    Medical records, injury history, rehabilitation, recovery, and player availability
+    for Football Club OS.
 servers:
   - url: /
 tags:
   - name: Health
     description: Liveness and readiness.
+  - name: Medical
+    description: Medical records, injury tracking, and availability operations.
 paths:
   /healthz:
     get:
@@ -42,8 +44,335 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusUnavailable'
+  /api/v1/medical:
+    get:
+      operationId: listMedicalRecords
+      tags: [Medical]
+      summary: List medical records
+      description: Returns a bounded page of medical records filtered by player, availability, rehabilitation, recovery, or date range.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: player_id
+          in: query
+          description: Filter by player UUID.
+          schema:
+            type: string
+            format: uuid
+        - name: availability_status
+          in: query
+          description: Filter by availability status.
+          schema:
+            $ref: '#/components/schemas/AvailabilityStatus'
+        - name: rehabilitation_status
+          in: query
+          description: Filter by rehabilitation status.
+          schema:
+            $ref: '#/components/schemas/RehabilitationStatus'
+        - name: recovery_status
+          in: query
+          description: Filter by recovery status.
+          schema:
+            $ref: '#/components/schemas/RecoveryStatus'
+        - name: from
+          in: query
+          description: Inclusive injury-date lower bound (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Inclusive injury-date upper bound (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: One allowlisted field, optionally prefixed with `-` for descending.
+          schema:
+            type: string
+            enum:
+              - injury_date
+              - -injury_date
+              - created_at
+              - -created_at
+            default: -injury_date
+      responses:
+        '200':
+          description: Page of medical records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    post:
+      operationId: createMedicalRecord
+      tags: [Medical]
+      summary: Create medical record
+      description: Creates a new medical and injury record for an active player.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicalInput'
+      responses:
+        '201':
+          description: Medical record created.
+          headers:
+            Location:
+              description: URI of the newly created medical record.
+              schema:
+                type: string
+                example: /api/v1/medical/9f2a0b1c-3d4e-4f5a-8b9c-0d1e2f3a4b5c
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecord'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/medical/{id}:
+    get:
+      operationId: getMedicalRecord
+      tags: [Medical]
+      summary: Get medical record by ID
+      parameters:
+        - $ref: '#/components/parameters/PathID'
+      responses:
+        '200':
+          description: Medical record details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecord'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    put:
+      operationId: updateMedicalRecord
+      tags: [Medical]
+      summary: Update medical record
+      parameters:
+        - $ref: '#/components/parameters/PathID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicalUpdateInput'
+      responses:
+        '200':
+          description: Medical record updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecord'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
 components:
+  parameters:
+    PathID:
+      name: id
+      in: path
+      required: true
+      description: Medical record UUID.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of records to return (1-200, default 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      description: Number of records to skip (non-negative, default 0).
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
   schemas:
+    RehabilitationStatus:
+      type: string
+      enum:
+        - none
+        - active
+        - light_training
+        - full_training
+        - completed
+    RecoveryStatus:
+      type: string
+      enum:
+        - diagnosed
+        - progressing
+        - recurrent
+        - full
+    AvailabilityStatus:
+      type: string
+      enum:
+        - available
+        - questionable
+        - doubtful
+        - out
+    MedicalInput:
+      type: object
+      required:
+        - player_id
+        - injury_type
+        - injury_date
+        - diagnosis
+        - rehabilitation_status
+        - recovery_status
+        - availability_status
+      properties:
+        player_id:
+          type: string
+          format: uuid
+        injury_type:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Hamstring Strain
+        injury_date:
+          type: string
+          format: date
+          example: '2026-02-10'
+        diagnosis:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: Grade 1 hamstring strain
+        rehabilitation_status:
+          $ref: '#/components/schemas/RehabilitationStatus'
+        recovery_status:
+          $ref: '#/components/schemas/RecoveryStatus'
+        availability_status:
+          $ref: '#/components/schemas/AvailabilityStatus'
+        medical_notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+          example: Expected recovery time 2-3 weeks
+    MedicalUpdateInput:
+      type: object
+      required:
+        - injury_type
+        - injury_date
+        - diagnosis
+        - rehabilitation_status
+        - recovery_status
+        - availability_status
+      properties:
+        injury_type:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Hamstring Strain
+        injury_date:
+          type: string
+          format: date
+          example: '2026-02-10'
+        diagnosis:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: Grade 1 hamstring strain
+        rehabilitation_status:
+          $ref: '#/components/schemas/RehabilitationStatus'
+        recovery_status:
+          $ref: '#/components/schemas/RecoveryStatus'
+        availability_status:
+          $ref: '#/components/schemas/AvailabilityStatus'
+        medical_notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+          example: Expected recovery time 2-3 weeks
+    MedicalRecord:
+      type: object
+      required:
+        - id
+        - player_id
+        - injury_type
+        - injury_date
+        - diagnosis
+        - rehabilitation_status
+        - recovery_status
+        - availability_status
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        player_id:
+          type: string
+          format: uuid
+        injury_type:
+          type: string
+          example: Hamstring Strain
+        injury_date:
+          type: string
+          format: date
+          example: '2026-02-10'
+        diagnosis:
+          type: string
+          example: Grade 1 hamstring strain
+        rehabilitation_status:
+          $ref: '#/components/schemas/RehabilitationStatus'
+        recovery_status:
+          $ref: '#/components/schemas/RecoveryStatus'
+        availability_status:
+          $ref: '#/components/schemas/AvailabilityStatus'
+        medical_notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MedicalList:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicalRecord'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+        offset:
+          type: integer
     StatusOK:
       type: object
       required: [status]

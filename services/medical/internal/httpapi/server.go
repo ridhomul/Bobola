@@ -9,6 +9,10 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/medical/internal/medical"
+	"github.com/ridhomul/Bobola/services/medical/internal/reference"
 )
 
 // Pinger is the readiness dependency used by the service.
@@ -16,20 +20,32 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-// Server exposes the service's health endpoints.
-type Server struct {
-	pinger Pinger
-	logger *slog.Logger
+// Store reads and writes medical records.
+type Store interface {
+	GetByID(ctx context.Context, id uuid.UUID) (medical.MedicalRecord, error)
+	Create(ctx context.Context, m medical.MedicalRecord) (medical.MedicalRecord, error)
+	Update(ctx context.Context, m medical.MedicalRecord) (medical.MedicalRecord, error)
+	List(ctx context.Context, filter medical.ListFilter) (medical.ListResult, error)
 }
 
-// New creates a Server. A nil pinger makes readiness fail closed.
-func New(pinger Pinger, logger *slog.Logger) *Server {
+// Server exposes the service's HTTP endpoints.
+type Server struct {
+	pinger    Pinger
+	store     Store
+	validator reference.Validator
+	logger    *slog.Logger
+}
+
+// New creates a Server instance.
+func New(pinger Pinger, store Store, validator reference.Validator, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Server{
-		pinger: pinger,
-		logger: logger,
+		pinger:    pinger,
+		store:     store,
+		validator: validator,
+		logger:    logger,
 	}
 }
 
@@ -38,6 +54,10 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
+	mux.HandleFunc("POST /api/v1/medical", s.handleCreateMedicalRecord)
+	mux.HandleFunc("GET /api/v1/medical/{id}", s.handleGetMedicalRecord)
+	mux.HandleFunc("PUT /api/v1/medical/{id}", s.handleUpdateMedicalRecord)
+	mux.HandleFunc("GET /api/v1/medical", s.handleListMedicalRecords)
 
 	return s.withRequestID(s.logRequests(mux))
 }
@@ -65,11 +85,38 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
 		s.logger.Error("write response", "error", err)
 	}
+}
+
+type errorEnvelope struct {
+	Error errorBody `json:"error"`
+}
+
+type errorBody struct {
+	Code      string        `json:"code"`
+	Message   string        `json:"message"`
+	RequestID string        `json:"request_id,omitempty"`
+	Details   []errorDetail `json:"details,omitempty"`
+}
+
+type errorDetail struct {
+	Field  string `json:"field"`
+	Reason string `json:"reason"`
+}
+
+func (s *Server) respondError(w http.ResponseWriter, r *http.Request, status int, code, message string, details []errorDetail) {
+	s.respond(w, status, errorEnvelope{
+		Error: errorBody{
+			Code:      code,
+			Message:   message,
+			RequestID: requestIDFromContext(r.Context()),
+			Details:   details,
+		},
+	})
 }
 
 type requestIDKey struct{}
@@ -87,10 +134,27 @@ func newRequestID() string {
 	return hex.EncodeToString(bytes)
 }
 
+func validRequestID(id string) bool {
+	if len(id) == 0 || len(id) > 128 {
+		return false
+	}
+	for _, char := range id {
+		switch {
+		case char >= 'a' && char <= 'z':
+		case char >= 'A' && char <= 'Z':
+		case char >= '0' && char <= '9':
+		case char == '.', char == '_', char == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Server) withRequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get("X-Request-ID")
-		if id == "" {
+		if !validRequestID(id) {
 			id = newRequestID()
 		}
 
@@ -103,20 +167,15 @@ func (s *Server) withRequestID(next http.Handler) http.Handler {
 func (s *Server) logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		recorder := &statusRecorder{ResponseWriter: w}
+		wrapped := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 
-		next.ServeHTTP(recorder, r)
-
-		status := recorder.status
-		if status == 0 {
-			status = http.StatusOK
-		}
+		next.ServeHTTP(wrapped, r)
 
 		s.logger.Info("http request",
 			"method", r.Method,
 			"path", r.URL.Path,
-			"status", status,
-			"duration_ms", time.Since(start).Milliseconds(),
+			"status", wrapped.status,
+			"duration", time.Since(start).String(),
 			"request_id", requestIDFromContext(r.Context()),
 		)
 	})
@@ -128,16 +187,6 @@ type statusRecorder struct {
 }
 
 func (r *statusRecorder) WriteHeader(status int) {
-	if r.status != 0 {
-		return
-	}
 	r.status = status
 	r.ResponseWriter.WriteHeader(status)
-}
-
-func (r *statusRecorder) Write(body []byte) (int, error) {
-	if r.status == 0 {
-		r.WriteHeader(http.StatusOK)
-	}
-	return r.ResponseWriter.Write(body)
 }

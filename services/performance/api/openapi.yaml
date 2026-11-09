@@ -3,13 +3,15 @@ info:
   title: Performance Service API
   version: 1.0.0
   description: >-
-    Health endpoints for the Performance Service. Domain paths are added by the
-    Performance slice owner in Milestone 2.
+    Player performance records, statistical summaries, filtering by player, match,
+    and period, and cross-domain reference validation for Football Club OS.
 servers:
   - url: /
 tags:
   - name: Health
     description: Liveness and readiness.
+  - name: Performances
+    description: Player performance record and summary operations.
 paths:
   /healthz:
     get:
@@ -42,7 +44,185 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusUnavailable'
+  /api/v1/performances:
+    get:
+      operationId: listPerformances
+      tags: [Performances]
+      summary: List performance records
+      description: Returns a bounded page of performance records filtered by player, match, or date range.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: player_id
+          in: query
+          description: Filter by player UUID.
+          schema:
+            type: string
+            format: uuid
+        - name: match_id
+          in: query
+          description: Filter by match UUID.
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          description: Inclusive match-date lower bound (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Inclusive match-date upper bound (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: One allowlisted field, optionally prefixed with `-` for descending.
+          schema:
+            type: string
+            enum:
+              - match_date
+              - -match_date
+              - minutes_played
+              - -minutes_played
+              - goals
+              - -goals
+              - assists
+              - -assists
+              - created_at
+              - -created_at
+            default: -match_date
+      responses:
+        '200':
+          description: Page of performance records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerformanceList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    post:
+      operationId: createPerformance
+      tags: [Performances]
+      summary: Record player performance
+      description: Associates a validated player and match with match statistics.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PerformanceInput'
+      responses:
+        '201':
+          description: Performance record created.
+          headers:
+            Location:
+              description: URI of the created record.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Performance'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/performances/summary:
+    get:
+      operationId: getPerformanceSummary
+      tags: [Performances]
+      summary: Performance summary
+      description: Returns aggregated performance statistics for a player, optionally filtered by date period.
+      parameters:
+        - name: player_id
+          in: query
+          required: true
+          description: Target player UUID.
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          description: Inclusive lower date bound.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Inclusive upper date bound.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Aggregated performance metrics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerformanceSummary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/performances/{id}:
+    get:
+      operationId: getPerformance
+      tags: [Performances]
+      summary: Read performance record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Performance record found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Performance'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
 components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Maximum records to return. Default 50, maximum 200.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      description: Number of records to skip. Default 0.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
   schemas:
     StatusOK:
       type: object
@@ -65,6 +245,257 @@ components:
         status:
           type: string
           enum: [unavailable]
+    Performance:
+      type: object
+      required:
+        - id
+        - player_id
+        - match_id
+        - match_date
+        - minutes_played
+        - goals
+        - assists
+        - passes_completed
+        - passes_attempted
+        - pass_accuracy_percentage
+        - key_passes
+        - tackles
+        - interceptions
+        - clearances
+        - shots
+        - shots_on_target
+        - yellow_cards
+        - red_cards
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        player_id:
+          type: string
+          format: uuid
+        match_id:
+          type: string
+          format: uuid
+        match_date:
+          type: string
+          format: date
+        minutes_played:
+          type: integer
+          minimum: 0
+          maximum: 130
+        goals:
+          type: integer
+          minimum: 0
+        assists:
+          type: integer
+          minimum: 0
+        passes_completed:
+          type: integer
+          minimum: 0
+        passes_attempted:
+          type: integer
+          minimum: 0
+        pass_accuracy_percentage:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+        key_passes:
+          type: integer
+          minimum: 0
+        tackles:
+          type: integer
+          minimum: 0
+        interceptions:
+          type: integer
+          minimum: 0
+        clearances:
+          type: integer
+          minimum: 0
+        shots:
+          type: integer
+          minimum: 0
+        shots_on_target:
+          type: integer
+          minimum: 0
+        yellow_cards:
+          type: integer
+          minimum: 0
+          maximum: 2
+        red_cards:
+          type: integer
+          minimum: 0
+          maximum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PerformanceInput:
+      type: object
+      required:
+        - player_id
+        - match_id
+        - minutes_played
+        - goals
+        - assists
+        - passes_completed
+        - passes_attempted
+        - tackles
+        - interceptions
+        - clearances
+      properties:
+        player_id:
+          type: string
+          format: uuid
+        match_id:
+          type: string
+          format: uuid
+        match_date:
+          type: string
+          format: date
+          description: Optional; if omitted, resolved from match reference.
+        minutes_played:
+          type: integer
+          minimum: 0
+          maximum: 130
+        goals:
+          type: integer
+          minimum: 0
+        assists:
+          type: integer
+          minimum: 0
+        passes_completed:
+          type: integer
+          minimum: 0
+        passes_attempted:
+          type: integer
+          minimum: 0
+        key_passes:
+          type: integer
+          minimum: 0
+          default: 0
+        tackles:
+          type: integer
+          minimum: 0
+        interceptions:
+          type: integer
+          minimum: 0
+        clearances:
+          type: integer
+          minimum: 0
+        shots:
+          type: integer
+          minimum: 0
+          default: 0
+        shots_on_target:
+          type: integer
+          minimum: 0
+          default: 0
+        yellow_cards:
+          type: integer
+          minimum: 0
+          maximum: 2
+          default: 0
+        red_cards:
+          type: integer
+          minimum: 0
+          maximum: 1
+          default: 0
+    PerformanceList:
+      type: object
+      required:
+        - items
+        - total
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Performance'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+    PerformanceSummary:
+      type: object
+      required:
+        - player_id
+        - matches_played
+        - total_minutes_played
+        - total_goals
+        - total_assists
+        - total_passes_completed
+        - total_passes_attempted
+        - pass_accuracy_percentage
+        - total_key_passes
+        - total_tackles
+        - total_interceptions
+        - total_clearances
+        - total_shots
+        - total_shots_on_target
+        - total_yellow_cards
+        - total_red_cards
+      properties:
+        player_id:
+          type: string
+          format: uuid
+        matches_played:
+          type: integer
+          minimum: 0
+        total_minutes_played:
+          type: integer
+          minimum: 0
+        total_goals:
+          type: integer
+          minimum: 0
+        total_assists:
+          type: integer
+          minimum: 0
+        total_passes_completed:
+          type: integer
+          minimum: 0
+        total_passes_attempted:
+          type: integer
+          minimum: 0
+        pass_accuracy_percentage:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+        total_key_passes:
+          type: integer
+          minimum: 0
+        total_tackles:
+          type: integer
+          minimum: 0
+        total_interceptions:
+          type: integer
+          minimum: 0
+        total_clearances:
+          type: integer
+          minimum: 0
+        total_shots:
+          type: integer
+          minimum: 0
+        total_shots_on_target:
+          type: integer
+          minimum: 0
+        total_yellow_cards:
+          type: integer
+          minimum: 0
+        total_red_cards:
+          type: integer
+          minimum: 0
     Error:
       type: object
       required: [error]
@@ -108,20 +539,20 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-    Conflict:
-      description: Unique-field collision or invalid state transition.
+    ConflictError:
+      description: Unique constraint or conflict state.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     DependencyUnavailable:
-      description: A required internal dependency is unavailable.
+      description: Dependent service or database is unavailable.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     InternalError:
-      description: Unexpected server failure.
+      description: Internal server error.
       content:
         application/json:
           schema:

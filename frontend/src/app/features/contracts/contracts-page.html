@@ -1,0 +1,380 @@
+<section class="page" aria-labelledby="contracts-title">
+  <div class="page__header">
+    <div>
+      <p class="eyebrow">Contracts</p>
+      <h1 id="contracts-title">Player contracts</h1>
+      <p class="lede">Manage player contracts, duration, renewals, and expiration history.</p>
+    </div>
+    <div class="header__tabs" role="tablist" aria-label="Contracts navigation">
+      <button
+        type="button"
+        role="tab"
+        class="tab-button"
+        [class.tab-button--active]="viewMode() === 'list'"
+        [attr.aria-selected]="viewMode() === 'list'"
+        (click)="setView('list')"
+      >
+        Contract History
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-button"
+        [class.tab-button--active]="viewMode() === 'form'"
+        [attr.aria-selected]="viewMode() === 'form'"
+        (click)="startCreate()"
+      >
+        + Record Contract
+      </button>
+    </div>
+  </div>
+
+  @if (viewMode() === 'list') {
+    <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+      <label>
+        <span>Player ID</span>
+        <input
+          type="text"
+          formControlName="player_id"
+          name="player_id"
+          placeholder="UUID"
+          autocomplete="off"
+        />
+      </label>
+
+      <label>
+        <span>Contract Status</span>
+        <select formControlName="contract_status" name="contract_status">
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="expired">Expired</option>
+          <option value="terminated">Terminated</option>
+        </select>
+      </label>
+
+      <label>
+        <span>From Date</span>
+        <input type="date" formControlName="from" name="from" />
+      </label>
+
+      <label>
+        <span>To Date</span>
+        <input type="date" formControlName="to" name="to" />
+      </label>
+
+      <label>
+        <span>Sort</span>
+        <select formControlName="sort" name="sort">
+          <option value="-start_date">Start Date (Newest first)</option>
+          <option value="start_date">Start Date (Oldest first)</option>
+          <option value="-end_date">End Date (Newest first)</option>
+          <option value="end_date">End Date (Oldest first)</option>
+          <option value="-created_at">Created (Newest first)</option>
+        </select>
+      </label>
+
+      <div class="filters__actions">
+        <button type="submit">Apply</button>
+        <button type="button" class="button--quiet" (click)="resetFilters()">Reset</button>
+      </div>
+    </form>
+
+    @if (selectedContract(); as sel) {
+      <div class="detail-card">
+        <div class="detail-card__header">
+          <div>
+            <h3>Contract Details</h3>
+            <p class="meta">Contract UUID: {{ sel.id }}</p>
+          </div>
+          <div class="detail-card__actions">
+            <button type="button" class="button" (click)="editContract(sel)">Edit contract</button>
+            <button type="button" class="button--quiet" (click)="closeDetail()">Close</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="label">Player UUID</span>
+            <span class="val mono">{{ sel.player_id }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Duration</span>
+            <span class="val">{{ sel.start_date }} &rarr; {{ sel.end_date }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Status</span>
+            <span class="val">
+              <app-status-badge
+                [label]="sel.contract_status"
+                [tone]="statusTone(sel.contract_status)"
+              />
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Salary Compensation</span>
+            <span class="val"
+              >{{ sel.salary.amount }} {{ sel.salary.currency }} / {{ sel.salary.period }}</span
+            >
+          </div>
+          <div class="stat-box">
+            <span class="label">Renewal Option</span>
+            <span class="val">{{ formatOptionType(sel.renewal.option_type) }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Extension / Deadline</span>
+            <span class="val">
+              {{ sel.renewal.extension_months ? sel.renewal.extension_months + ' months' : 'None' }}
+              @if (sel.renewal.notification_deadline) {
+                (By {{ sel.renewal.notification_deadline }})
+              }
+            </span>
+          </div>
+        </div>
+
+        @if (sel.renewal.terms) {
+          <div class="renewal-terms">
+            <p class="label">Renewal Terms &amp; Clauses</p>
+            <p class="terms-content">{{ sel.renewal.terms }}</p>
+          </div>
+        }
+      </div>
+    }
+
+    @if (loading()) {
+      <app-loading-state message="Loading player contracts…" />
+    } @else if (error(); as err) {
+      <app-error-state [error]="err" (retry)="loadList()" />
+    } @else if (listResult(); as res) {
+      @if (res.items.length === 0) {
+        <app-empty-state
+          title="No contracts found"
+          message="No contracts match current filter criteria. Record a contract to track terms."
+        >
+          <button type="button" class="button" (click)="startCreate()">Record Contract</button>
+        </app-empty-state>
+      } @else {
+        <div class="table-wrap">
+          <table aria-label="Contracts">
+            <thead>
+              <tr>
+                <th scope="col">Player ID</th>
+                <th scope="col">Effective Period</th>
+                <th scope="col">Salary</th>
+                <th scope="col">Frequency</th>
+                <th scope="col">Status</th>
+                <th scope="col">Renewal Option</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of res.items; track item.id) {
+                <tr>
+                  <td>
+                    <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
+                  </td>
+                  <td>{{ item.start_date }} &rarr; {{ item.end_date }}</td>
+                  <td>
+                    <strong>{{ item.salary.amount }} {{ item.salary.currency }}</strong>
+                  </td>
+                  <td>{{ item.salary.period }}</td>
+                  <td>
+                    <app-status-badge
+                      [label]="item.contract_status"
+                      [tone]="statusTone(item.contract_status)"
+                    />
+                  </td>
+                  <td>{{ formatOptionType(item.renewal.option_type) }}</td>
+                  <td class="actions">
+                    <button type="button" class="button--link" (click)="viewDetail(item)">
+                      View
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Contracts pagination">
+          <button type="button" [disabled]="offset() === 0" (click)="previousPage()">
+            Previous
+          </button>
+          <span>
+            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of
+            {{ res.total }}
+          </span>
+          <button
+            type="button"
+            [disabled]="offset() + res.items.length >= res.total"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    }
+  }
+
+  @if (viewMode() === 'form') {
+    <div class="form-section">
+      <div class="form-header">
+        <h2>{{ isEdit ? 'Update Contract' : 'Record New Contract' }}</h2>
+        <p class="lede">
+          Manage compensation terms, contract duration, status, and renewal clauses.
+        </p>
+      </div>
+
+      @if (formError(); as fErr) {
+        <app-error-state [error]="fErr" />
+      }
+
+      <form class="contract-form" [formGroup]="contractForm" (ngSubmit)="submitForm()">
+        <div class="form-grid">
+          @if (!isEdit) {
+            <label>
+              <span>Player ID *</span>
+              <input
+                type="text"
+                formControlName="player_id"
+                name="player_id"
+                placeholder="Player UUID"
+              />
+              @if (errorMessage('player_id'); as msg) {
+                <span class="field-error">{{ msg }}</span>
+              }
+            </label>
+          }
+
+          <label>
+            <span>Start Date *</span>
+            <input type="date" formControlName="start_date" name="start_date" />
+            @if (errorMessage('start_date'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>End Date *</span>
+            <input type="date" formControlName="end_date" name="end_date" />
+            @if (errorMessage('end_date'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Salary Amount *</span>
+            <input
+              type="text"
+              formControlName="salary_amount"
+              name="salary_amount"
+              placeholder="e.g. 150000.00"
+            />
+            @if (errorMessage('salary.amount'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Currency * (ISO 3-Letter)</span>
+            <input
+              type="text"
+              formControlName="salary_currency"
+              name="salary_currency"
+              placeholder="EUR"
+              maxlength="3"
+            />
+            @if (errorMessage('salary.currency'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Salary Frequency *</span>
+            <select formControlName="salary_period" name="salary_period">
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="annual">Annual</option>
+            </select>
+            @if (errorMessage('salary.period'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Contract Status *</span>
+            <select formControlName="contract_status" name="contract_status">
+              <option value="draft">Draft (Negotiating)</option>
+              <option value="active">Active (Binding)</option>
+              <option value="expired">Expired</option>
+              <option value="terminated">Terminated (Early release)</option>
+            </select>
+            @if (errorMessage('contract_status'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Renewal Option Type *</span>
+            <select formControlName="renewal_option_type" name="renewal_option_type">
+              <option value="none">None</option>
+              <option value="club_option">Club Option</option>
+              <option value="player_option">Player Option</option>
+              <option value="mutual_option">Mutual Option</option>
+            </select>
+            @if (errorMessage('renewal.option_type'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Extension Months</span>
+            <input
+              type="number"
+              formControlName="renewal_extension_months"
+              name="renewal_extension_months"
+              placeholder="1-60"
+              min="1"
+              max="60"
+            />
+            @if (errorMessage('renewal.extension_months'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Exercise Deadline</span>
+            <input
+              type="date"
+              formControlName="renewal_notification_deadline"
+              name="renewal_notification_deadline"
+            />
+            @if (errorMessage('renewal.notification_deadline'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+        </div>
+
+        <label class="full-width">
+          <span>Renewal Terms &amp; Conditions</span>
+          <textarea
+            formControlName="renewal_terms"
+            name="renewal_terms"
+            rows="3"
+            placeholder="Contract option details, bonus clauses, or unilateral extension provisions"
+          ></textarea>
+          @if (errorMessage('renewal.terms'); as msg) {
+            <span class="field-error">{{ msg }}</span>
+          }
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : isEdit ? 'Save Changes' : 'Record Contract' }}
+          </button>
+          <button type="button" class="button--quiet" (click)="setView('list')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  }
+</section>

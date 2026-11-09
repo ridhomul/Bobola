@@ -20,7 +20,7 @@ func (f fakePinger) Ping(context.Context) error {
 }
 
 func newTestServer(pinger Pinger) *Server {
-	return New(pinger, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func TestHealth(t *testing.T) {
@@ -33,8 +33,8 @@ func TestHealth(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
 	}
-	if got := recorder.Header().Get("Content-Type"); got != "application/json" {
-		t.Errorf("Content-Type = %q, want application/json", got)
+	if got := recorder.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want application/json; charset=utf-8", got)
 	}
 
 	var body map[string]string

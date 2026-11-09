@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
@@ -147,6 +148,7 @@ func TestReady(t *testing.T) {
 
 func TestMatchReference(t *testing.T) {
 	id := uuid.MustParse("7c1d3e5f-2a4b-4c6d-8e0f-1a3b5c7d9e2f")
+	matchDate := time.Date(2026, time.August, 10, 0, 0, 0, 0, time.UTC)
 
 	tests := []struct {
 		name       string
@@ -156,7 +158,7 @@ func TestMatchReference(t *testing.T) {
 	}{
 		{
 			name:       "found match",
-			reader:     &fakeMatchStore{reference: match.Reference{ID: id}},
+			reader:     &fakeMatchStore{reference: match.Reference{ID: id, MatchDate: matchDate}},
 			wantStatus: http.StatusOK,
 		},
 		{
@@ -197,13 +199,17 @@ func TestMatchReference(t *testing.T) {
 
 			if test.wantStatus == http.StatusOK {
 				var body struct {
-					ID string `json:"id"`
+					ID        string `json:"id"`
+					MatchDate string `json:"match_date"`
 				}
 				if err := json.NewDecoder(strings.NewReader(raw)).Decode(&body); err != nil {
 					t.Fatalf("decode response: %v", err)
 				}
 				if body.ID != id.String() {
 					t.Errorf("id = %q, want %q", body.ID, id.String())
+				}
+				if body.MatchDate != "2026-08-10" {
+					t.Errorf("match_date = %q, want 2026-08-10", body.MatchDate)
 				}
 				return
 			}

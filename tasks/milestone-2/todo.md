@@ -79,7 +79,7 @@ stays open until the migration tooling exists in Phase 1.
 
 - [x] **A** Collect proposed values for player status, position, dominant foot,
       and match status.
-- [ ] **B** Collect proposed values for contract status and the medical
+- [x] **B** Collect proposed values for contract status and the medical
       rehabilitation/recovery/availability statuses.
 - [ ] **A/B** Review each other's lists.
 - [x] **A** Obtain product-owner approval and record the Player/Match lists.
@@ -88,8 +88,12 @@ stays open until the migration tooling exists in Phase 1.
 **Done when:** every check constraint or lookup table maps to an approved list.
 
 **Observed:** [ADR-0011](../../docs/adr/0011-player-match-domain-values.md) is
-accepted for Player and Match on 2026-11-03. B's Medical/Contract lists remain
-open, so G3 is only partially closed.
+accepted for Player and Match on 2026-11-03. B proposed the Medical/Contract
+lists in
+[g3-medical-contract-domain-values.md](g3-medical-contract-domain-values.md).
+Owner A reviewed and approved the proposal, and the Medical frontend now uses
+the same values as the backend. Product-owner confirmation remains the open
+part of G3.
 
 ### G4: Units and validation
 
@@ -108,18 +112,23 @@ against the Compose database. Repository integration tests cover both services.
 
 ### G5: Performance metrics
 
-- [ ] **B** Define passing statistics, defensive statistics, and any additional
+- [x] **B** Define passing statistics, defensive statistics, and any additional
       approved metrics.
-- [ ] **B** Define what "period" means for filtering and summaries.
-- [ ] **A** Review the definitions against the PRD and ADR-0007.
+- [x] **B** Define what "period" means for filtering and summaries.
+- [x] **A** Review the definitions against the PRD and ADR-0007.
 - [ ] **A** Obtain product-owner approval before the Performance migration.
 
 **Done when:** the Performance schema can be written without `[VERIFY]`
 statistic fields.
 
+**Observed:** B proposed the metrics and period semantics in
+[g5-performance-metrics.md](g5-performance-metrics.md). Owner A reviewed and
+approved the proposal; the Performance schema, summary, match-date reference,
+and integration test follow it. Product-owner confirmation remains open.
+
 ### G6: Contract and profile representations
 
-- [ ] **B** Propose the salary currency, numeric representation, and
+- [x] **B** Propose the salary currency, numeric representation, and
       renewal-information shape.
 - [x] **A** Propose how Profile Photo is represented; the upload service is
       approved and recorded.
@@ -130,7 +139,11 @@ statistic fields.
 
 **Observed:** [ADR-0013](../../docs/adr/0013-profile-photo-storage.md) accepts a
 Player-owned upload, local JPEG volume, normalization, and delete behavior.
-Contract money and renewal remain open, so G6 is partially closed.
+B proposed the Contract money and renewal shape in
+[g6-contract-money-renewal.md](g6-contract-money-renewal.md). Owner A reviewed
+and approved the proposal; the Contract schema, API, frontend, and seeds follow
+it. Product-owner confirmation of the default currency and renewal policy
+remains open.
 
 ### G7: API conventions
 
@@ -204,11 +217,11 @@ written. B has not used it yet.
 - [x] **A** Implement `GET /internal/v1/matches/{id}/reference`.
 - [x] **A** Return 200 with `id`, or 404.
 - [x] **A** Add handler tests for found, missing, and malformed IDs.
-- [ ] **A** Add the match date only if G5 requires it.
+- [x] **A** Add the match date only if G5 requires it.
 
 **Done when:** Performance can validate a match.
 
-**Observed (2026-11-03):**
+**Observed (2026-11-03, updated 2026-11-10):**
 - Migration `0001_create_matches.sql` applied through `match-migrate`; goose
   version is 1.
 - Found match returned `{"id":"..."}`; missing match returned 404 `not_found`;
@@ -216,8 +229,10 @@ written. B has not used it yet.
 - Database constraints reject invalid home/away, status, score/status
   combinations, negative goals, and blank opponent/competition/venue values.
 - Match status transition and score unit tests pass.
-- The match reference currently returns only `id`. G5 decides whether date or
-  status must be added for Performance.
+- G5 required the match date. The reference now returns
+  `{"id":"...","match_date":"YYYY-MM-DD"}`; the OpenAPI schema, handler test,
+  and repository scan cover the added field. A live check returned
+  `match_date: 2026-08-10`, and a new Performance record stored that date.
 
 ### FND-4: Frontend core
 
@@ -331,54 +346,76 @@ match ID.
 
 ### Performance (B)
 
-- [ ] **PF-1** Migration after G5, with player and match IDs stored as UUIDs and
+- [x] **PF-1** Migration after G5, with player and match IDs stored as UUIDs and
       no cross-database foreign keys.
-- [ ] **PF-2** Create and read a performance record.
-- [ ] **PF-3** Filter by player, match, and the approved period definition.
-- [ ] **PF-4** Summary endpoint using only approved metrics.
-- [ ] **PF-5** Validate player and match through internal HTTP; reject missing
+- [x] **PF-2** Create and read a performance record.
+- [x] **PF-3** Filter by player, match, and the approved period definition.
+- [x] **PF-4** Summary endpoint using only approved metrics.
+- [x] **PF-5** Validate player and match through internal HTTP; reject missing
       references with 404/503 as appropriate.
-- [ ] **PF-6** Unit tests for metric validation and summary calculations.
-- [ ] **PF-7** API tests for invalid input, missing player, missing match, and
+- [x] **PF-6** Unit tests for metric validation and summary calculations.
+- [x] **PF-7** API tests for invalid input, missing player, missing match, and
       dependency failure.
-- [ ] **PF-8** Integration test against a disposable PostgreSQL database.
-- [ ] **PF-9** OpenAPI and service README updated.
+- [x] **PF-8** Integration test against a disposable PostgreSQL database.
+- [x] **PF-9** OpenAPI and service README updated.
 
 **Done when:** no performance record can reference a nonexistent player or
 match; no statistic definition is invented.
 
+**Observed (2026-11-10):**
+- `repository_integration_test.go` covers create, read, player/match list
+  filtering, summary aggregation, duplicate `(player_id, match_id)` rejection,
+  and cleanup against a migrated disposable database.
+- Travis runs the Performance migration and tagged integration test.
+
 ### Medical (B)
 
-- [ ] **MD-1** Migration after G3, with the approved medical attributes and no
+- [x] **MD-1** Migration after G3, with the approved medical attributes and no
       fields outside the Medical database.
-- [ ] **MD-2** Create and update a medical record; view injury history.
-- [ ] **MD-3** Rehabilitation, recovery, and availability status transitions.
-- [ ] **MD-4** Validate the player reference through internal HTTP.
-- [ ] **MD-5** Separate full-record and summary response shapes; no sensitive
+- [x] **MD-2** Create and update a medical record; view injury history.
+- [x] **MD-3** Rehabilitation, recovery, and availability status transitions.
+- [x] **MD-4** Validate the player reference through internal HTTP.
+- [x] **MD-5** Separate full-record and summary response shapes; no sensitive
       field leaks into Player or general responses.
-- [ ] **MD-6** Tests use synthetic records only; no diagnosis or notes in logs.
-- [ ] **MD-7** Integration test against a disposable PostgreSQL database.
-- [ ] **MD-8** OpenAPI and service README updated.
+- [x] **MD-6** Tests use synthetic records only; no diagnosis or notes in logs.
+- [x] **MD-7** Integration test against a disposable PostgreSQL database.
+- [x] **MD-8** OpenAPI and service README updated.
 
 **Done when:** the module works locally and the M3 authorization/audit gap is
 recorded, not hidden.
+
+**Observed (2026-11-10):**
+- `repository_integration_test.go` covers create, read, availability-filtered
+  list, update, and cleanup with synthetic data only.
+- The browser form was aligned to the backend/approved G3 values
+  (`not_required`/`not_started`/`in_progress`/`completed`,
+  `diagnosed`/`under_treatment`/`recovering`/`fully_recovered`,
+  `available`/`doubtful`/`unavailable`) and a real form submission returned 201.
+- Travis runs the Medical migration and tagged integration test.
 
 ### Contract (B)
 
-- [ ] **CT-1** Migration after G3/G6, with the approved attributes and explicit
+- [x] **CT-1** Migration after G3/G6, with the approved attributes and explicit
       currency.
-- [ ] **CT-2** Create and update a contract; view contract details.
-- [ ] **CT-3** Duration, expiration, and status handling validated.
-- [ ] **CT-4** Contract history.
-- [ ] **CT-5** Validate the player reference through internal HTTP.
-- [ ] **CT-6** Separate full-record and summary response shapes; salary and
+- [x] **CT-2** Create and update a contract; view contract details.
+- [x] **CT-3** Duration, expiration, and status handling validated.
+- [x] **CT-4** Contract history.
+- [x] **CT-5** Validate the player reference through internal HTTP.
+- [x] **CT-6** Separate full-record and summary response shapes; salary and
       renewal data never appear in Player endpoints or logs.
-- [ ] **CT-7** Tests use synthetic records only.
-- [ ] **CT-8** Integration test against a disposable PostgreSQL database.
-- [ ] **CT-9** OpenAPI and service README updated.
+- [x] **CT-7** Tests use synthetic records only.
+- [x] **CT-8** Integration test against a disposable PostgreSQL database.
+- [x] **CT-9** OpenAPI and service README updated.
 
 **Done when:** the module works locally and the M3 authorization/audit gap is
 recorded, not hidden.
+
+**Observed (2026-11-10):**
+- `repository_integration_test.go` covers create, read, player list filtering,
+  activation, the single-active-contract constraint, and cleanup.
+- A browser form submission returned 201 and rendered the new synthetic
+  contract.
+- Travis runs the Contract migration and tagged integration test.
 
 ---
 
@@ -436,33 +473,33 @@ recorded, not hidden.
 
 ### Performance (B)
 
-- [ ] **FE-PF-1** List filtered by player and match.
-- [ ] **FE-PF-2** Detail view.
-- [ ] **FE-PF-3** Create/edit form with server-side validation errors.
-- [ ] **FE-PF-4** Summary view using approved metrics only.
-- [ ] **FE-PF-5** Component tests for the required states.
+- [x] **FE-PF-1** List filtered by player and match.
+- [x] **FE-PF-2** Detail view.
+- [x] **FE-PF-3** Create/edit form with server-side validation errors.
+- [x] **FE-PF-4** Summary view using approved metrics only.
+- [x] **FE-PF-5** Component tests for the required states.
 
 ### Medical (B)
 
-- [ ] **FE-MD-1** List and injury history.
-- [ ] **FE-MD-2** Detail view with restricted fields.
-- [ ] **FE-MD-3** Create/edit form and availability/recovery status controls.
-- [ ] **FE-MD-4** Component tests with synthetic data only.
+- [x] **FE-MD-1** List and injury history.
+- [x] **FE-MD-2** Detail view with restricted fields.
+- [x] **FE-MD-3** Create/edit form and availability/recovery status controls.
+- [x] **FE-MD-4** Component tests with synthetic data only.
 
 ### Contract (B)
 
-- [ ] **FE-CT-1** List and contract history.
-- [ ] **FE-CT-2** Detail view with restricted fields.
-- [ ] **FE-CT-3** Create/edit form, duration, expiration, and status controls.
-- [ ] **FE-CT-4** Component tests with synthetic data only.
+- [x] **FE-CT-1** List and contract history.
+- [x] **FE-CT-2** Detail view with restricted fields.
+- [x] **FE-CT-3** Create/edit form, duration, expiration, and status controls.
+- [x] **FE-CT-4** Component tests with synthetic data only.
 
 ---
 
 ## Phase 4 — Integration and CI/CD
 
 - [x] **INT-1** Compose stack runs all five services with their databases.
-- [ ] **INT-2** Synthetic seed data loads in dependency order.
-- [ ] **INT-3** Smoke script checks each public module through Nginx/Kong.
+- [x] **INT-2** Synthetic seed data loads in dependency order.
+- [x] **INT-3** Smoke script checks each public module through Nginx/Kong.
 - [x] **INT-4** Smoke script proves `/internal/v1/...` is not exposed.
 - [x] **INT-5** Travis runs Go build/vet/test per module, migration tests,
       frontend lint/test/build, and `docker compose config`.
@@ -470,17 +507,19 @@ recorded, not hidden.
       M4–M5.
 - [x] **INT-7** OpenAPI index and `docs/development.md` updated.
 
-**Observed (2026-11-03):**
-- Player and Match seed jobs run after their migrations and load synthetic
-  records; the smoke script checks both list endpoints.
-- INT-2/INT-3 remain partially open because Performance, Medical, and Contract
-  do not have seeds or working list endpoints yet.
-- `.travis.yml` runs the pinned Go and Node toolchains in containers. Build
-  279153455 passed Go services, migrations/integration, and frontend.
+**Observed (2026-11-03, updated 2026-11-10):**
+- All five services have Compose `*-migrate` and `*-seed` jobs; dependent
+  services wait for their migration and seed to complete. Seeds use synthetic
+  records only.
+- `deploy/smoke.sh` checks all five list endpoints return seeded data, in
+  addition to health, edge routing, `/internal` isolation, and unpublished
+  ports.
+- `.travis.yml` runs the pinned Go and Node toolchains in containers. The
+  Migrations and integration job now applies and tests all five services.
 - `main` requires `Travis CI - Pull Request` with a strict up-to-date branch;
-  A can still bypass as administrator.
-- Player/Match OpenAPI, the API index, and development docs are current; B's
-  domain paths are still pending.
+  A can still bypass as administrator. `dev` now has the same protection, so a
+  red PR can no longer merge; A retains the administrator bypass.
+- OpenAPI, the API index, and development docs are current.
 
 **Done when:** `docker compose up -d --build` yields a healthy stack, the smoke
 script exits 0, and CI is green.
@@ -502,25 +541,44 @@ script exits 0, and CI is green.
 
 ### C2 — Backend
 
-- [ ] A's services pass gofmt, build, vet, unit, integration, and API tests.
-- [ ] B's services pass the same checks.
-- [ ] Cross-service validation failure paths are tested.
+- [x] A's services pass gofmt, build, vet, unit, integration, and API tests.
+- [x] B's services pass the same checks.
+- [x] Cross-service validation failure paths are tested.
+
+**Observed (2026-11-10):** All five Go modules pass `gofmt`, build, vet, and
+unit tests. All five migrations and repository integration suites pass against
+a disposable PostgreSQL 18.6 container. Handler tests cover invalid input,
+missing and archived players, missing matches, and dependency failures.
 
 ### C3 — Frontend
 
-- [ ] All five modules render with loading, empty, success, validation-error,
+- [x] All five modules render with loading, empty, success, validation-error,
       and general-error states.
 - [ ] Keyboard and responsive checks pass for each module.
 
+**Observed (2026-11-10):** Frontend lint, 13 test files / 40 tests, and the
+production build pass. Browser checks at 1280px and 768px found no horizontal
+overflow and a clean console on the Performance, Medical, and Contract list and
+form views. A real form submission returned 201 for each of those modules.
+Keyboard operation has not been recorded as a separate pass for every module.
+
 ### C4 — Integration
 
-- [ ] Compose stack healthy with seed data. (Player and Match are seeded;
-      dependent domains are pending B.)
+- [x] Compose stack healthy with seed data.
 - [x] Smoke passes; `/internal` is unreachable through the gateway.
 - [x] CI green on `main`.
+
+**Observed (2026-11-10):** All eight containers are healthy; Player, Match,
+Performance, Medical, and Contract seed jobs completed; smoke checks all five
+list endpoints and passes. `dev` CI is pending the commit that contains these
+fixes; `main` remains green at `17f2760` until the merge.
 
 ### C5 — Exit
 
 - [ ] Both owners review the M2 definition of done.
 - [ ] The handoff states that auth, RBAC, audit, scanning, and deployment are
       not complete.
+
+**Observed (2026-11-10):** A's local review is complete. The Milestone 2
+integration pull request is #22 (`dev` → `main`). B's final review remains
+open; the handoff will state the M3+ gaps.

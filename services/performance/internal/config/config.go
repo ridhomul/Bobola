@@ -8,21 +8,27 @@ import (
 )
 
 const (
-	defaultPort = 8080
+	defaultPort             = 8080
+	defaultPlayerServiceURL = "http://player:8080"
+	defaultMatchServiceURL  = "http://match:8080"
 )
 
-// Config contains the runtime settings for a service.
+// Config contains the runtime settings for the Performance service.
 type Config struct {
-	ServiceName string
-	Port        int
-	DatabaseURL string
+	ServiceName      string
+	Port             int
+	DatabaseURL      string
+	PlayerServiceURL string
+	MatchServiceURL  string
 }
 
 // Load reads configuration from the environment and validates it.
 func Load() (Config, error) {
 	cfg := Config{
-		ServiceName: envOrDefault("SERVICE_NAME", "performance"),
-		Port:        defaultPort,
+		ServiceName:      envOrDefault("SERVICE_NAME", "performance"),
+		Port:             defaultPort,
+		PlayerServiceURL: envOrDefault("PLAYER_SERVICE_URL", defaultPlayerServiceURL),
+		MatchServiceURL:  envOrDefault("MATCH_SERVICE_URL", defaultMatchServiceURL),
 	}
 
 	if rawPort := os.Getenv("PORT"); rawPort != "" {

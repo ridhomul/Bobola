@@ -194,6 +194,15 @@ TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/player
 
 cd ../match
 TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/match
+
+cd ../performance
+TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/performance
+
+cd ../medical
+TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/medical
+
+cd ../contract
+TEST_DATABASE_URL='postgres://...' go test -tags=integration ./internal/contract
 ```
 
 Apply migrations to the test database first. The tests insert synthetic rows
@@ -219,10 +228,10 @@ cd deploy
 ```
 
 The script exits non-zero if a container is not healthy, the frontend does not
-serve the Angular shell, a `/api/v1/` prefix does not reach a service,
-`/internal` is exposed through the edge, a service readiness check fails, or a
-stateful/admin port is published to the host. It prints `ok` and `FAIL` lines
-and never prints environment values.
+serve the Angular shell, a `/api/v1/` prefix does not reach a service, a public
+module list does not return seeded data, `/internal` is exposed through the
+edge, a service readiness check fails, or a stateful/admin port is published to
+the host. It prints `ok` and `FAIL` lines and never prints environment values.
 
 ### Kong configuration
 
@@ -245,8 +254,9 @@ Go or Node versions:
 - **Go services:** runs `gofmt`, build, vet, and test in `golang:1.27.3` for
   every `services/*/go.mod`, then checks `docker compose config`.
 - **Migrations and integration:** starts a disposable PostgreSQL 18.6
-  container, applies both migrations in `golang:1.27.3`, and runs the tagged
-  repository integration tests.
+  container, applies every service migration in `golang:1.27.3`, and runs the
+  tagged repository integration tests for Player, Match, Performance, Medical,
+  and Contract.
 - **Frontend:** runs `npm ci`, lint, tests, and the production build in
   `node:24.21.0-alpine`.
 

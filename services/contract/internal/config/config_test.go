@@ -18,6 +18,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Port != 8080 {
 		t.Errorf("Port = %d, want %d", cfg.Port, 8080)
 	}
+	if cfg.PlayerServiceURL != "http://player:8080" {
+		t.Errorf("PlayerServiceURL = %q, want http://player:8080", cfg.PlayerServiceURL)
+	}
 	if cfg.DatabaseURL == "" {
 		t.Error("DatabaseURL is empty")
 	}
