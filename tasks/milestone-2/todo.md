@@ -451,10 +451,10 @@ recorded, not hidden.
 
 ### Contract (B)
 
-- [ ] **FE-CT-1** List and contract history.
-- [ ] **FE-CT-2** Detail view with restricted fields.
-- [ ] **FE-CT-3** Create/edit form, duration, expiration, and status controls.
-- [ ] **FE-CT-4** Component tests with synthetic data only.
+- [x] **FE-CT-1** List and contract history.
+- [x] **FE-CT-2** Detail view with restricted fields.
+- [x] **FE-CT-3** Create/edit form, duration, expiration, and status controls.
+- [x] **FE-CT-4** Component tests with synthetic data only.
 
 ---
 
