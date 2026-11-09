@@ -436,11 +436,11 @@ recorded, not hidden.
 
 ### Performance (B)
 
-- [ ] **FE-PF-1** List filtered by player and match.
-- [ ] **FE-PF-2** Detail view.
-- [ ] **FE-PF-3** Create/edit form with server-side validation errors.
-- [ ] **FE-PF-4** Summary view using approved metrics only.
-- [ ] **FE-PF-5** Component tests for the required states.
+- [x] **FE-PF-1** List filtered by player and match.
+- [x] **FE-PF-2** Detail view.
+- [x] **FE-PF-3** Create/edit form with server-side validation errors.
+- [x] **FE-PF-4** Summary view using approved metrics only.
+- [x] **FE-PF-5** Component tests for the required states.
 
 ### Medical (B)
 
