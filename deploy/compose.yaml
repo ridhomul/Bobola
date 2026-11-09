@@ -103,6 +103,49 @@ services:
     networks:
       - backend
 
+  performance-migrate:
+    build:
+      context: ../services/performance
+    <<: *service-defaults
+    restart: "no"
+    entrypoint:
+      - /app/migrate
+    command:
+      - up
+    environment:
+      DATABASE_URL: postgres://fcos_performance:${PERFORMANCE_DB_PASSWORD:?set PERFORMANCE_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_performance?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  performance-seed:
+    image: postgres:18.6
+    <<: *service-defaults
+    restart: "no"
+    environment:
+      PGPASSWORD: ${PERFORMANCE_DB_PASSWORD:?set PERFORMANCE_DB_PASSWORD in deploy/.env}
+    volumes:
+      - ./seed/performances.sql:/seed/performances.sql:ro
+    command:
+      - psql
+      - -h
+      - postgres
+      - -U
+      - fcos_performance
+      - -d
+      - fcos_performance
+      - -v
+      - ON_ERROR_STOP=1
+      - -f
+      - /seed/performances.sql
+    depends_on:
+      performance-migrate:
+        condition: service_completed_successfully
+    networks:
+      - backend
+
   performance:
     build:
       context: ../services/performance
@@ -114,6 +157,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      performance-migrate:
+        condition: service_completed_successfully
+      performance-seed:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 10s
@@ -190,6 +237,49 @@ services:
     networks:
       - backend
 
+  medical-migrate:
+    build:
+      context: ../services/medical
+    <<: *service-defaults
+    restart: "no"
+    entrypoint:
+      - /app/migrate
+    command:
+      - up
+    environment:
+      DATABASE_URL: postgres://fcos_medical:${MEDICAL_DB_PASSWORD:?set MEDICAL_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_medical?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  medical-seed:
+    image: postgres:18.6
+    <<: *service-defaults
+    restart: "no"
+    environment:
+      PGPASSWORD: ${MEDICAL_DB_PASSWORD:?set MEDICAL_DB_PASSWORD in deploy/.env}
+    volumes:
+      - ./seed/medical.sql:/seed/medical.sql:ro
+    command:
+      - psql
+      - -h
+      - postgres
+      - -U
+      - fcos_medical
+      - -d
+      - fcos_medical
+      - -v
+      - ON_ERROR_STOP=1
+      - -f
+      - /seed/medical.sql
+    depends_on:
+      medical-migrate:
+        condition: service_completed_successfully
+    networks:
+      - backend
+
   medical:
     build:
       context: ../services/medical
@@ -201,12 +291,59 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      medical-migrate:
+        condition: service_completed_successfully
+      medical-seed:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 10s
       timeout: 3s
       retries: 5
       start_period: 10s
+    networks:
+      - backend
+
+  contract-migrate:
+    build:
+      context: ../services/contract
+    <<: *service-defaults
+    restart: "no"
+    entrypoint:
+      - /app/migrate
+    command:
+      - up
+    environment:
+      DATABASE_URL: postgres://fcos_contract:${CONTRACT_DB_PASSWORD:?set CONTRACT_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_contract?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  contract-seed:
+    image: postgres:18.6
+    <<: *service-defaults
+    restart: "no"
+    environment:
+      PGPASSWORD: ${CONTRACT_DB_PASSWORD:?set CONTRACT_DB_PASSWORD in deploy/.env}
+    volumes:
+      - ./seed/contracts.sql:/seed/contracts.sql:ro
+    command:
+      - psql
+      - -h
+      - postgres
+      - -U
+      - fcos_contract
+      - -d
+      - fcos_contract
+      - -v
+      - ON_ERROR_STOP=1
+      - -f
+      - /seed/contracts.sql
+    depends_on:
+      contract-migrate:
+        condition: service_completed_successfully
     networks:
       - backend
 
@@ -221,6 +358,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      contract-migrate:
+        condition: service_completed_successfully
+      contract-seed:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 10s

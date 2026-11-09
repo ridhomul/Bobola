@@ -1,21 +1,8 @@
-export type RehabilitationStatus =
-  | 'none'
-  | 'active'
-  | 'light_training'
-  | 'full_training'
-  | 'completed';
+export type RehabilitationStatus = 'not_required' | 'not_started' | 'in_progress' | 'completed';
 
-export type RecoveryStatus =
-  | 'diagnosed'
-  | 'progressing'
-  | 'recurrent'
-  | 'full';
+export type RecoveryStatus = 'diagnosed' | 'under_treatment' | 'recovering' | 'fully_recovered';
 
-export type AvailabilityStatus =
-  | 'available'
-  | 'questionable'
-  | 'doubtful'
-  | 'out';
+export type AvailabilityStatus = 'available' | 'doubtful' | 'unavailable';
 
 export interface MedicalRecord {
   id: string;

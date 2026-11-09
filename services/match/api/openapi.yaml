@@ -382,11 +382,15 @@ components:
           minimum: 0
     MatchReference:
       type: object
-      required: [id]
+      required: [id, match_date]
       properties:
         id:
           type: string
           format: uuid
+        match_date:
+          type: string
+          format: date
+          description: Match date used by Performance to date the record.
     Error:
       type: object
       required: [error]

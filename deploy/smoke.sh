@@ -69,8 +69,8 @@ if [ -n "$mapping" ]; then
     fi
   done
 
-  # 3b. Player and Match list endpoints return seeded data.
-  for module in players matches; do
+  # 3b. Every implemented module list endpoint returns seeded data.
+  for module in players matches performances medical contracts; do
     body=$(curl -fsS --max-time 5 "$base_url/api/v1/$module?limit=1" 2>/dev/null || true)
     if grep -q '"items"' <<<"$body" && ! grep -q '"total":0' <<<"$body"; then
       pass "$module API returned seeded data"

@@ -36,6 +36,7 @@
         <input
           type="text"
           formControlName="player_id"
+          name="player_id"
           placeholder="UUID"
           autocomplete="off"
         />
@@ -43,51 +44,49 @@
 
       <label>
         <span>Availability</span>
-        <select formControlName="availability_status">
+        <select formControlName="availability_status" name="availability_status">
           <option value="">All availability</option>
           <option value="available">Available</option>
-          <option value="questionable">Questionable</option>
           <option value="doubtful">Doubtful</option>
-          <option value="out">Out</option>
+          <option value="unavailable">Unavailable</option>
         </select>
       </label>
 
       <label>
         <span>Rehabilitation</span>
-        <select formControlName="rehabilitation_status">
+        <select formControlName="rehabilitation_status" name="rehabilitation_status">
           <option value="">All rehab</option>
-          <option value="none">None</option>
-          <option value="active">Active</option>
-          <option value="light_training">Light Training</option>
-          <option value="full_training">Full Training</option>
+          <option value="not_required">Not Required</option>
+          <option value="not_started">Not Started</option>
+          <option value="in_progress">In Progress</option>
           <option value="completed">Completed</option>
         </select>
       </label>
 
       <label>
         <span>Recovery</span>
-        <select formControlName="recovery_status">
+        <select formControlName="recovery_status" name="recovery_status">
           <option value="">All recovery</option>
           <option value="diagnosed">Diagnosed</option>
-          <option value="progressing">Progressing</option>
-          <option value="recurrent">Recurrent</option>
-          <option value="full">Full Recovery</option>
+          <option value="under_treatment">Under Treatment</option>
+          <option value="recovering">Recovering</option>
+          <option value="fully_recovered">Fully Recovered</option>
         </select>
       </label>
 
       <label>
         <span>From Date</span>
-        <input type="date" formControlName="from" />
+        <input type="date" formControlName="from" name="from" />
       </label>
 
       <label>
         <span>To Date</span>
-        <input type="date" formControlName="to" />
+        <input type="date" formControlName="to" name="to" />
       </label>
 
       <label>
         <span>Sort</span>
-        <select formControlName="sort">
+        <select formControlName="sort" name="sort">
           <option value="-injury_date">Injury Date (Newest first)</option>
           <option value="injury_date">Injury Date (Oldest first)</option>
           <option value="-created_at">Created (Newest first)</option>
@@ -221,7 +220,9 @@
                     />
                   </td>
                   <td class="actions">
-                    <button type="button" class="button--link" (click)="viewDetail(item)">View</button>
+                    <button type="button" class="button--link" (click)="viewDetail(item)">
+                      View
+                    </button>
                   </td>
                 </tr>
               }
@@ -230,15 +231,12 @@
         </div>
 
         <nav class="pagination" aria-label="Medical pagination">
-          <button
-            type="button"
-            [disabled]="offset() === 0"
-            (click)="previousPage()"
-          >
+          <button type="button" [disabled]="offset() === 0" (click)="previousPage()">
             Previous
           </button>
           <span>
-            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of {{ res.total }}
+            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of
+            {{ res.total }}
           </span>
           <button
             type="button"
@@ -256,7 +254,9 @@
     <div class="form-section">
       <div class="form-header">
         <h2>{{ isEdit ? 'Update Medical Record' : 'Record New Injury' }}</h2>
-        <p class="lede">Update player availability, rehabilitation milestones, and clinical notes.</p>
+        <p class="lede">
+          Update player availability, rehabilitation milestones, and clinical notes.
+        </p>
       </div>
 
       @if (formError(); as fErr) {
@@ -268,7 +268,12 @@
           @if (!isEdit) {
             <label>
               <span>Player ID *</span>
-              <input type="text" formControlName="player_id" placeholder="Player UUID" />
+              <input
+                type="text"
+                formControlName="player_id"
+                name="player_id"
+                placeholder="Player UUID"
+              />
               @if (errorMessage('player_id'); as msg) {
                 <span class="field-error">{{ msg }}</span>
               }
@@ -277,7 +282,12 @@
 
           <label>
             <span>Injury Type *</span>
-            <input type="text" formControlName="injury_type" placeholder="e.g. Hamstring Strain" />
+            <input
+              type="text"
+              formControlName="injury_type"
+              name="injury_type"
+              placeholder="e.g. Hamstring Strain"
+            />
             @if (errorMessage('injury_type'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -285,7 +295,7 @@
 
           <label>
             <span>Injury Date *</span>
-            <input type="date" formControlName="injury_date" />
+            <input type="date" formControlName="injury_date" name="injury_date" />
             @if (errorMessage('injury_date'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -293,11 +303,10 @@
 
           <label>
             <span>Availability Status *</span>
-            <select formControlName="availability_status">
+            <select formControlName="availability_status" name="availability_status">
               <option value="available">Available (Full participation)</option>
-              <option value="questionable">Questionable (Day-to-day)</option>
               <option value="doubtful">Doubtful (Late test)</option>
-              <option value="out">Out (Unavailable)</option>
+              <option value="unavailable">Unavailable (Out)</option>
             </select>
             @if (errorMessage('availability_status'); as msg) {
               <span class="field-error">{{ msg }}</span>
@@ -306,11 +315,10 @@
 
           <label>
             <span>Rehabilitation Status *</span>
-            <select formControlName="rehabilitation_status">
-              <option value="none">None</option>
-              <option value="active">Active (Physiotherapy)</option>
-              <option value="light_training">Light Training (Non-contact)</option>
-              <option value="full_training">Full Training</option>
+            <select formControlName="rehabilitation_status" name="rehabilitation_status">
+              <option value="not_required">Not Required</option>
+              <option value="not_started">Not Started</option>
+              <option value="in_progress">In Progress (Physiotherapy)</option>
               <option value="completed">Completed</option>
             </select>
             @if (errorMessage('rehabilitation_status'); as msg) {
@@ -320,11 +328,11 @@
 
           <label>
             <span>Recovery Status *</span>
-            <select formControlName="recovery_status">
+            <select formControlName="recovery_status" name="recovery_status">
               <option value="diagnosed">Diagnosed (Initial)</option>
-              <option value="progressing">Progressing</option>
-              <option value="recurrent">Recurrent</option>
-              <option value="full">Full Recovery (Discharged)</option>
+              <option value="under_treatment">Under Treatment</option>
+              <option value="recovering">Recovering</option>
+              <option value="fully_recovered">Fully Recovered (Discharged)</option>
             </select>
             @if (errorMessage('recovery_status'); as msg) {
               <span class="field-error">{{ msg }}</span>
@@ -336,6 +344,7 @@
           <span>Clinical Diagnosis * (Confidential)</span>
           <textarea
             formControlName="diagnosis"
+            name="diagnosis"
             rows="3"
             placeholder="Detailed clinical diagnosis"
           ></textarea>
@@ -348,6 +357,7 @@
           <span>Medical &amp; Treatment Notes (Confidential)</span>
           <textarea
             formControlName="medical_notes"
+            name="medical_notes"
             rows="4"
             placeholder="Rehabilitation protocol, medication, projected recovery timeline"
           ></textarea>
@@ -358,7 +368,7 @@
 
         <div class="form-actions">
           <button type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Record Injury') }}
+            {{ saving() ? 'Saving…' : isEdit ? 'Save Changes' : 'Record Injury' }}
           </button>
           <button type="button" class="button--quiet" (click)="setView('list')">Cancel</button>
         </div>

@@ -119,7 +119,10 @@ func (s *Server) handleMatchReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.respond(w, http.StatusOK, map[string]any{"id": reference.ID.String()})
+	s.respond(w, http.StatusOK, map[string]any{
+		"id":         reference.ID.String(),
+		"match_date": reference.MatchDate.Format("2006-01-02"),
+	})
 }
 
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {

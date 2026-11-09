@@ -36,6 +36,7 @@
         <input
           type="text"
           formControlName="player_id"
+          name="player_id"
           placeholder="UUID"
           autocomplete="off"
         />
@@ -43,7 +44,7 @@
 
       <label>
         <span>Contract Status</span>
-        <select formControlName="contract_status">
+        <select formControlName="contract_status" name="contract_status">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="draft">Draft</option>
@@ -54,17 +55,17 @@
 
       <label>
         <span>From Date</span>
-        <input type="date" formControlName="from" />
+        <input type="date" formControlName="from" name="from" />
       </label>
 
       <label>
         <span>To Date</span>
-        <input type="date" formControlName="to" />
+        <input type="date" formControlName="to" name="to" />
       </label>
 
       <label>
         <span>Sort</span>
-        <select formControlName="sort">
+        <select formControlName="sort" name="sort">
           <option value="-start_date">Start Date (Newest first)</option>
           <option value="start_date">Start Date (Oldest first)</option>
           <option value="-end_date">End Date (Newest first)</option>
@@ -112,7 +113,9 @@
           </div>
           <div class="stat-box">
             <span class="label">Salary Compensation</span>
-            <span class="val">{{ sel.salary.amount }} {{ sel.salary.currency }} / {{ sel.salary.period }}</span>
+            <span class="val"
+              >{{ sel.salary.amount }} {{ sel.salary.currency }} / {{ sel.salary.period }}</span
+            >
           </div>
           <div class="stat-box">
             <span class="label">Renewal Option</span>
@@ -183,7 +186,9 @@
                   </td>
                   <td>{{ formatOptionType(item.renewal.option_type) }}</td>
                   <td class="actions">
-                    <button type="button" class="button--link" (click)="viewDetail(item)">View</button>
+                    <button type="button" class="button--link" (click)="viewDetail(item)">
+                      View
+                    </button>
                   </td>
                 </tr>
               }
@@ -192,15 +197,12 @@
         </div>
 
         <nav class="pagination" aria-label="Contracts pagination">
-          <button
-            type="button"
-            [disabled]="offset() === 0"
-            (click)="previousPage()"
-          >
+          <button type="button" [disabled]="offset() === 0" (click)="previousPage()">
             Previous
           </button>
           <span>
-            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of {{ res.total }}
+            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of
+            {{ res.total }}
           </span>
           <button
             type="button"
@@ -218,7 +220,9 @@
     <div class="form-section">
       <div class="form-header">
         <h2>{{ isEdit ? 'Update Contract' : 'Record New Contract' }}</h2>
-        <p class="lede">Manage compensation terms, contract duration, status, and renewal clauses.</p>
+        <p class="lede">
+          Manage compensation terms, contract duration, status, and renewal clauses.
+        </p>
       </div>
 
       @if (formError(); as fErr) {
@@ -230,7 +234,12 @@
           @if (!isEdit) {
             <label>
               <span>Player ID *</span>
-              <input type="text" formControlName="player_id" placeholder="Player UUID" />
+              <input
+                type="text"
+                formControlName="player_id"
+                name="player_id"
+                placeholder="Player UUID"
+              />
               @if (errorMessage('player_id'); as msg) {
                 <span class="field-error">{{ msg }}</span>
               }
@@ -239,7 +248,7 @@
 
           <label>
             <span>Start Date *</span>
-            <input type="date" formControlName="start_date" />
+            <input type="date" formControlName="start_date" name="start_date" />
             @if (errorMessage('start_date'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -247,7 +256,7 @@
 
           <label>
             <span>End Date *</span>
-            <input type="date" formControlName="end_date" />
+            <input type="date" formControlName="end_date" name="end_date" />
             @if (errorMessage('end_date'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -255,7 +264,12 @@
 
           <label>
             <span>Salary Amount *</span>
-            <input type="text" formControlName="salary_amount" placeholder="e.g. 150000.00" />
+            <input
+              type="text"
+              formControlName="salary_amount"
+              name="salary_amount"
+              placeholder="e.g. 150000.00"
+            />
             @if (errorMessage('salary.amount'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -263,7 +277,13 @@
 
           <label>
             <span>Currency * (ISO 3-Letter)</span>
-            <input type="text" formControlName="salary_currency" placeholder="EUR" maxlength="3" />
+            <input
+              type="text"
+              formControlName="salary_currency"
+              name="salary_currency"
+              placeholder="EUR"
+              maxlength="3"
+            />
             @if (errorMessage('salary.currency'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -271,7 +291,7 @@
 
           <label>
             <span>Salary Frequency *</span>
-            <select formControlName="salary_period">
+            <select formControlName="salary_period" name="salary_period">
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
               <option value="annual">Annual</option>
@@ -283,7 +303,7 @@
 
           <label>
             <span>Contract Status *</span>
-            <select formControlName="contract_status">
+            <select formControlName="contract_status" name="contract_status">
               <option value="draft">Draft (Negotiating)</option>
               <option value="active">Active (Binding)</option>
               <option value="expired">Expired</option>
@@ -296,7 +316,7 @@
 
           <label>
             <span>Renewal Option Type *</span>
-            <select formControlName="renewal_option_type">
+            <select formControlName="renewal_option_type" name="renewal_option_type">
               <option value="none">None</option>
               <option value="club_option">Club Option</option>
               <option value="player_option">Player Option</option>
@@ -309,7 +329,14 @@
 
           <label>
             <span>Extension Months</span>
-            <input type="number" formControlName="renewal_extension_months" placeholder="1-60" min="1" max="60" />
+            <input
+              type="number"
+              formControlName="renewal_extension_months"
+              name="renewal_extension_months"
+              placeholder="1-60"
+              min="1"
+              max="60"
+            />
             @if (errorMessage('renewal.extension_months'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -317,7 +344,11 @@
 
           <label>
             <span>Exercise Deadline</span>
-            <input type="date" formControlName="renewal_notification_deadline" />
+            <input
+              type="date"
+              formControlName="renewal_notification_deadline"
+              name="renewal_notification_deadline"
+            />
             @if (errorMessage('renewal.notification_deadline'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -328,6 +359,7 @@
           <span>Renewal Terms &amp; Conditions</span>
           <textarea
             formControlName="renewal_terms"
+            name="renewal_terms"
             rows="3"
             placeholder="Contract option details, bonus clauses, or unilateral extension provisions"
           ></textarea>
@@ -338,7 +370,7 @@
 
         <div class="form-actions">
           <button type="submit" [disabled]="saving()">
-            {{ saving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Record Contract') }}
+            {{ saving() ? 'Saving…' : isEdit ? 'Save Changes' : 'Record Contract' }}
           </button>
           <button type="button" class="button--quiet" (click)="setView('list')">Cancel</button>
         </div>

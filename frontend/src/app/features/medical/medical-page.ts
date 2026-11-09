@@ -1,16 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
@@ -32,13 +21,7 @@ type ViewMode = 'list' | 'form';
 
 @Component({
   selector: 'app-medical-page',
-  imports: [
-    ReactiveFormsModule,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    StatusBadge,
-  ],
+  imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './medical-page.html',
   styleUrl: './medical-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,7 +74,7 @@ export class MedicalPage implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(500)],
     }),
-    rehabilitation_status: new FormControl<RehabilitationStatus>('none', {
+    rehabilitation_status: new FormControl<RehabilitationStatus>('not_started', {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -99,7 +82,7 @@ export class MedicalPage implements OnInit {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    availability_status: new FormControl<AvailabilityStatus>('out', {
+    availability_status: new FormControl<AvailabilityStatus>('unavailable', {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -204,9 +187,9 @@ export class MedicalPage implements OnInit {
       injury_type: '',
       injury_date: new Date().toISOString().slice(0, 10),
       diagnosis: '',
-      rehabilitation_status: 'none',
+      rehabilitation_status: 'not_started',
       recovery_status: 'diagnosed',
-      availability_status: 'out',
+      availability_status: 'unavailable',
       medical_notes: '',
     });
     this.setView('form');
@@ -299,9 +282,7 @@ export class MedicalPage implements OnInit {
     }
 
     this.formError.set(
-      isApiError(err)
-        ? err
-        : new ApiError(0, 'internal_error', 'Could not save medical record.'),
+      isApiError(err) ? err : new ApiError(0, 'internal_error', 'Could not save medical record.'),
     );
   }
 
@@ -309,10 +290,9 @@ export class MedicalPage implements OnInit {
     switch (st) {
       case 'available':
         return 'success';
-      case 'questionable':
       case 'doubtful':
         return 'warning';
-      case 'out':
+      case 'unavailable':
         return 'danger';
       default:
         return 'neutral';
@@ -322,10 +302,8 @@ export class MedicalPage implements OnInit {
   rehabTone(st: RehabilitationStatus): StatusTone {
     switch (st) {
       case 'completed':
-      case 'full_training':
         return 'success';
-      case 'active':
-      case 'light_training':
+      case 'in_progress':
         return 'warning';
       default:
         return 'neutral';
@@ -334,12 +312,12 @@ export class MedicalPage implements OnInit {
 
   recoveryTone(st: RecoveryStatus): StatusTone {
     switch (st) {
-      case 'full':
+      case 'fully_recovered':
         return 'success';
-      case 'progressing':
+      case 'recovering':
         return 'warning';
       case 'diagnosed':
-      case 'recurrent':
+      case 'under_treatment':
         return 'danger';
       default:
         return 'neutral';

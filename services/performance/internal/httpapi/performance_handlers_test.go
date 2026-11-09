@@ -79,6 +79,7 @@ func newHandlerTestServer(store Store, validator reference.Validator) *Server {
 func TestHandleCreatePerformance_Success(t *testing.T) {
 	playerID := uuid.New()
 	matchID := uuid.New()
+	matchDate := time.Date(2026, time.August, 10, 0, 0, 0, 0, time.UTC)
 
 	store := &mockStore{
 		createFn: func(ctx context.Context, p performance.Performance) (performance.Performance, error) {
@@ -88,7 +89,11 @@ func TestHandleCreatePerformance_Success(t *testing.T) {
 			return p, nil
 		},
 	}
-	val := &mockValidator{}
+	val := &mockValidator{
+		validateMatchFn: func(context.Context, uuid.UUID) (reference.MatchReference, error) {
+			return reference.MatchReference{ID: matchID, MatchDate: &matchDate}, nil
+		},
+	}
 	srv := newHandlerTestServer(store, val)
 
 	body := map[string]any{
@@ -126,6 +131,9 @@ func TestHandleCreatePerformance_Success(t *testing.T) {
 	}
 	if resp.Goals != 2 || resp.Assists != 1 || resp.PassAccuracyPercentage != 80.0 {
 		t.Errorf("unexpected response content: %+v", resp)
+	}
+	if resp.MatchDate != "2026-08-10" {
+		t.Errorf("match_date = %q, want reference match date 2026-08-10", resp.MatchDate)
 	}
 }
 

@@ -3,7 +3,9 @@
     <div>
       <p class="eyebrow">Performance</p>
       <h1 id="performance-title">Player performance</h1>
-      <p class="lede">Track match statistics, review metrics, and inspect player performance history.</p>
+      <p class="lede">
+        Track match statistics, review metrics, and inspect player performance history.
+      </p>
     </div>
     <div class="header__tabs" role="tablist" aria-label="Performance navigation">
       <button
@@ -46,6 +48,7 @@
         <input
           type="text"
           formControlName="player_id"
+          name="player_id"
           placeholder="UUID"
           autocomplete="off"
         />
@@ -56,6 +59,7 @@
         <input
           type="text"
           formControlName="match_id"
+          name="match_id"
           placeholder="UUID"
           autocomplete="off"
         />
@@ -63,17 +67,17 @@
 
       <label>
         <span>From Date</span>
-        <input type="date" formControlName="from" />
+        <input type="date" formControlName="from" name="from" />
       </label>
 
       <label>
         <span>To Date</span>
-        <input type="date" formControlName="to" />
+        <input type="date" formControlName="to" name="to" />
       </label>
 
       <label>
         <span>Sort</span>
-        <select formControlName="sort">
+        <select formControlName="sort" name="sort">
           <option value="-match_date">Match Date (Newest first)</option>
           <option value="match_date">Match Date (Oldest first)</option>
           <option value="-minutes_played">Minutes Played (High to Low)</option>
@@ -98,16 +102,45 @@
           <button type="button" class="button--quiet" (click)="closeDetail()">Close</button>
         </div>
         <div class="stats-grid">
-          <div class="stat-box"><span class="label">Player UUID</span><span class="val">{{ sel.player_id }}</span></div>
-          <div class="stat-box"><span class="label">Match UUID</span><span class="val">{{ sel.match_id }}</span></div>
-          <div class="stat-box"><span class="label">Match Date</span><span class="val">{{ sel.match_date ?? '—' }}</span></div>
-          <div class="stat-box"><span class="label">Minutes Played</span><span class="val">{{ sel.minutes_played }}</span></div>
-          <div class="stat-box"><span class="label">Goals / Assists</span><span class="val">{{ sel.goals }} / {{ sel.assists }}</span></div>
-          <div class="stat-box"><span class="label">Passes (C / A)</span><span class="val">{{ sel.passes_completed }} / {{ sel.passes_attempted }}</span></div>
-          <div class="stat-box"><span class="label">Key Passes</span><span class="val">{{ sel.key_passes }}</span></div>
-          <div class="stat-box"><span class="label">Tackles / Int / Clr</span><span class="val">{{ sel.tackles }} / {{ sel.interceptions }} / {{ sel.clearances }}</span></div>
-          <div class="stat-box"><span class="label">Shots (Total / OT)</span><span class="val">{{ sel.shots }} / {{ sel.shots_on_target }}</span></div>
-          <div class="stat-box"><span class="label">Discipline</span><span class="val">{{ sel.yellow_cards }} Yellow, {{ sel.red_cards }} Red</span></div>
+          <div class="stat-box">
+            <span class="label">Player UUID</span><span class="val">{{ sel.player_id }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Match UUID</span><span class="val">{{ sel.match_id }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Match Date</span
+            ><span class="val">{{ sel.match_date ?? '—' }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Minutes Played</span
+            ><span class="val">{{ sel.minutes_played }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Goals / Assists</span
+            ><span class="val">{{ sel.goals }} / {{ sel.assists }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Passes (C / A)</span
+            ><span class="val">{{ sel.passes_completed }} / {{ sel.passes_attempted }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Key Passes</span><span class="val">{{ sel.key_passes }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Tackles / Int / Clr</span
+            ><span class="val"
+              >{{ sel.tackles }} / {{ sel.interceptions }} / {{ sel.clearances }}</span
+            >
+          </div>
+          <div class="stat-box">
+            <span class="label">Shots (Total / OT)</span
+            ><span class="val">{{ sel.shots }} / {{ sel.shots_on_target }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Discipline</span
+            ><span class="val">{{ sel.yellow_cards }} Yellow, {{ sel.red_cards }} Red</span>
+          </div>
         </div>
       </div>
     }
@@ -148,7 +181,9 @@
                   </td>
                   <td>{{ item.match_date ?? '—' }}</td>
                   <td>{{ item.minutes_played }}'</td>
-                  <td><strong>{{ item.goals }}</strong></td>
+                  <td>
+                    <strong>{{ item.goals }}</strong>
+                  </td>
                   <td>{{ item.assists }}</td>
                   <td>{{ item.passes_completed }}/{{ item.passes_attempted }}</td>
                   <td>{{ item.tackles }}T / {{ item.interceptions }}I / {{ item.clearances }}C</td>
@@ -164,7 +199,9 @@
                     }
                   </td>
                   <td class="actions">
-                    <button type="button" class="button--link" (click)="viewDetail(item)">View</button>
+                    <button type="button" class="button--link" (click)="viewDetail(item)">
+                      View
+                    </button>
                   </td>
                 </tr>
               }
@@ -173,15 +210,12 @@
         </div>
 
         <nav class="pagination" aria-label="Performance pagination">
-          <button
-            type="button"
-            [disabled]="offset() === 0"
-            (click)="previousPage()"
-          >
+          <button type="button" [disabled]="offset() === 0" (click)="previousPage()">
             Previous
           </button>
           <span>
-            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of {{ res.total }}
+            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of
+            {{ res.total }}
           </span>
           <button
             type="button"
@@ -203,6 +237,7 @@
           <input
             type="text"
             formControlName="player_id"
+            name="player_id"
             placeholder="Required player UUID"
             autocomplete="off"
           />
@@ -210,12 +245,12 @@
 
         <label>
           <span>From Date</span>
-          <input type="date" formControlName="from" />
+          <input type="date" formControlName="from" name="from" />
         </label>
 
         <label>
           <span>To Date</span>
-          <input type="date" formControlName="to" />
+          <input type="date" formControlName="to" name="to" />
         </label>
 
         <div class="filters__actions">
@@ -254,7 +289,9 @@
             </div>
             <div class="metric-box">
               <span class="metric-num">{{ sm.pass_accuracy_percentage }}%</span>
-              <span class="metric-label">Pass Accuracy ({{ sm.passes_completed }}/{{ sm.passes_attempted }})</span>
+              <span class="metric-label"
+                >Pass Accuracy ({{ sm.passes_completed }}/{{ sm.passes_attempted }})</span
+              >
             </div>
             <div class="metric-box">
               <span class="metric-num">{{ sm.key_passes }}</span>
@@ -274,7 +311,9 @@
             </div>
             <div class="metric-box">
               <span class="metric-num">{{ sm.shot_accuracy_percentage }}%</span>
-              <span class="metric-label">Shot Accuracy ({{ sm.shots_on_target }}/{{ sm.shots }})</span>
+              <span class="metric-label"
+                >Shot Accuracy ({{ sm.shots_on_target }}/{{ sm.shots }})</span
+              >
             </div>
             <div class="metric-box">
               <span class="metric-num">{{ sm.yellow_cards }}</span>
@@ -305,7 +344,12 @@
         <div class="form-grid">
           <label>
             <span>Player ID *</span>
-            <input type="text" formControlName="player_id" placeholder="Player UUID" />
+            <input
+              type="text"
+              formControlName="player_id"
+              name="player_id"
+              placeholder="Player UUID"
+            />
             @if (errorMessage('player_id'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -313,7 +357,12 @@
 
           <label>
             <span>Match ID *</span>
-            <input type="text" formControlName="match_id" placeholder="Match UUID" />
+            <input
+              type="text"
+              formControlName="match_id"
+              name="match_id"
+              placeholder="Match UUID"
+            />
             @if (errorMessage('match_id'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -321,7 +370,13 @@
 
           <label>
             <span>Minutes Played *</span>
-            <input type="number" formControlName="minutes_played" min="0" max="130" />
+            <input
+              type="number"
+              formControlName="minutes_played"
+              name="minutes_played"
+              min="0"
+              max="130"
+            />
             @if (errorMessage('minutes_played'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -329,7 +384,7 @@
 
           <label>
             <span>Goals *</span>
-            <input type="number" formControlName="goals" min="0" />
+            <input type="number" formControlName="goals" name="goals" min="0" />
             @if (errorMessage('goals'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -337,7 +392,7 @@
 
           <label>
             <span>Assists *</span>
-            <input type="number" formControlName="assists" min="0" />
+            <input type="number" formControlName="assists" name="assists" min="0" />
             @if (errorMessage('assists'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -345,7 +400,12 @@
 
           <label>
             <span>Passes Completed *</span>
-            <input type="number" formControlName="passes_completed" min="0" />
+            <input
+              type="number"
+              formControlName="passes_completed"
+              name="passes_completed"
+              min="0"
+            />
             @if (errorMessage('passes_completed'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -353,7 +413,12 @@
 
           <label>
             <span>Passes Attempted *</span>
-            <input type="number" formControlName="passes_attempted" min="0" />
+            <input
+              type="number"
+              formControlName="passes_attempted"
+              name="passes_attempted"
+              min="0"
+            />
             @if (errorMessage('passes_attempted'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -361,7 +426,7 @@
 
           <label>
             <span>Key Passes *</span>
-            <input type="number" formControlName="key_passes" min="0" />
+            <input type="number" formControlName="key_passes" name="key_passes" min="0" />
             @if (errorMessage('key_passes'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -369,7 +434,7 @@
 
           <label>
             <span>Tackles *</span>
-            <input type="number" formControlName="tackles" min="0" />
+            <input type="number" formControlName="tackles" name="tackles" min="0" />
             @if (errorMessage('tackles'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -377,7 +442,7 @@
 
           <label>
             <span>Interceptions *</span>
-            <input type="number" formControlName="interceptions" min="0" />
+            <input type="number" formControlName="interceptions" name="interceptions" min="0" />
             @if (errorMessage('interceptions'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -385,7 +450,7 @@
 
           <label>
             <span>Clearances *</span>
-            <input type="number" formControlName="clearances" min="0" />
+            <input type="number" formControlName="clearances" name="clearances" min="0" />
             @if (errorMessage('clearances'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -393,7 +458,7 @@
 
           <label>
             <span>Total Shots *</span>
-            <input type="number" formControlName="shots" min="0" />
+            <input type="number" formControlName="shots" name="shots" min="0" />
             @if (errorMessage('shots'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -401,7 +466,7 @@
 
           <label>
             <span>Shots on Target *</span>
-            <input type="number" formControlName="shots_on_target" min="0" />
+            <input type="number" formControlName="shots_on_target" name="shots_on_target" min="0" />
             @if (errorMessage('shots_on_target'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -409,7 +474,13 @@
 
           <label>
             <span>Yellow Cards *</span>
-            <input type="number" formControlName="yellow_cards" min="0" max="2" />
+            <input
+              type="number"
+              formControlName="yellow_cards"
+              name="yellow_cards"
+              min="0"
+              max="2"
+            />
             @if (errorMessage('yellow_cards'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }
@@ -417,7 +488,7 @@
 
           <label>
             <span>Red Cards *</span>
-            <input type="number" formControlName="red_cards" min="0" max="1" />
+            <input type="number" formControlName="red_cards" name="red_cards" min="0" max="1" />
             @if (errorMessage('red_cards'); as msg) {
               <span class="field-error">{{ msg }}</span>
             }

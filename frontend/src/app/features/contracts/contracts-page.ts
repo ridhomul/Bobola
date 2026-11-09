@@ -251,7 +251,7 @@ export class ContractsPage implements OnInit {
       option_type: val.renewal_option_type,
       extension_months: val.renewal_extension_months,
       notification_deadline: val.renewal_notification_deadline || null,
-      terms: val.renewal_terms.trim() || null,
+      terms: val.renewal_terms?.trim() || null,
     };
 
     if (id) {

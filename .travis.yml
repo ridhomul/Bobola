@@ -63,6 +63,33 @@ jobs:
             -e DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable' \
             -e TEST_DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable' \
             golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/match'
+
+          docker run --rm --network host \
+            -v "$PWD/services/performance:/src" \
+            -w /src \
+            -v "$HOME/go/pkg/mod:/go/pkg/mod" \
+            -v "$HOME/.cache/go-build:/root/.cache/go-build" \
+            -e DATABASE_URL='postgres://fcos_performance:ci-performance@127.0.0.1:55432/fcos_performance?sslmode=disable' \
+            -e TEST_DATABASE_URL='postgres://fcos_performance:ci-performance@127.0.0.1:55432/fcos_performance?sslmode=disable' \
+            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/performance'
+
+          docker run --rm --network host \
+            -v "$PWD/services/medical:/src" \
+            -w /src \
+            -v "$HOME/go/pkg/mod:/go/pkg/mod" \
+            -v "$HOME/.cache/go-build:/root/.cache/go-build" \
+            -e DATABASE_URL='postgres://fcos_medical:ci-medical@127.0.0.1:55432/fcos_medical?sslmode=disable' \
+            -e TEST_DATABASE_URL='postgres://fcos_medical:ci-medical@127.0.0.1:55432/fcos_medical?sslmode=disable' \
+            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/medical'
+
+          docker run --rm --network host \
+            -v "$PWD/services/contract:/src" \
+            -w /src \
+            -v "$HOME/go/pkg/mod:/go/pkg/mod" \
+            -v "$HOME/.cache/go-build:/root/.cache/go-build" \
+            -e DATABASE_URL='postgres://fcos_contract:ci-contract@127.0.0.1:55432/fcos_contract?sslmode=disable' \
+            -e TEST_DATABASE_URL='postgres://fcos_contract:ci-contract@127.0.0.1:55432/fcos_contract?sslmode=disable' \
+            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/contract'
       after_script:
         - docker rm -f fcos-ci-pg || true
 

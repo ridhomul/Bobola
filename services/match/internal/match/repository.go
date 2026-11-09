@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -28,11 +29,12 @@ func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository {
 // GetReference returns the reference data for a match.
 func (r *PostgresRepository) GetReference(ctx context.Context, id uuid.UUID) (Reference, error) {
 	var found string
+	var matchDate time.Time
 
 	err := r.pool.QueryRow(ctx,
-		`SELECT id::text FROM matches WHERE id = $1::uuid`,
+		`SELECT id::text, match_date FROM matches WHERE id = $1::uuid`,
 		id.String(),
-	).Scan(&found)
+	).Scan(&found, &matchDate)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reference{}, ErrNotFound
@@ -41,7 +43,7 @@ func (r *PostgresRepository) GetReference(ctx context.Context, id uuid.UUID) (Re
 		return Reference{}, fmt.Errorf("query match reference: %w", err)
 	}
 
-	return Reference{ID: id}, nil
+	return Reference{ID: id, MatchDate: matchDate}, nil
 }
 
 // GetByID returns a match by id.

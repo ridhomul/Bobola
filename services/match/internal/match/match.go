@@ -113,5 +113,6 @@ type Match struct {
 // Reference is the minimal match data other services need to validate a
 // cross-domain reference.
 type Reference struct {
-	ID uuid.UUID
+	ID        uuid.UUID
+	MatchDate time.Time
 }

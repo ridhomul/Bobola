@@ -204,11 +204,11 @@ written. B has not used it yet.
 - [x] **A** Implement `GET /internal/v1/matches/{id}/reference`.
 - [x] **A** Return 200 with `id`, or 404.
 - [x] **A** Add handler tests for found, missing, and malformed IDs.
-- [ ] **A** Add the match date only if G5 requires it.
+- [x] **A** Add the match date only if G5 requires it.
 
 **Done when:** Performance can validate a match.
 
-**Observed (2026-11-03):**
+**Observed (2026-11-03, updated 2026-11-10):**
 - Migration `0001_create_matches.sql` applied through `match-migrate`; goose
   version is 1.
 - Found match returned `{"id":"..."}`; missing match returned 404 `not_found`;
@@ -216,8 +216,10 @@ written. B has not used it yet.
 - Database constraints reject invalid home/away, status, score/status
   combinations, negative goals, and blank opponent/competition/venue values.
 - Match status transition and score unit tests pass.
-- The match reference currently returns only `id`. G5 decides whether date or
-  status must be added for Performance.
+- G5 required the match date. The reference now returns
+  `{"id":"...","match_date":"YYYY-MM-DD"}`; the OpenAPI schema, handler test,
+  and repository scan cover the added field. A live check returned
+  `match_date: 2026-08-10`, and a new Performance record stored that date.
 
 ### FND-4: Frontend core
 
@@ -341,11 +343,17 @@ match ID.
 - [x] **PF-6** Unit tests for metric validation and summary calculations.
 - [x] **PF-7** API tests for invalid input, missing player, missing match, and
       dependency failure.
-- [ ] **PF-8** Integration test against a disposable PostgreSQL database.
+- [x] **PF-8** Integration test against a disposable PostgreSQL database.
 - [x] **PF-9** OpenAPI and service README updated.
 
 **Done when:** no performance record can reference a nonexistent player or
 match; no statistic definition is invented.
+
+**Observed (2026-11-10):**
+- `repository_integration_test.go` covers create, read, player/match list
+  filtering, summary aggregation, duplicate `(player_id, match_id)` rejection,
+  and cleanup against a migrated disposable database.
+- Travis runs the Performance migration and tagged integration test.
 
 ### Medical (B)
 
@@ -357,11 +365,20 @@ match; no statistic definition is invented.
 - [x] **MD-5** Separate full-record and summary response shapes; no sensitive
       field leaks into Player or general responses.
 - [x] **MD-6** Tests use synthetic records only; no diagnosis or notes in logs.
-- [ ] **MD-7** Integration test against a disposable PostgreSQL database.
+- [x] **MD-7** Integration test against a disposable PostgreSQL database.
 - [x] **MD-8** OpenAPI and service README updated.
 
 **Done when:** the module works locally and the M3 authorization/audit gap is
 recorded, not hidden.
+
+**Observed (2026-11-10):**
+- `repository_integration_test.go` covers create, read, availability-filtered
+  list, update, and cleanup with synthetic data only.
+- The browser form was aligned to the backend/approved G3 values
+  (`not_required`/`not_started`/`in_progress`/`completed`,
+  `diagnosed`/`under_treatment`/`recovering`/`fully_recovered`,
+  `available`/`doubtful`/`unavailable`) and a real form submission returned 201.
+- Travis runs the Medical migration and tagged integration test.
 
 ### Contract (B)
 
@@ -374,11 +391,18 @@ recorded, not hidden.
 - [x] **CT-6** Separate full-record and summary response shapes; salary and
       renewal data never appear in Player endpoints or logs.
 - [x] **CT-7** Tests use synthetic records only.
-- [ ] **CT-8** Integration test against a disposable PostgreSQL database.
+- [x] **CT-8** Integration test against a disposable PostgreSQL database.
 - [x] **CT-9** OpenAPI and service README updated.
 
 **Done when:** the module works locally and the M3 authorization/audit gap is
 recorded, not hidden.
+
+**Observed (2026-11-10):**
+- `repository_integration_test.go` covers create, read, player list filtering,
+  activation, the single-active-contract constraint, and cleanup.
+- A browser form submission returned 201 and rendered the new synthetic
+  contract.
+- Travis runs the Contract migration and tagged integration test.
 
 ---
 
@@ -461,8 +485,8 @@ recorded, not hidden.
 ## Phase 4 — Integration and CI/CD
 
 - [x] **INT-1** Compose stack runs all five services with their databases.
-- [ ] **INT-2** Synthetic seed data loads in dependency order.
-- [ ] **INT-3** Smoke script checks each public module through Nginx/Kong.
+- [x] **INT-2** Synthetic seed data loads in dependency order.
+- [x] **INT-3** Smoke script checks each public module through Nginx/Kong.
 - [x] **INT-4** Smoke script proves `/internal/v1/...` is not exposed.
 - [x] **INT-5** Travis runs Go build/vet/test per module, migration tests,
       frontend lint/test/build, and `docker compose config`.
@@ -470,17 +494,18 @@ recorded, not hidden.
       M4–M5.
 - [x] **INT-7** OpenAPI index and `docs/development.md` updated.
 
-**Observed (2026-11-03):**
-- Player and Match seed jobs run after their migrations and load synthetic
-  records; the smoke script checks both list endpoints.
-- INT-2/INT-3 remain partially open because Performance, Medical, and Contract
-  do not have seeds or working list endpoints yet.
-- `.travis.yml` runs the pinned Go and Node toolchains in containers. Build
-  279153455 passed Go services, migrations/integration, and frontend.
+**Observed (2026-11-03, updated 2026-11-10):**
+- All five services have Compose `*-migrate` and `*-seed` jobs; dependent
+  services wait for their migration and seed to complete. Seeds use synthetic
+  records only.
+- `deploy/smoke.sh` checks all five list endpoints return seeded data, in
+  addition to health, edge routing, `/internal` isolation, and unpublished
+  ports.
+- `.travis.yml` runs the pinned Go and Node toolchains in containers. The
+  Migrations and integration job now applies and tests all five services.
 - `main` requires `Travis CI - Pull Request` with a strict up-to-date branch;
   A can still bypass as administrator.
-- Player/Match OpenAPI, the API index, and development docs are current; B's
-  domain paths are still pending.
+- OpenAPI, the API index, and development docs are current.
 
 **Done when:** `docker compose up -d --build` yields a healthy stack, the smoke
 script exits 0, and CI is green.
@@ -502,25 +527,43 @@ script exits 0, and CI is green.
 
 ### C2 — Backend
 
-- [ ] A's services pass gofmt, build, vet, unit, integration, and API tests.
-- [ ] B's services pass the same checks.
-- [ ] Cross-service validation failure paths are tested.
+- [x] A's services pass gofmt, build, vet, unit, integration, and API tests.
+- [x] B's services pass the same checks.
+- [x] Cross-service validation failure paths are tested.
+
+**Observed (2026-11-10):** All five Go modules pass `gofmt`, build, vet, and
+unit tests. All five migrations and repository integration suites pass against
+a disposable PostgreSQL 18.6 container. Handler tests cover invalid input,
+missing and archived players, missing matches, and dependency failures.
 
 ### C3 — Frontend
 
-- [ ] All five modules render with loading, empty, success, validation-error,
+- [x] All five modules render with loading, empty, success, validation-error,
       and general-error states.
 - [ ] Keyboard and responsive checks pass for each module.
 
+**Observed (2026-11-10):** Frontend lint, 13 test files / 40 tests, and the
+production build pass. Browser checks at 1280px and 768px found no horizontal
+overflow and a clean console on the Performance, Medical, and Contract list and
+form views. A real form submission returned 201 for each of those modules.
+Keyboard operation has not been recorded as a separate pass for every module.
+
 ### C4 — Integration
 
-- [ ] Compose stack healthy with seed data. (Player and Match are seeded;
-      dependent domains are pending B.)
+- [x] Compose stack healthy with seed data.
 - [x] Smoke passes; `/internal` is unreachable through the gateway.
 - [x] CI green on `main`.
+
+**Observed (2026-11-10):** All eight containers are healthy; Player, Match,
+Performance, Medical, and Contract seed jobs completed; smoke checks all five
+list endpoints and passes. `dev` CI is pending the commit that contains these
+fixes; `main` remains green at `17f2760` until the merge.
 
 ### C5 — Exit
 
 - [ ] Both owners review the M2 definition of done.
 - [ ] The handoff states that auth, RBAC, audit, scanning, and deployment are
       not complete.
+
+**Observed (2026-11-10):** A's local review is complete. B's review and the
+final handoff remain open.

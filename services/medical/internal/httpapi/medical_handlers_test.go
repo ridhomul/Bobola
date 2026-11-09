@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -87,9 +86,9 @@ func TestHandleCreateMedicalRecord_Success(t *testing.T) {
 		"injury_type":           "Ankle Sprain",
 		"injury_date":           "2026-02-10",
 		"diagnosis":             "Lateral ligament sprain",
-		"rehabilitation_status": "active",
-		"recovery_status":       "progressing",
-		"availability_status":   "questionable",
+		"rehabilitation_status": "in_progress",
+		"recovery_status":       "recovering",
+		"availability_status":   "doubtful",
 		"medical_notes":         "Rest and ice protocol",
 	}
 	b, _ := json.Marshal(body)
@@ -135,8 +134,8 @@ func TestHandleCreateMedicalRecord_PlayerNotFound(t *testing.T) {
 		"injury_type":           "Hamstring",
 		"injury_date":           "2026-02-10",
 		"diagnosis":             "Grade 1 strain",
-		"rehabilitation_status": "active",
-		"recovery_status":       "progressing",
+		"rehabilitation_status": "in_progress",
+		"recovery_status":       "recovering",
 		"availability_status":   "doubtful",
 	}
 	b, _ := json.Marshal(body)
@@ -175,8 +174,8 @@ func TestHandleCreateMedicalRecord_PlayerArchived(t *testing.T) {
 		"injury_type":           "Hamstring",
 		"injury_date":           "2026-02-10",
 		"diagnosis":             "Grade 1 strain",
-		"rehabilitation_status": "active",
-		"recovery_status":       "progressing",
+		"rehabilitation_status": "in_progress",
+		"recovery_status":       "recovering",
 		"availability_status":   "doubtful",
 	}
 	b, _ := json.Marshal(body)
@@ -215,8 +214,8 @@ func TestHandleCreateMedicalRecord_DependencyUnavailable(t *testing.T) {
 		"injury_type":           "Hamstring",
 		"injury_date":           "2026-02-10",
 		"diagnosis":             "Grade 1 strain",
-		"rehabilitation_status": "active",
-		"recovery_status":       "progressing",
+		"rehabilitation_status": "in_progress",
+		"recovery_status":       "recovering",
 		"availability_status":   "doubtful",
 	}
 	b, _ := json.Marshal(body)
@@ -251,9 +250,9 @@ func TestHandleGetMedicalRecord_Success(t *testing.T) {
 					InjuryType:           "Knee Contusion",
 					InjuryDate:           time.Date(2026, 2, 5, 0, 0, 0, 0, time.UTC),
 					Diagnosis:            "Minor contusion",
-					RehabilitationStatus: medical.RehabilitationStatusCompleted,
-					RecoveryStatus:       medical.RecoveryStatusFull,
-					AvailabilityStatus:   medical.AvailabilityStatusAvailable,
+					RehabilitationStatus: medical.RehabCompleted,
+					RecoveryStatus:       medical.RecoveryFullyRecovered,
+					AvailabilityStatus:   medical.AvailabilityAvailable,
 					CreatedAt:            now,
 					UpdatedAt:            now,
 				}, nil
@@ -314,9 +313,9 @@ func TestHandleUpdateMedicalRecord_Success(t *testing.T) {
 		InjuryType:           "Ankle Sprain",
 		InjuryDate:           time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
 		Diagnosis:            "Ligament stretch",
-		RehabilitationStatus: medical.RehabilitationStatusActive,
-		RecoveryStatus:       medical.RecoveryStatusProgressing,
-		AvailabilityStatus:   medical.AvailabilityStatusQuestionable,
+		RehabilitationStatus: medical.RehabInProgress,
+		RecoveryStatus:       medical.RecoveryRecovering,
+		AvailabilityStatus:   medical.AvailabilityDoubtful,
 		CreatedAt:            now.Add(-24 * time.Hour),
 		UpdatedAt:            now.Add(-24 * time.Hour),
 	}
@@ -340,7 +339,7 @@ func TestHandleUpdateMedicalRecord_Success(t *testing.T) {
 		"injury_date":           "2026-02-01",
 		"diagnosis":             "Ligament stretch - fully healed",
 		"rehabilitation_status": "completed",
-		"recovery_status":       "full",
+		"recovery_status":       "fully_recovered",
 		"availability_status":   "available",
 	}
 	b, _ := json.Marshal(body)
@@ -378,9 +377,9 @@ func TestHandleListMedicalRecords_Success(t *testing.T) {
 						InjuryType:           "Hamstring Strain",
 						InjuryDate:           time.Date(2026, 2, 5, 0, 0, 0, 0, time.UTC),
 						Diagnosis:            "Grade 1",
-						RehabilitationStatus: medical.RehabilitationStatusActive,
-						RecoveryStatus:       medical.RecoveryStatusProgressing,
-						AvailabilityStatus:   medical.AvailabilityStatusDoubtful,
+						RehabilitationStatus: medical.RehabInProgress,
+						RecoveryStatus:       medical.RecoveryRecovering,
+						AvailabilityStatus:   medical.AvailabilityDoubtful,
 						CreatedAt:            time.Now().UTC(),
 						UpdatedAt:            time.Now().UTC(),
 					},

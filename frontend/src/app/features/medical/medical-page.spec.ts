@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MedicalPage } from './medical-page';
@@ -14,8 +11,8 @@ const mockRecord: MedicalRecord = {
   injury_type: 'Hamstring Strain',
   injury_date: '2026-11-01',
   diagnosis: 'Grade 1 strain to the right biceps femoris',
-  rehabilitation_status: 'active',
-  recovery_status: 'progressing',
+  rehabilitation_status: 'in_progress',
+  recovery_status: 'recovering',
   availability_status: 'doubtful',
   medical_notes: 'Initial scan confirms minor fiber damage. Daily therapy initiated.',
   created_at: '2026-11-02T10:00:00Z',
@@ -28,11 +25,7 @@ describe('MedicalPage', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [MedicalPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -125,8 +118,8 @@ describe('MedicalPage', () => {
       injury_type: 'Ankle Sprain',
       injury_date: '2026-11-05',
       diagnosis: 'Severe lateral ligament tear',
-      availability_status: 'out',
-      rehabilitation_status: 'active',
+      availability_status: 'unavailable',
+      rehabilitation_status: 'in_progress',
       recovery_status: 'diagnosed',
       medical_notes: 'Immobilized with walking boot.',
     });
