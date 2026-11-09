@@ -444,10 +444,10 @@ recorded, not hidden.
 
 ### Medical (B)
 
-- [ ] **FE-MD-1** List and injury history.
-- [ ] **FE-MD-2** Detail view with restricted fields.
-- [ ] **FE-MD-3** Create/edit form and availability/recovery status controls.
-- [ ] **FE-MD-4** Component tests with synthetic data only.
+- [x] **FE-MD-1** List and injury history.
+- [x] **FE-MD-2** Detail view with restricted fields.
+- [x] **FE-MD-3** Create/edit form and availability/recovery status controls.
+- [x] **FE-MD-4** Component tests with synthetic data only.
 
 ### Contract (B)
 
