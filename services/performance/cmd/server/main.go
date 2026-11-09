@@ -14,6 +14,8 @@ import (
 	"github.com/ridhomul/Bobola/services/performance/internal/config"
 	"github.com/ridhomul/Bobola/services/performance/internal/db"
 	"github.com/ridhomul/Bobola/services/performance/internal/httpapi"
+	"github.com/ridhomul/Bobola/services/performance/internal/performance"
+	"github.com/ridhomul/Bobola/services/performance/internal/reference"
 )
 
 func main() {
@@ -42,9 +44,12 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	repo := performance.NewPostgresRepository(pool)
+	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, cfg.MatchServiceURL, nil)
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, logger).Handler(),
+		Handler:           httpapi.New(pool, repo, validator, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -331,18 +331,18 @@ match ID.
 
 ### Performance (B)
 
-- [ ] **PF-1** Migration after G5, with player and match IDs stored as UUIDs and
+- [x] **PF-1** Migration after G5, with player and match IDs stored as UUIDs and
       no cross-database foreign keys.
-- [ ] **PF-2** Create and read a performance record.
-- [ ] **PF-3** Filter by player, match, and the approved period definition.
-- [ ] **PF-4** Summary endpoint using only approved metrics.
-- [ ] **PF-5** Validate player and match through internal HTTP; reject missing
+- [x] **PF-2** Create and read a performance record.
+- [x] **PF-3** Filter by player, match, and the approved period definition.
+- [x] **PF-4** Summary endpoint using only approved metrics.
+- [x] **PF-5** Validate player and match through internal HTTP; reject missing
       references with 404/503 as appropriate.
-- [ ] **PF-6** Unit tests for metric validation and summary calculations.
-- [ ] **PF-7** API tests for invalid input, missing player, missing match, and
+- [x] **PF-6** Unit tests for metric validation and summary calculations.
+- [x] **PF-7** API tests for invalid input, missing player, missing match, and
       dependency failure.
 - [ ] **PF-8** Integration test against a disposable PostgreSQL database.
-- [ ] **PF-9** OpenAPI and service README updated.
+- [x] **PF-9** OpenAPI and service README updated.
 
 **Done when:** no performance record can reference a nonexistent player or
 match; no statistic definition is invented.
