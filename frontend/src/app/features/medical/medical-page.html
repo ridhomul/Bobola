@@ -1,0 +1,368 @@
+<section class="page" aria-labelledby="medical-title">
+  <div class="page__header">
+    <div>
+      <p class="eyebrow">Medical &amp; Fitness</p>
+      <h1 id="medical-title">Medical records</h1>
+      <p class="lede">Manage injury history, recovery progress, and player availability.</p>
+    </div>
+    <div class="header__tabs" role="tablist" aria-label="Medical navigation">
+      <button
+        type="button"
+        role="tab"
+        class="tab-button"
+        [class.tab-button--active]="viewMode() === 'list'"
+        [attr.aria-selected]="viewMode() === 'list'"
+        (click)="setView('list')"
+      >
+        Injury History
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-button"
+        [class.tab-button--active]="viewMode() === 'form'"
+        [attr.aria-selected]="viewMode() === 'form'"
+        (click)="startCreate()"
+      >
+        + Record Injury
+      </button>
+    </div>
+  </div>
+
+  @if (viewMode() === 'list') {
+    <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+      <label>
+        <span>Player ID</span>
+        <input
+          type="text"
+          formControlName="player_id"
+          placeholder="UUID"
+          autocomplete="off"
+        />
+      </label>
+
+      <label>
+        <span>Availability</span>
+        <select formControlName="availability_status">
+          <option value="">All availability</option>
+          <option value="available">Available</option>
+          <option value="questionable">Questionable</option>
+          <option value="doubtful">Doubtful</option>
+          <option value="out">Out</option>
+        </select>
+      </label>
+
+      <label>
+        <span>Rehabilitation</span>
+        <select formControlName="rehabilitation_status">
+          <option value="">All rehab</option>
+          <option value="none">None</option>
+          <option value="active">Active</option>
+          <option value="light_training">Light Training</option>
+          <option value="full_training">Full Training</option>
+          <option value="completed">Completed</option>
+        </select>
+      </label>
+
+      <label>
+        <span>Recovery</span>
+        <select formControlName="recovery_status">
+          <option value="">All recovery</option>
+          <option value="diagnosed">Diagnosed</option>
+          <option value="progressing">Progressing</option>
+          <option value="recurrent">Recurrent</option>
+          <option value="full">Full Recovery</option>
+        </select>
+      </label>
+
+      <label>
+        <span>From Date</span>
+        <input type="date" formControlName="from" />
+      </label>
+
+      <label>
+        <span>To Date</span>
+        <input type="date" formControlName="to" />
+      </label>
+
+      <label>
+        <span>Sort</span>
+        <select formControlName="sort">
+          <option value="-injury_date">Injury Date (Newest first)</option>
+          <option value="injury_date">Injury Date (Oldest first)</option>
+          <option value="-created_at">Created (Newest first)</option>
+          <option value="created_at">Created (Oldest first)</option>
+        </select>
+      </label>
+
+      <div class="filters__actions">
+        <button type="submit">Apply</button>
+        <button type="button" class="button--quiet" (click)="resetFilters()">Reset</button>
+      </div>
+    </form>
+
+    @if (selectedRecord(); as sel) {
+      <div class="detail-card">
+        <div class="detail-card__header">
+          <div>
+            <h3>Medical Record Details</h3>
+            <p class="meta">Record UUID: {{ sel.id }}</p>
+          </div>
+          <div class="detail-card__actions">
+            <button type="button" class="button" (click)="editRecord(sel)">Edit record</button>
+            <button type="button" class="button--quiet" (click)="closeDetail()">Close</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="label">Player UUID</span>
+            <span class="val mono">{{ sel.player_id }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Injury Type</span>
+            <span class="val">{{ sel.injury_type }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Injury Date</span>
+            <span class="val">{{ sel.injury_date }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Availability Status</span>
+            <span class="val">
+              <app-status-badge
+                [label]="formatStatus(sel.availability_status)"
+                [tone]="availabilityTone(sel.availability_status)"
+              />
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Rehabilitation Status</span>
+            <span class="val">
+              <app-status-badge
+                [label]="formatStatus(sel.rehabilitation_status)"
+                [tone]="rehabTone(sel.rehabilitation_status)"
+              />
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="label">Recovery Status</span>
+            <span class="val">
+              <app-status-badge
+                [label]="formatStatus(sel.recovery_status)"
+                [tone]="recoveryTone(sel.recovery_status)"
+              />
+            </span>
+          </div>
+        </div>
+
+        <div class="confidential-notes">
+          <p class="label">Diagnosis (Confidential)</p>
+          <p class="notes-content">{{ sel.diagnosis }}</p>
+
+          <p class="label">Medical Notes (Confidential)</p>
+          <p class="notes-content">{{ sel.medical_notes || 'No specific notes recorded.' }}</p>
+        </div>
+      </div>
+    }
+
+    @if (loading()) {
+      <app-loading-state message="Loading medical records…" />
+    } @else if (error(); as err) {
+      <app-error-state [error]="err" (retry)="loadList()" />
+    } @else if (listResult(); as res) {
+      @if (res.items.length === 0) {
+        <app-empty-state
+          title="No medical records found"
+          message="No records match current filter criteria. Record an injury to start tracking."
+        >
+          <button type="button" class="button" (click)="startCreate()">Record Injury</button>
+        </app-empty-state>
+      } @else {
+        <div class="table-wrap">
+          <table aria-label="Medical records">
+            <thead>
+              <tr>
+                <th scope="col">Player ID</th>
+                <th scope="col">Injury</th>
+                <th scope="col">Date</th>
+                <th scope="col">Availability</th>
+                <th scope="col">Rehabilitation</th>
+                <th scope="col">Recovery</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of res.items; track item.id) {
+                <tr>
+                  <td>
+                    <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
+                  </td>
+                  <td>
+                    <strong>{{ item.injury_type }}</strong>
+                  </td>
+                  <td>{{ item.injury_date }}</td>
+                  <td>
+                    <app-status-badge
+                      [label]="formatStatus(item.availability_status)"
+                      [tone]="availabilityTone(item.availability_status)"
+                    />
+                  </td>
+                  <td>
+                    <app-status-badge
+                      [label]="formatStatus(item.rehabilitation_status)"
+                      [tone]="rehabTone(item.rehabilitation_status)"
+                    />
+                  </td>
+                  <td>
+                    <app-status-badge
+                      [label]="formatStatus(item.recovery_status)"
+                      [tone]="recoveryTone(item.recovery_status)"
+                    />
+                  </td>
+                  <td class="actions">
+                    <button type="button" class="button--link" (click)="viewDetail(item)">View</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Medical pagination">
+          <button
+            type="button"
+            [disabled]="offset() === 0"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+          <span>
+            Showing {{ res.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of {{ res.total }}
+          </span>
+          <button
+            type="button"
+            [disabled]="offset() + res.items.length >= res.total"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    }
+  }
+
+  @if (viewMode() === 'form') {
+    <div class="form-section">
+      <div class="form-header">
+        <h2>{{ isEdit ? 'Update Medical Record' : 'Record New Injury' }}</h2>
+        <p class="lede">Update player availability, rehabilitation milestones, and clinical notes.</p>
+      </div>
+
+      @if (formError(); as fErr) {
+        <app-error-state [error]="fErr" />
+      }
+
+      <form class="medical-form" [formGroup]="medicalForm" (ngSubmit)="submitForm()">
+        <div class="form-grid">
+          @if (!isEdit) {
+            <label>
+              <span>Player ID *</span>
+              <input type="text" formControlName="player_id" placeholder="Player UUID" />
+              @if (errorMessage('player_id'); as msg) {
+                <span class="field-error">{{ msg }}</span>
+              }
+            </label>
+          }
+
+          <label>
+            <span>Injury Type *</span>
+            <input type="text" formControlName="injury_type" placeholder="e.g. Hamstring Strain" />
+            @if (errorMessage('injury_type'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Injury Date *</span>
+            <input type="date" formControlName="injury_date" />
+            @if (errorMessage('injury_date'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Availability Status *</span>
+            <select formControlName="availability_status">
+              <option value="available">Available (Full participation)</option>
+              <option value="questionable">Questionable (Day-to-day)</option>
+              <option value="doubtful">Doubtful (Late test)</option>
+              <option value="out">Out (Unavailable)</option>
+            </select>
+            @if (errorMessage('availability_status'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Rehabilitation Status *</span>
+            <select formControlName="rehabilitation_status">
+              <option value="none">None</option>
+              <option value="active">Active (Physiotherapy)</option>
+              <option value="light_training">Light Training (Non-contact)</option>
+              <option value="full_training">Full Training</option>
+              <option value="completed">Completed</option>
+            </select>
+            @if (errorMessage('rehabilitation_status'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+
+          <label>
+            <span>Recovery Status *</span>
+            <select formControlName="recovery_status">
+              <option value="diagnosed">Diagnosed (Initial)</option>
+              <option value="progressing">Progressing</option>
+              <option value="recurrent">Recurrent</option>
+              <option value="full">Full Recovery (Discharged)</option>
+            </select>
+            @if (errorMessage('recovery_status'); as msg) {
+              <span class="field-error">{{ msg }}</span>
+            }
+          </label>
+        </div>
+
+        <label class="full-width">
+          <span>Clinical Diagnosis * (Confidential)</span>
+          <textarea
+            formControlName="diagnosis"
+            rows="3"
+            placeholder="Detailed clinical diagnosis"
+          ></textarea>
+          @if (errorMessage('diagnosis'); as msg) {
+            <span class="field-error">{{ msg }}</span>
+          }
+        </label>
+
+        <label class="full-width">
+          <span>Medical &amp; Treatment Notes (Confidential)</span>
+          <textarea
+            formControlName="medical_notes"
+            rows="4"
+            placeholder="Rehabilitation protocol, medication, projected recovery timeline"
+          ></textarea>
+          @if (errorMessage('medical_notes'); as msg) {
+            <span class="field-error">{{ msg }}</span>
+          }
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Record Injury') }}
+          </button>
+          <button type="button" class="button--quiet" (click)="setView('list')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  }
+</section>
