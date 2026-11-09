@@ -566,12 +566,15 @@ Keyboard operation has not been recorded as a separate pass for every module.
 
 - [x] Compose stack healthy with seed data.
 - [x] Smoke passes; `/internal` is unreachable through the gateway.
-- [x] CI green on `main`.
+- [ ] CI green on `main`.
 
 **Observed (2026-11-10):** All eight containers are healthy; Player, Match,
 Performance, Medical, and Contract seed jobs completed; smoke checks all five
-list endpoints and passes. `dev` CI is pending the commit that contains these
-fixes; `main` remains green at `17f2760` until the merge.
+list endpoints and passes. PR #22 was squash-merged to `main` as `a3bd2b1`;
+the tree matches `dev` `79934de`. Travis build `279154962` for `main` is still
+queued behind stale builds, so the final CI-green check is not yet recorded.
+All local Go, integration, frontend, Compose, smoke, and browser checks passed
+before the merge.
 
 ### C5 — Exit
 
@@ -579,6 +582,7 @@ fixes; `main` remains green at `17f2760` until the merge.
 - [ ] The handoff states that auth, RBAC, audit, scanning, and deployment are
       not complete.
 
-**Observed (2026-11-10):** A's local review is complete. The Milestone 2
-integration pull request is #22 (`dev` → `main`). B's final review remains
-open; the handoff will state the M3+ gaps.
+**Observed (2026-11-10):** A's local review is complete. PR #22 (`dev` →
+`main`) was squash-merged as `a3bd2b1` with the documented administrator
+bypass; `dev` was retained. B's final review remains open; the handoff will
+state the M3+ gaps.
