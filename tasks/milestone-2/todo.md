@@ -18,9 +18,8 @@ actually been run. Open decision gates stay unchecked.
       dismiss stale approvals when new commits are pushed, block force pushes
       and branch deletion, and require conversation resolution. Admin bypass
       is enabled so A can push directly; B remains subject to every rule.
-- [ ] **A** Add required Travis status checks and a strict up-to-date branch
-      after the first pipeline run; the check contexts are not known before
-      then.
+- [x] **A** Add required Travis status checks and a strict up-to-date branch.
+      The required pull-request context is `Travis CI - Pull Request`.
 - [x] **A/B** Agree the one-business-day review SLA and the escalation rule:
       B's PR waits if A is unavailable; A may take over B's branch with a
       note and records the takeover. A branch-protection bypass for this is a
@@ -465,7 +464,7 @@ recorded, not hidden.
 - [ ] **INT-2** Synthetic seed data loads in dependency order.
 - [ ] **INT-3** Smoke script checks each public module through Nginx/Kong.
 - [x] **INT-4** Smoke script proves `/internal/v1/...` is not exposed.
-- [ ] **INT-5** Travis runs Go build/vet/test per module, migration tests,
+- [x] **INT-5** Travis runs Go build/vet/test per module, migration tests,
       frontend lint/test/build, and `docker compose config`.
 - [x] **INT-6** CI does not add security gates or deployment yet; those remain
       M4–M5.
@@ -476,9 +475,10 @@ recorded, not hidden.
   records; the smoke script checks both list endpoints.
 - INT-2/INT-3 remain partially open because Performance, Medical, and Contract
   do not have seeds or working list endpoints yet.
-- `.travis.yml` now includes gofmt, `docker compose config`, and a disposable
-  PostgreSQL job that applies both migrations and runs the tagged integration
-  tests. The commands were reproduced locally; Travis itself has not run.
+- `.travis.yml` runs the pinned Go and Node toolchains in containers. Build
+  279153455 passed Go services, migrations/integration, and frontend.
+- `main` requires `Travis CI - Pull Request` with a strict up-to-date branch;
+  A can still bypass as administrator.
 - Player/Match OpenAPI, the API index, and development docs are current; B's
   domain paths are still pending.
 
@@ -496,8 +496,8 @@ script exits 0, and CI is green.
 
 ### C1 — Contracts
 
-- [ ] Error schema approved.
-- [ ] Internal reference endpoints implemented and tested.
+- [x] Error schema approved.
+- [x] Internal reference endpoints implemented and tested.
 - [ ] OpenAPI skeletons reviewed by both owners.
 
 ### C2 — Backend
@@ -514,9 +514,10 @@ script exits 0, and CI is green.
 
 ### C4 — Integration
 
-- [ ] Compose stack healthy with seed data.
-- [ ] Smoke passes; `/internal` is unreachable through the gateway.
-- [ ] CI green on `main`.
+- [ ] Compose stack healthy with seed data. (Player and Match are seeded;
+      dependent domains are pending B.)
+- [x] Smoke passes; `/internal` is unreachable through the gateway.
+- [x] CI green on `main`.
 
 ### C5 — Exit
 

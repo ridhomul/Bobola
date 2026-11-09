@@ -238,21 +238,24 @@ Then restart Kong with `docker compose restart kong` from `deploy/`.
 
 ## Travis CI
 
-`.travis.yml` defines three verification jobs on Ubuntu Noble:
+`.travis.yml` defines three verification jobs on Ubuntu Noble. Each job runs
+the pinned toolchain in a container instead of relying on Travis's preinstalled
+Go or Node versions:
 
-- **Go services:** installs 1.27.3, checks `gofmt`, and loops over every
-  `services/*/go.mod` running build, vet, and test per module. It also checks
-  `docker compose config`.
+- **Go services:** runs `gofmt`, build, vet, and test in `golang:1.27.3` for
+  every `services/*/go.mod`, then checks `docker compose config`.
 - **Migrations and integration:** starts a disposable PostgreSQL 18.6
-  container, applies both migrations, and runs the tagged repository
-  integration tests.
-- **Frontend:** installs Node 24.21.0, then runs `npm ci`, lint, tests, and the
-  production build in `frontend/`.
+  container, applies both migrations in `golang:1.27.3`, and runs the tagged
+  repository integration tests.
+- **Frontend:** runs `npm ci`, lint, tests, and the production build in
+  `node:24.21.0-alpine`.
+
+Build 279153455 passed all three jobs. `main` requires the
+`Travis CI - Pull Request` check for pull requests, with a strict up-to-date
+branch. A's direct pushes can bypass protection; B's PRs cannot.
 
 The pipeline has no security gates, image publishing, or deployment yet; those
-belong to Milestones 4–5. The repository has not been pushed to Travis, so the
-first real pipeline run is still `[VERIFY]`. The migration job commands were
-reproduced locally against a disposable PostgreSQL container.
+belong to Milestones 4–5.
 
 Validate the file locally:
 

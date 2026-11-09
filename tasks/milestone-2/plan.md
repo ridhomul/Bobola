@@ -120,8 +120,8 @@ non-administrators: B needs a pull request and one approving review from A,
 and cannot push directly. A can bypass the review requirement, so A's own work
 relies on local checks and post-push CI. Force pushes and deletion are blocked
 for B; A can bypass them as administrator and must not do so without a
-documented reason. Required CI status checks are enabled after the first
-Travis run.
+documented reason. The `Travis CI - Pull Request` check is required for pull
+requests, with a strict up-to-date branch.
 
 ### 4.1 Prerequisites
 
@@ -131,15 +131,15 @@ Travis run.
       stale approvals when new commits are pushed, block force pushes and
       branch deletion, and require conversation resolution. Admin bypass is
       enabled so A can push directly; B remains subject to every rule.
-- [ ] Add required Travis status checks and a strict up-to-date branch after
-      the first pipeline run. The check contexts are not known before then.
+- [x] Add required Travis status checks and a strict up-to-date branch. The
+      required pull-request context is `Travis CI - Pull Request`.
 - [x] Do not add a CODEOWNERS rule. A owns most paths, so a CODEOWNERS
       requirement would demand A's approval on A's own pull requests and
       deadlock the repository.
 - [x] Record the merge rule: B never merges. A merges B's pull requests or
       pushes directly. GitHub cannot prevent a write collaborator from
       clicking merge after A's approval, so this remains a team rule.
-- [ ] Enable Travis for pull requests and pushes to `main`.
+- [x] Enable Travis for pull requests and pushes to `main`.
 - [x] Add `.github/pull_request_template.md` with scope, test evidence,
       security/data notes, and the pre-merge checklist.
 - [x] Agree the review SLA: one business day for A on B's pull requests.
