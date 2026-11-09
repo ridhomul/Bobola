@@ -5,39 +5,39 @@ language: minimal
 jobs:
   include:
     - name: Go services
-      language: go
-      go: "1.27.3"
+      language: minimal
       services:
         - docker
-      cache:
-        directories:
-          - "$HOME/go/pkg/mod"
-          - "$HOME/.cache/go-build"
       script:
         - |
           set -e
           for module in services/*/go.mod; do
             dir="$(dirname "$module")"
             echo "==> $dir"
-            (
-              cd "$dir"
-              test -z "$(gofmt -l .)"
-              go build ./...
-              go vet ./...
-              go test ./...
-            )
+            docker run --rm \
+              -v "$PWD/$dir:/src" \
+              -w /src \
+              -v "$HOME/go/pkg/mod:/go/pkg/mod" \
+              -v "$HOME/.cache/go-build:/root/.cache/go-build" \
+              golang:1.27.3 sh -c '
+                set -e
+                files="$(gofmt -l .)"
+                if [ -n "$files" ]; then
+                  echo "Unformatted Go files:"
+                  echo "$files"
+                  exit 1
+                fi
+                go build ./...
+                go vet ./...
+                go test ./...
+              '
           done
         - cd deploy && cp .env.example .env && docker compose config --quiet
 
     - name: Migrations and integration
-      language: go
-      go: "1.27.3"
+      language: minimal
       services:
         - docker
-      cache:
-        directories:
-          - "$HOME/go/pkg/mod"
-          - "$HOME/.cache/go-build"
       before_install:
         - docker run -d --name fcos-ci-pg -p 127.0.0.1:55432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=ci-admin -e POSTGRES_DB=postgres -e PLAYER_DB_PASSWORD=ci-player -e PERFORMANCE_DB_PASSWORD=ci-performance -e MATCH_DB_PASSWORD=ci-match -e MEDICAL_DB_PASSWORD=ci-medical -e CONTRACT_DB_PASSWORD=ci-contract -v "$PWD/deploy/postgres/init:/docker-entrypoint-initdb.d:ro" postgres:18.6
         - sleep 5
@@ -46,27 +46,40 @@ jobs:
       script:
         - |
           set -e
-          cd services/player
-          export DATABASE_URL='postgres://fcos_player:ci-player@127.0.0.1:55432/fcos_player?sslmode=disable'
-          go run ./cmd/migrate up
-          TEST_DATABASE_URL="$DATABASE_URL" go test -tags=integration ./internal/player
+          docker run --rm --network host \
+            -v "$PWD/services/player:/src" \
+            -w /src \
+            -v "$HOME/go/pkg/mod:/go/pkg/mod" \
+            -v "$HOME/.cache/go-build:/root/.cache/go-build" \
+            -e DATABASE_URL='postgres://fcos_player:ci-player@127.0.0.1:55432/fcos_player?sslmode=disable' \
+            -e TEST_DATABASE_URL='postgres://fcos_player:ci-player@127.0.0.1:55432/fcos_player?sslmode=disable' \
+            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/player'
 
-          cd ../match
-          export DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable'
-          go run ./cmd/migrate up
-          TEST_DATABASE_URL="$DATABASE_URL" go test -tags=integration ./internal/match
+          docker run --rm --network host \
+            -v "$PWD/services/match:/src" \
+            -w /src \
+            -v "$HOME/go/pkg/mod:/go/pkg/mod" \
+            -v "$HOME/.cache/go-build:/root/.cache/go-build" \
+            -e DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable' \
+            -e TEST_DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable' \
+            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/match'
       after_script:
         - docker rm -f fcos-ci-pg || true
 
     - name: Frontend
-      language: node_js
-      node_js: "24.21.0"
-      cache:
-        directories:
-          - "$HOME/.npm"
-      install:
-        - cd frontend && npm ci
+      language: minimal
+      services:
+        - docker
       script:
-        - cd frontend && npm run lint
-        - cd frontend && npm run test -- --watch=false
-        - cd frontend && npm run build
+        - |
+          docker run --rm \
+            -v "$PWD/frontend:/app" \
+            -w /app \
+            -v "$HOME/.npm:/root/.npm" \
+            node:24.21.0-alpine sh -c '
+              set -e
+              npm ci
+              npm run lint
+              npm run test -- --watch=false
+              npm run build
+            '
