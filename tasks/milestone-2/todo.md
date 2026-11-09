@@ -108,9 +108,9 @@ against the Compose database. Repository integration tests cover both services.
 
 ### G5: Performance metrics
 
-- [ ] **B** Define passing statistics, defensive statistics, and any additional
+- [x] **B** Define passing statistics, defensive statistics, and any additional
       approved metrics.
-- [ ] **B** Define what "period" means for filtering and summaries.
+- [x] **B** Define what "period" means for filtering and summaries.
 - [ ] **A** Review the definitions against the PRD and ADR-0007.
 - [ ] **A** Obtain product-owner approval before the Performance migration.
 
