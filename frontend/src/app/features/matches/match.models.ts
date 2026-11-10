@@ -1,9 +1,4 @@
-export type MatchStatus =
-  | 'scheduled'
-  | 'live'
-  | 'completed'
-  | 'postponed'
-  | 'cancelled';
+export type MatchStatus = 'scheduled' | 'live' | 'completed' | 'postponed' | 'cancelled';
 
 export type HomeAway = 'home' | 'away';
 

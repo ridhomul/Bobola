@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
+	"github.com/ridhomul/Bobola/services/player/internal/policy"
 )
 
 const maxPlayerBodyBytes = 1 << 20
@@ -58,6 +59,10 @@ func (s *Server) handleListPlayers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.requirePermission(w, r, policy.PlayerRead) {
+		return
+	}
+
 	filter, err := parsePlayerListFilter(r)
 	if err != nil {
 		s.writeValidationError(w, r, err)
@@ -87,6 +92,10 @@ func (s *Server) handleCreatePlayer(w http.ResponseWriter, r *http.Request) {
 	if s.players == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Player data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.PlayerCreate) {
 		return
 	}
 
@@ -132,6 +141,10 @@ func (s *Server) handleGetPlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.requirePlayerRead(w, r, id) {
+		return
+	}
+
 	found, err := s.players.GetByID(r.Context(), id)
 	if err != nil {
 		s.writePlayerStoreError(w, r, "get player", err)
@@ -153,6 +166,10 @@ func (s *Server) handleUpdatePlayer(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
 			"Invalid player ID",
 			[]errorDetail{{Field: "id", Reason: "invalid_format"}})
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.PlayerUpdate) {
 		return
 	}
 
@@ -193,6 +210,10 @@ func (s *Server) handleArchivePlayer(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
 			"Invalid player ID",
 			[]errorDetail{{Field: "id", Reason: "invalid_format"}})
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.PlayerArchive) {
 		return
 	}
 

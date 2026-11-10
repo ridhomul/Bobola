@@ -68,9 +68,14 @@ func (f *fakeMatchStore) List(_ context.Context, filter match.ListFilter) (match
 	return f.list, f.listErr
 }
 
-type fakeAuthValidator struct{}
+type fakeAuthValidator struct {
+	principal *auth.Principal
+}
 
-func (fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+func (f fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+	if f.principal != nil {
+		return *f.principal, nil
+	}
 	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
 }
 
@@ -82,6 +87,10 @@ func newAuthenticatedRequest(method, target string, body io.Reader) *http.Reques
 
 func newTestServer(pinger Pinger, matches MatchStore) *Server {
 	return New(pinger, matches, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+func newTestServerWithPrincipal(pinger Pinger, matches MatchStore, principal auth.Principal) *Server {
+	return New(pinger, matches, fakeAuthValidator{principal: &principal}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 const contentTypeJSON = "application/json; charset=utf-8"

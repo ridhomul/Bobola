@@ -335,7 +335,7 @@ tbody tr:last-child td {
   gap: var(--space-3);
 }
 
-.form-actions button[type="submit"] {
+.form-actions button[type='submit'] {
   padding: var(--space-2) var(--space-4);
   border: 0;
   border-radius: var(--radius-sm);

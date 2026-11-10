@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -51,8 +48,7 @@ describe('PlayerFormPage', () => {
     component.submit();
 
     const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === '/api/v1/players' && candidate.method === 'POST',
+      (candidate) => candidate.url === '/api/v1/players' && candidate.method === 'POST',
     );
     request.flush(
       {
@@ -88,8 +84,7 @@ describe('PlayerFormPage', () => {
     component.submit();
 
     const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === '/api/v1/players' && candidate.method === 'POST',
+      (candidate) => candidate.url === '/api/v1/players' && candidate.method === 'POST',
     );
     request.flush(
       {

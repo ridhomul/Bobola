@@ -1,17 +1,8 @@
-export type PlayerPosition =
-  | 'goalkeeper'
-  | 'defender'
-  | 'midfielder'
-  | 'forward';
+export type PlayerPosition = 'goalkeeper' | 'defender' | 'midfielder' | 'forward';
 
 export type DominantFoot = 'left' | 'right' | 'both';
 
-export type ClubStatus =
-  | 'active'
-  | 'loaned_out'
-  | 'suspended'
-  | 'retired'
-  | 'released';
+export type ClubStatus = 'active' | 'loaned_out' | 'suspended' | 'retired' | 'released';
 
 export interface Player {
   readonly id: string;

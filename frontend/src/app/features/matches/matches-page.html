@@ -5,7 +5,9 @@
       <h1 id="matches-title">Match management</h1>
       <p class="lede">Review fixtures, results, and match history.</p>
     </div>
-    <a class="button" routerLink="/matches/new">Add match</a>
+    @if (permissions.can('match:create')) {
+      <a class="button" routerLink="/matches/new">Add match</a>
+    }
   </div>
 
   <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
@@ -23,9 +25,7 @@
 
     <label>
       <span>Status</span>
-      <select formControlName="match_status"
-        id="matches-status"
-        name="match_status">
+      <select formControlName="match_status" id="matches-status" name="match_status">
         <option value="">All statuses</option>
         <option value="scheduled">Scheduled</option>
         <option value="live">Live</option>
@@ -37,9 +37,7 @@
 
     <label>
       <span>Home / away</span>
-      <select formControlName="home_away"
-        id="matches-home-away"
-        name="home_away">
+      <select formControlName="home_away" id="matches-home-away" name="home_away">
         <option value="">Both</option>
         <option value="home">Home</option>
         <option value="away">Away</option>
@@ -48,23 +46,17 @@
 
     <label>
       <span>From</span>
-      <input type="date" formControlName="from"
-        id="matches-from"
-        name="from" />
+      <input type="date" formControlName="from" id="matches-from" name="from" />
     </label>
 
     <label>
       <span>To</span>
-      <input type="date" formControlName="to"
-        id="matches-to"
-        name="to" />
+      <input type="date" formControlName="to" id="matches-to" name="to" />
     </label>
 
     <div class="filters__actions">
       <button type="submit">Apply</button>
-      <button type="button" class="button--quiet" (click)="resetFilters()">
-        Reset
-      </button>
+      <button type="button" class="button--quiet" (click)="resetFilters()">Reset</button>
     </div>
   </form>
 
@@ -78,7 +70,9 @@
         title="No matches found"
         message="Try a different filter or add the first match."
       >
-        <a class="button" routerLink="/matches/new">Add match</a>
+        @if (permissions.can('match:create')) {
+          <a class="button" routerLink="/matches/new">Add match</a>
+        }
       </app-empty-state>
     } @else {
       <div class="table-wrap">
@@ -124,18 +118,10 @@
       </div>
 
       <nav class="pagination" aria-label="Match pages">
-        <button
-          type="button"
-          [disabled]="offset() === 0"
-          (click)="previousPage()"
-        >
-          Previous
-        </button>
+        <button type="button" [disabled]="offset() === 0" (click)="previousPage()">Previous</button>
         <span>
-          Showing {{ result.items.length === 0 ? 0 : offset() + 1 }}–{{
-            pageEnd()
-          }}
-          of {{ result.total }}
+          Showing {{ result.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of
+          {{ result.total }}
         </span>
         <button
           type="button"

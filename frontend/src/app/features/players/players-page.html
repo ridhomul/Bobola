@@ -5,7 +5,9 @@
       <h1 id="players-title">Player management</h1>
       <p class="lede">Search, filter, and maintain the club's player profiles.</p>
     </div>
-    <a class="button" routerLink="/players/new">Add player</a>
+    @if (permissions.can('player:create')) {
+      <a class="button" routerLink="/players/new">Add player</a>
+    }
   </div>
 
   <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
@@ -23,9 +25,7 @@
 
     <label>
       <span>Position</span>
-      <select formControlName="position"
-        id="players-position"
-        name="position">
+      <select formControlName="position" id="players-position" name="position">
         <option value="">All positions</option>
         <option value="goalkeeper">Goalkeeper</option>
         <option value="defender">Defender</option>
@@ -36,9 +36,7 @@
 
     <label>
       <span>Status</span>
-      <select formControlName="current_club_status"
-        id="players-status"
-        name="current_club_status">
+      <select formControlName="current_club_status" id="players-status" name="current_club_status">
         <option value="">All statuses</option>
         <option value="active">Active</option>
         <option value="loaned_out">Loaned out</option>
@@ -50,9 +48,7 @@
 
     <label>
       <span>Archived</span>
-      <select formControlName="archived"
-        id="players-archived"
-        name="archived">
+      <select formControlName="archived" id="players-archived" name="archived">
         <option value="false">Active records</option>
         <option value="true">Archived only</option>
         <option value="all">All records</option>
@@ -61,9 +57,7 @@
 
     <div class="filters__actions">
       <button type="submit">Apply</button>
-      <button type="button" class="button--quiet" (click)="resetFilters()">
-        Reset
-      </button>
+      <button type="button" class="button--quiet" (click)="resetFilters()">Reset</button>
     </div>
   </form>
 
@@ -77,7 +71,9 @@
         title="No players found"
         message="Try a different filter or add the first player profile."
       >
-        <a class="button" routerLink="/players/new">Add player</a>
+        @if (permissions.can('player:create')) {
+          <a class="button" routerLink="/players/new">Add player</a>
+        }
       </app-empty-state>
     } @else {
       <div class="table-wrap">
@@ -128,18 +124,10 @@
       </div>
 
       <nav class="pagination" aria-label="Player pages">
-        <button
-          type="button"
-          [disabled]="offset() === 0"
-          (click)="previousPage()"
-        >
-          Previous
-        </button>
+        <button type="button" [disabled]="offset() === 0" (click)="previousPage()">Previous</button>
         <span>
-          Showing {{ result.items.length === 0 ? 0 : offset() + 1 }}–{{
-            pageEnd()
-          }}
-          of {{ result.total }}
+          Showing {{ result.items.length === 0 ? 0 : offset() + 1 }}–{{ pageEnd() }} of
+          {{ result.total }}
         </span>
         <button
           type="button"

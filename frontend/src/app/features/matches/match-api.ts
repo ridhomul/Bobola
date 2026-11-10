@@ -1,12 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
-import {
-  Match,
-  MatchInput,
-  MatchList,
-  MatchListQuery,
-} from './match.models';
+import { Match, MatchInput, MatchList, MatchListQuery } from './match.models';
 
 @Injectable({ providedIn: 'root' })
 export class MatchApi {

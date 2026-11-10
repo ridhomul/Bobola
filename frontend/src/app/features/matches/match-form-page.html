@@ -6,9 +6,7 @@
     <h1 id="match-form-title">
       {{ isEdit ? 'Edit match' : 'Add match' }}
     </h1>
-    <p class="lede">
-      Use the approved status flow. A completed match requires a final score.
-    </p>
+    <p class="lede">Use the approved status flow. A completed match requires a final score.</p>
   </div>
 
   @if (loading()) {
@@ -21,9 +19,13 @@
     <form class="form" [formGroup]="form" (ngSubmit)="submit()">
       <label class="field field--wide">
         <span>Opponent *</span>
-        <input type="text" formControlName="opponent"
+        <input
+          type="text"
+          formControlName="opponent"
           id="match-opponent"
-          name="opponent" maxlength="120" />
+          name="opponent"
+          maxlength="120"
+        />
         @if (form.controls.opponent.touched && form.controls.opponent.invalid) {
           <span class="error">Enter the opponent.</span>
         }
@@ -34,13 +36,14 @@
 
       <label class="field">
         <span>Competition *</span>
-        <input type="text" formControlName="competition"
+        <input
+          type="text"
+          formControlName="competition"
           id="match-competition"
-          name="competition" maxlength="120" />
-        @if (
-          form.controls.competition.touched &&
-          form.controls.competition.invalid
-        ) {
+          name="competition"
+          maxlength="120"
+        />
+        @if (form.controls.competition.touched && form.controls.competition.invalid) {
           <span class="error">Enter the competition.</span>
         }
         @if (serverErrors()['competition']; as reason) {
@@ -57,10 +60,7 @@
           name="match_date"
           [attr.max]="showScore ? today : null"
         />
-        @if (
-          form.controls.match_date.touched &&
-          form.controls.match_date.invalid
-        ) {
+        @if (form.controls.match_date.touched && form.controls.match_date.invalid) {
           <span class="error">Select the match date.</span>
         }
         @if (serverErrors()['match_date']; as reason) {
@@ -70,9 +70,7 @@
 
       <label class="field">
         <span>Venue</span>
-        <input type="text" formControlName="venue"
-          id="match-venue"
-          name="venue" maxlength="200" />
+        <input type="text" formControlName="venue" id="match-venue" name="venue" maxlength="200" />
         @if (serverErrors()['venue']; as reason) {
           <span class="error">{{ errorMessage(reason) }}</span>
         }
@@ -80,9 +78,7 @@
 
       <label class="field">
         <span>Home / away *</span>
-        <select formControlName="home_away"
-          id="match-home-away"
-          name="home_away">
+        <select formControlName="home_away" id="match-home-away" name="home_away">
           <option value="">Select a side</option>
           <option value="home">Home</option>
           <option value="away">Away</option>
@@ -94,9 +90,7 @@
 
       <label class="field">
         <span>Status *</span>
-        <select formControlName="match_status"
-          id="match-status"
-          name="match_status">
+        <select formControlName="match_status" id="match-status" name="match_status">
           <option value="scheduled">Scheduled</option>
           <option value="live">Live</option>
           <option value="completed">Completed</option>

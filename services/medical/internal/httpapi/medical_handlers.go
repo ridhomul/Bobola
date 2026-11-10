@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/medical/internal/auth"
 	"github.com/ridhomul/Bobola/services/medical/internal/medical"
+	"github.com/ridhomul/Bobola/services/medical/internal/policy"
 	"github.com/ridhomul/Bobola/services/medical/internal/reference"
 )
 
@@ -63,10 +65,39 @@ func newMedicalResponse(m medical.MedicalRecord) medicalResponse {
 	}
 }
 
+type medicalSummaryResponse struct {
+	ID                 string `json:"id"`
+	PlayerID           string `json:"player_id"`
+	AvailabilityStatus string `json:"availability_status"`
+	RecoveryStatus     string `json:"recovery_status"`
+	UpdatedAt          string `json:"updated_at"`
+}
+
+type medicalSummaryListResponse struct {
+	Items  []medicalSummaryResponse `json:"items"`
+	Total  int                      `json:"total"`
+	Limit  int                      `json:"limit"`
+	Offset int                      `json:"offset"`
+}
+
+func newMedicalSummaryResponse(m medical.MedicalRecord) medicalSummaryResponse {
+	return medicalSummaryResponse{
+		ID:                 m.ID.String(),
+		PlayerID:           m.PlayerID.String(),
+		AvailabilityStatus: string(m.AvailabilityStatus),
+		RecoveryStatus:     string(m.RecoveryStatus),
+		UpdatedAt:          m.UpdatedAt.UTC().Format(time.RFC3339),
+	}
+}
+
 func (s *Server) handleCreateMedicalRecord(w http.ResponseWriter, r *http.Request) {
 	if s.store == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Medical data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.MedicalWrite) {
 		return
 	}
 
@@ -178,9 +209,21 @@ func (s *Server) handleGetMedicalRecord(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return
+	}
+
 	item, err := s.store.GetByID(r.Context(), id)
 	if errors.Is(err, medical.ErrNotFound) {
-		s.respondError(w, r, http.StatusNotFound, "not_found", "Medical record not found", nil)
+		if s.authorizer.Can(principal, policy.MedicalRead) || s.authorizer.Can(principal, policy.MedicalSummary) {
+			s.respondError(w, r, http.StatusNotFound, "not_found", "Medical record not found", nil)
+			return
+		}
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
 		return
 	}
 	if err != nil {
@@ -190,13 +233,28 @@ func (s *Server) handleGetMedicalRecord(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	s.respond(w, http.StatusOK, newMedicalResponse(item))
+	switch {
+	case s.authorizer.Can(principal, policy.MedicalRead):
+		s.respond(w, http.StatusOK, newMedicalResponse(item))
+	case s.authorizer.Can(principal, policy.MedicalSummary):
+		s.respond(w, http.StatusOK, newMedicalSummaryResponse(item))
+	case s.authorizer.Can(principal, policy.MedicalOwn) &&
+		principal.PlayerID != nil && *principal.PlayerID == item.PlayerID:
+		s.respond(w, http.StatusOK, newMedicalResponse(item))
+	default:
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+	}
 }
 
 func (s *Server) handleUpdateMedicalRecord(w http.ResponseWriter, r *http.Request) {
 	if s.store == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Medical data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.MedicalWrite) {
 		return
 	}
 
@@ -302,11 +360,49 @@ func (s *Server) handleListMedicalRecords(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return
+	}
+	full := s.authorizer.Can(principal, policy.MedicalRead)
+	summary := s.authorizer.Can(principal, policy.MedicalSummary)
+	own := s.authorizer.Can(principal, policy.MedicalOwn)
+	if !full && !summary {
+		if !own || principal.PlayerID == nil {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
+		if filter.PlayerID == nil {
+			filter.PlayerID = principal.PlayerID
+		} else if *filter.PlayerID != *principal.PlayerID {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
+	}
+
 	result, err := s.store.List(r.Context(), filter)
 	if err != nil {
 		s.logger.Error("list medical records", "error", err, "request_id", requestIDFromContext(r.Context()))
 		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
 			"Internal server error", nil)
+		return
+	}
+
+	if summary && !full {
+		items := make([]medicalSummaryResponse, 0, len(result.Records))
+		for _, m := range result.Records {
+			items = append(items, newMedicalSummaryResponse(m))
+		}
+		s.respond(w, http.StatusOK, medicalSummaryListResponse{
+			Items:  items,
+			Total:  result.Total,
+			Limit:  filter.Limit,
+			Offset: filter.Offset,
+		})
 		return
 	}
 

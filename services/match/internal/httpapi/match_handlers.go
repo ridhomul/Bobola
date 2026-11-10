@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
+	"github.com/ridhomul/Bobola/services/match/internal/policy"
 )
 
 const maxMatchBodyBytes = 1 << 20
@@ -54,6 +55,10 @@ func (s *Server) handleListMatches(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.requirePermission(w, r, policy.MatchRead) {
+		return
+	}
+
 	filter, err := parseMatchListFilter(r)
 	if err != nil {
 		s.writeMatchValidationError(w, r, err)
@@ -83,6 +88,10 @@ func (s *Server) handleCreateMatch(w http.ResponseWriter, r *http.Request) {
 	if s.matches == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Match data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.MatchCreate) {
 		return
 	}
 
@@ -119,6 +128,10 @@ func (s *Server) handleGetMatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.requirePermission(w, r, policy.MatchRead) {
+		return
+	}
+
 	id, ok := canonicalMatchID(r.PathValue("id"))
 	if !ok {
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
@@ -140,6 +153,10 @@ func (s *Server) handleUpdateMatch(w http.ResponseWriter, r *http.Request) {
 	if s.matches == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Match data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.MatchUpdate) {
 		return
 	}
 

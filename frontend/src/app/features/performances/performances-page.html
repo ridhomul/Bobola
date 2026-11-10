@@ -28,16 +28,18 @@
       >
         Summary
       </button>
-      <button
-        type="button"
-        role="tab"
-        class="tab-button"
-        [class.tab-button--active]="viewMode() === 'form'"
-        [attr.aria-selected]="viewMode() === 'form'"
-        (click)="setView('form')"
-      >
-        + Record Match
-      </button>
+      @if (permissions.can('performance:create')) {
+        <button
+          type="button"
+          role="tab"
+          class="tab-button"
+          [class.tab-button--active]="viewMode() === 'form'"
+          [attr.aria-selected]="viewMode() === 'form'"
+          (click)="setView('form')"
+        >
+          + Record Match
+        </button>
+      }
     </div>
   </div>
 

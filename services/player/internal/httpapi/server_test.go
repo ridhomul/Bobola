@@ -87,14 +87,23 @@ func (f *fakePlayerStore) List(_ context.Context, filter player.ListFilter) (pla
 	return f.list, f.listErr
 }
 
-type fakeAuthValidator struct{}
+type fakeAuthValidator struct {
+	principal *auth.Principal
+}
 
-func (fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+func (f fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+	if f.principal != nil {
+		return *f.principal, nil
+	}
 	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
 }
 
 func newTestServer(pinger Pinger, players PlayerStore) *Server {
 	return New(pinger, players, nil, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+func newTestServerWithPrincipal(pinger Pinger, players PlayerStore, principal auth.Principal) *Server {
+	return New(pinger, players, nil, fakeAuthValidator{principal: &principal}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func newAuthenticatedRequest(method, target string, body io.Reader) *http.Request {

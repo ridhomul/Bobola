@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-03
 - **Supersedes:** none
+- **Partially superseded by:** [ADR-0015](0015-m3-rbac-summaries.md) for
+  own-contract summary access and medical-summary fields
 
 ## Context
 

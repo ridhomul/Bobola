@@ -1,14 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
@@ -18,20 +13,14 @@ import { Match, MatchList, MatchStatus } from './match.models';
 
 @Component({
   selector: 'app-matches-page',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    StatusBadge,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './matches-page.html',
   styleUrl: './matches-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchesPage implements OnInit {
   private readonly matchApi = inject(MatchApi);
+  readonly permissions = inject(PermissionsService);
 
   readonly loading = signal(false);
   readonly error = signal<ApiError | null>(null);

@@ -1,13 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
 import { StatusBadge, StatusTone } from '../../shared/ui/status-badge/status-badge';
@@ -24,6 +19,7 @@ import { Match, MatchStatus } from './match.models';
 export class MatchDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly matchApi = inject(MatchApi);
+  readonly permissions = inject(PermissionsService);
 
   readonly loading = signal(false);
   readonly error = signal<ApiError | null>(null);

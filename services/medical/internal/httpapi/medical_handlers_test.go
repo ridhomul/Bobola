@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/medical/internal/auth"
 	"github.com/ridhomul/Bobola/services/medical/internal/medical"
 	"github.com/ridhomul/Bobola/services/medical/internal/reference"
 )
@@ -65,6 +66,11 @@ func (m *mockValidator) ValidatePlayer(ctx context.Context, id uuid.UUID) (refer
 func newHandlerTestServer(store Store, validator reference.Validator) *Server {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	return New(nil, store, validator, fakeAuthValidator{}, logger)
+}
+
+func newHandlerTestServerWithPrincipal(store Store, validator reference.Validator, principal auth.Principal) *Server {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	return New(nil, store, validator, fakeAuthValidator{principal: &principal}, logger)
 }
 
 func TestHandleCreateMedicalRecord_Success(t *testing.T) {

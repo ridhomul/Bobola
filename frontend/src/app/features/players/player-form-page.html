@@ -7,8 +7,7 @@
       {{ isEdit ? 'Edit player' : 'Add player' }}
     </h1>
     <p class="lede">
-      Server validation is authoritative. Fields marked required must be
-      completed.
+      Server validation is authoritative. Fields marked required must be completed.
     </p>
   </div>
 
@@ -47,10 +46,7 @@
           name="date_of_birth"
           [max]="today"
         />
-        @if (
-          form.controls.date_of_birth.touched &&
-          form.controls.date_of_birth.invalid
-        ) {
+        @if (form.controls.date_of_birth.touched && form.controls.date_of_birth.invalid) {
           <span class="error">Select a date of birth.</span>
         }
         @if (serverErrors()['date_of_birth']; as reason) {
@@ -70,10 +66,7 @@
           autocomplete="country"
           placeholder="ID"
         />
-        @if (
-          form.controls.nationality.touched &&
-          form.controls.nationality.invalid
-        ) {
+        @if (form.controls.nationality.touched && form.controls.nationality.invalid) {
           <span class="error">Use a two-letter country code.</span>
         }
         @if (serverErrors()['nationality']; as reason) {
@@ -83,9 +76,7 @@
 
       <label class="field">
         <span>Position *</span>
-        <select formControlName="position"
-          id="player-position"
-          name="position">
+        <select formControlName="position" id="player-position" name="position">
           <option value="">Select a position</option>
           <option value="goalkeeper">Goalkeeper</option>
           <option value="defender">Defender</option>
@@ -99,9 +90,7 @@
 
       <label class="field">
         <span>Dominant foot *</span>
-        <select formControlName="dominant_foot"
-          id="player-dominant-foot"
-          name="dominant_foot">
+        <select formControlName="dominant_foot" id="player-dominant-foot" name="dominant_foot">
           <option value="">Select a foot</option>
           <option value="left">Left</option>
           <option value="right">Right</option>
@@ -114,9 +103,14 @@
 
       <label class="field">
         <span>Height (cm)</span>
-        <input type="number" formControlName="height_cm"
+        <input
+          type="number"
+          formControlName="height_cm"
           id="player-height-cm"
-          name="height_cm" min="100" max="250" />
+          name="height_cm"
+          min="100"
+          max="250"
+        />
         @if (serverErrors()['height_cm']; as reason) {
           <span class="error">{{ errorMessage(reason) }}</span>
         }
@@ -155,9 +149,11 @@
 
       <label class="field">
         <span>Club status *</span>
-        <select formControlName="current_club_status"
+        <select
+          formControlName="current_club_status"
           id="player-club-status"
-          name="current_club_status">
+          name="current_club_status"
+        >
           <option value="active">Active</option>
           <option value="loaned_out">Loaned out</option>
           <option value="suspended">Suspended</option>

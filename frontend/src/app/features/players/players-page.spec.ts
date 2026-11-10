@@ -1,10 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ClerkService } from '../../core/auth/clerk.service';
 import { PlayersPage } from './players-page';
 import { Player } from './player.models';
 
@@ -35,6 +34,10 @@ describe('PlayersPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        {
+          provide: ClerkService,
+          useValue: { role: signal('admin'), playerId: signal(null) },
+        },
       ],
     });
     httpMock = TestBed.inject(HttpTestingController);
@@ -50,9 +53,7 @@ describe('PlayersPage', () => {
 
     expect(fixture.nativeElement.querySelector('app-loading-state')).toBeTruthy();
 
-    const request = httpMock.expectOne(
-      (candidate) => candidate.url === '/api/v1/players',
-    );
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/v1/players');
     request.flush({ items: [], total: 0, limit: 20, offset: 0 });
     fixture.detectChanges();
 
@@ -63,9 +64,7 @@ describe('PlayersPage', () => {
     const fixture = TestBed.createComponent(PlayersPage);
     fixture.detectChanges();
 
-    const request = httpMock.expectOne(
-      (candidate) => candidate.url === '/api/v1/players',
-    );
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/v1/players');
     request.flush({ items: [player], total: 1, limit: 20, offset: 0 });
     fixture.detectChanges();
 
@@ -79,9 +78,7 @@ describe('PlayersPage', () => {
     const fixture = TestBed.createComponent(PlayersPage);
     fixture.detectChanges();
 
-    const request = httpMock.expectOne(
-      (candidate) => candidate.url === '/api/v1/players',
-    );
+    const request = httpMock.expectOne((candidate) => candidate.url === '/api/v1/players');
     request.flush(
       {
         error: {

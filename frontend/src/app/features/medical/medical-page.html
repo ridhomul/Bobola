@@ -16,16 +16,18 @@
       >
         Injury History
       </button>
-      <button
-        type="button"
-        role="tab"
-        class="tab-button"
-        [class.tab-button--active]="viewMode() === 'form'"
-        [attr.aria-selected]="viewMode() === 'form'"
-        (click)="startCreate()"
-      >
-        + Record Injury
-      </button>
+      @if (permissions.can('medical:write')) {
+        <button
+          type="button"
+          role="tab"
+          class="tab-button"
+          [class.tab-button--active]="viewMode() === 'form'"
+          [attr.aria-selected]="viewMode() === 'form'"
+          (click)="startCreate()"
+        >
+          + Record Injury
+        </button>
+      }
     </div>
   </div>
 
@@ -108,7 +110,9 @@
             <p class="meta">Record UUID: {{ sel.id }}</p>
           </div>
           <div class="detail-card__actions">
-            <button type="button" class="button" (click)="editRecord(sel)">Edit record</button>
+            @if (permissions.can('medical:write')) {
+              <button type="button" class="button" (click)="editRecord(sel)">Edit record</button>
+            }
             <button type="button" class="button--quiet" (click)="closeDetail()">Close</button>
           </div>
         </div>
@@ -118,14 +122,16 @@
             <span class="label">Player UUID</span>
             <span class="val mono">{{ sel.player_id }}</span>
           </div>
-          <div class="stat-box">
-            <span class="label">Injury Type</span>
-            <span class="val">{{ sel.injury_type }}</span>
-          </div>
-          <div class="stat-box">
-            <span class="label">Injury Date</span>
-            <span class="val">{{ sel.injury_date }}</span>
-          </div>
+          @if (canReadFull()) {
+            <div class="stat-box">
+              <span class="label">Injury Type</span>
+              <span class="val">{{ sel.injury_type }}</span>
+            </div>
+            <div class="stat-box">
+              <span class="label">Injury Date</span>
+              <span class="val">{{ sel.injury_date }}</span>
+            </div>
+          }
           <div class="stat-box">
             <span class="label">Availability Status</span>
             <span class="val">
@@ -135,15 +141,17 @@
               />
             </span>
           </div>
-          <div class="stat-box">
-            <span class="label">Rehabilitation Status</span>
-            <span class="val">
-              <app-status-badge
-                [label]="formatStatus(sel.rehabilitation_status)"
-                [tone]="rehabTone(sel.rehabilitation_status)"
-              />
-            </span>
-          </div>
+          @if (canReadFull()) {
+            <div class="stat-box">
+              <span class="label">Rehabilitation Status</span>
+              <span class="val">
+                <app-status-badge
+                  [label]="formatStatus(sel.rehabilitation_status ?? '—')"
+                  [tone]="rehabTone(sel.rehabilitation_status ?? 'not_required')"
+                />
+              </span>
+            </div>
+          }
           <div class="stat-box">
             <span class="label">Recovery Status</span>
             <span class="val">
@@ -155,13 +163,15 @@
           </div>
         </div>
 
-        <div class="confidential-notes">
-          <p class="label">Diagnosis (Confidential)</p>
-          <p class="notes-content">{{ sel.diagnosis }}</p>
+        @if (canReadFull()) {
+          <div class="confidential-notes">
+            <p class="label">Diagnosis (Confidential)</p>
+            <p class="notes-content">{{ sel.diagnosis }}</p>
 
-          <p class="label">Medical Notes (Confidential)</p>
-          <p class="notes-content">{{ sel.medical_notes || 'No specific notes recorded.' }}</p>
-        </div>
+            <p class="label">Medical Notes (Confidential)</p>
+            <p class="notes-content">{{ sel.medical_notes || 'No specific notes recorded.' }}</p>
+          </div>
+        }
       </div>
     }
 
@@ -175,7 +185,9 @@
           title="No medical records found"
           message="No records match current filter criteria. Record an injury to start tracking."
         >
-          <button type="button" class="button" (click)="startCreate()">Record Injury</button>
+          @if (permissions.can('medical:write')) {
+            <button type="button" class="button" (click)="startCreate()">Record Injury</button>
+          }
         </app-empty-state>
       } @else {
         <div class="table-wrap">
@@ -183,10 +195,14 @@
             <thead>
               <tr>
                 <th scope="col">Player ID</th>
-                <th scope="col">Injury</th>
-                <th scope="col">Date</th>
+                @if (canReadFull()) {
+                  <th scope="col">Injury</th>
+                  <th scope="col">Date</th>
+                }
                 <th scope="col">Availability</th>
-                <th scope="col">Rehabilitation</th>
+                @if (canReadFull()) {
+                  <th scope="col">Rehabilitation</th>
+                }
                 <th scope="col">Recovery</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
@@ -197,22 +213,26 @@
                   <td>
                     <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
                   </td>
-                  <td>
-                    <strong>{{ item.injury_type }}</strong>
-                  </td>
-                  <td>{{ item.injury_date }}</td>
+                  @if (canReadFull()) {
+                    <td>
+                      <strong>{{ item.injury_type }}</strong>
+                    </td>
+                    <td>{{ item.injury_date }}</td>
+                  }
                   <td>
                     <app-status-badge
                       [label]="formatStatus(item.availability_status)"
                       [tone]="availabilityTone(item.availability_status)"
                     />
                   </td>
-                  <td>
-                    <app-status-badge
-                      [label]="formatStatus(item.rehabilitation_status)"
-                      [tone]="rehabTone(item.rehabilitation_status)"
-                    />
-                  </td>
+                  @if (canReadFull()) {
+                    <td>
+                      <app-status-badge
+                        [label]="formatStatus(item.rehabilitation_status ?? '—')"
+                        [tone]="rehabTone(item.rehabilitation_status ?? 'not_required')"
+                      />
+                    </td>
+                  }
                   <td>
                     <app-status-badge
                       [label]="formatStatus(item.recovery_status)"

@@ -16,6 +16,7 @@ import (
 	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/photo"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
+	"github.com/ridhomul/Bobola/services/player/internal/policy"
 )
 
 // Pinger is the readiness dependency used by the service.
@@ -37,11 +38,12 @@ type PlayerStore interface {
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
-	pinger    Pinger
-	players   PlayerStore
-	photos    photo.Store
-	validator auth.Validator
-	logger    *slog.Logger
+	pinger     Pinger
+	players    PlayerStore
+	photos     photo.Store
+	validator  auth.Validator
+	authorizer policy.Authorizer
+	logger     *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
@@ -53,11 +55,12 @@ func New(pinger Pinger, players PlayerStore, photos photo.Store, validator auth.
 		logger = slog.Default()
 	}
 	return &Server{
-		pinger:    pinger,
-		players:   players,
-		photos:    photos,
-		validator: validator,
-		logger:    logger,
+		pinger:     pinger,
+		players:    players,
+		photos:     photos,
+		validator:  validator,
+		authorizer: policy.New(),
+		logger:     logger,
 	}
 }
 
@@ -150,6 +153,35 @@ func (s *Server) handlePlayerReference(w http.ResponseWriter, r *http.Request) {
 		"id":       reference.ID.String(),
 		"archived": reference.Archived,
 	})
+}
+
+func (s *Server) requirePermission(w http.ResponseWriter, r *http.Request, permission policy.Permission) bool {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok || s.authorizer.Require(principal, permission) != nil {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return false
+	}
+	return true
+}
+
+func (s *Server) requirePlayerRead(w http.ResponseWriter, r *http.Request, playerID uuid.UUID) bool {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok || !s.canReadPlayer(principal, playerID) {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return false
+	}
+	return true
+}
+
+func (s *Server) canReadPlayer(principal auth.Principal, playerID uuid.UUID) bool {
+	if s.authorizer.Can(principal, policy.PlayerRead) {
+		return true
+	}
+	return s.authorizer.Can(principal, policy.PlayerOwn) &&
+		principal.PlayerID != nil &&
+		*principal.PlayerID == playerID
 }
 
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {

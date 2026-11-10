@@ -19,7 +19,9 @@
         </div>
       </div>
 
-      <a class="button" [routerLink]="['/matches', match.id, 'edit']">Edit</a>
+      @if (permissions.can('match:update')) {
+        <a class="button" [routerLink]="['/matches', match.id, 'edit']">Edit</a>
+      }
     </div>
 
     <dl class="details">

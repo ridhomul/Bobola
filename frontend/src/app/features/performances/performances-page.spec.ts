@@ -1,10 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ClerkService } from '../../core/auth/clerk.service';
 import { PerformancesPage } from './performances-page';
 import { Performance, PerformanceSummary } from './performance.models';
 
@@ -62,6 +61,10 @@ describe('PerformancesPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        {
+          provide: ClerkService,
+          useValue: { role: signal('admin'), playerId: signal(null) },
+        },
       ],
     });
     httpMock = TestBed.inject(HttpTestingController);
@@ -182,7 +185,9 @@ describe('PerformancesPage', () => {
     fixture.componentInstance.submitCreate();
     fixture.detectChanges();
 
-    const postReq = httpMock.expectOne((r) => r.url === '/api/v1/performances' && r.method === 'POST');
+    const postReq = httpMock.expectOne(
+      (r) => r.url === '/api/v1/performances' && r.method === 'POST',
+    );
     postReq.flush(
       {
         error: {
