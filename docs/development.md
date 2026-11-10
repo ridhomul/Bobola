@@ -281,6 +281,28 @@ To test another role, create a Clerk test user, set
 `public_metadata.role` to the role name, and sign in. Player users also need
 `public_metadata.player_id` with a synthetic player UUID.
 
+### Audit events
+
+Player, Medical, and Contract own an append-only `audit_events` table
+([ADR-0012](adr/0012-m3-auth-audit-seam.md)). Events contain the actor subject,
+actor role, action, resource type and ID, request ID, outcome, and timestamp.
+They never contain diagnosis, medical notes, salary, renewal terms, tokens, or
+request bodies.
+
+- Player create, update, and archive write success events.
+- Medical and Contract list/get/create/update write events, including Admin
+  access.
+- Sensitive-module authorization denials write `denied` events.
+- A failed audit insert returns `500`; success is not returned without an
+  audit row.
+- A trigger rejects `UPDATE` and `DELETE` on `audit_events`.
+- There is no audit-reading API or UI yet; `audit:read` remains reserved for a
+  later read surface.
+
+Domain writes and audit inserts are not yet one database transaction. If the
+domain write commits and the audit insert fails, the request returns `500` but
+the row remains. This is a recorded follow-up, not a success-without-audit path.
+
 ### Smoke script
 
 ```bash

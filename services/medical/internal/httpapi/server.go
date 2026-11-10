@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/medical/internal/audit"
 	"github.com/ridhomul/Bobola/services/medical/internal/auth"
 	"github.com/ridhomul/Bobola/services/medical/internal/medical"
 	"github.com/ridhomul/Bobola/services/medical/internal/policy"
@@ -38,11 +39,12 @@ type Server struct {
 	validator  reference.Validator
 	authn      auth.Validator
 	authorizer policy.Authorizer
+	audit      audit.Recorder
 	logger     *slog.Logger
 }
 
 // New creates a Server instance.
-func New(pinger Pinger, store Store, validator reference.Validator, authn auth.Validator, logger *slog.Logger) *Server {
+func New(pinger Pinger, store Store, validator reference.Validator, authn auth.Validator, auditRecorder audit.Recorder, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -52,6 +54,7 @@ func New(pinger Pinger, store Store, validator reference.Validator, authn auth.V
 		validator:  validator,
 		authn:      authn,
 		authorizer: policy.New(),
+		audit:      auditRecorder,
 		logger:     logger,
 	}
 }
@@ -105,11 +108,64 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 func (s *Server) requirePermission(w http.ResponseWriter, r *http.Request, permission policy.Permission) bool {
 	principal, ok := auth.PrincipalFromContext(r.Context())
 	if !ok || s.authorizer.Require(principal, permission) != nil {
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, string(permission), r.PathValue("id"))
 		return false
 	}
 	return true
+}
+
+func (s *Server) recordAudit(w http.ResponseWriter, r *http.Request, action, resourceType, resourceID string) bool {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok || s.audit == nil {
+		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
+			"Internal server error", nil)
+		return false
+	}
+
+	event := audit.Event{
+		ActorSubject: principal.Subject,
+		ActorRole:    principal.Role,
+		Action:       action,
+		ResourceType: resourceType,
+		ResourceID:   resourceID,
+		RequestID:    requestIDFromContext(r.Context()),
+		Outcome:      "success",
+	}
+	if err := s.audit.Record(r.Context(), event); err != nil {
+		s.logger.Error("record audit event",
+			"error", err,
+			"action", action,
+			"request_id", requestIDFromContext(r.Context()),
+		)
+		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
+			"Internal server error", nil)
+		return false
+	}
+	return true
+}
+
+func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, action, resourceID string) {
+	principal, _ := auth.PrincipalFromContext(r.Context())
+	if s.audit != nil {
+		event := audit.Event{
+			ActorSubject: principal.Subject,
+			ActorRole:    principal.Role,
+			Action:       action,
+			ResourceType: "medical_record",
+			ResourceID:   resourceID,
+			RequestID:    requestIDFromContext(r.Context()),
+			Outcome:      "denied",
+		}
+		if err := s.audit.Record(r.Context(), event); err != nil {
+			s.logger.Error("record denied audit event",
+				"error", err,
+				"action", action,
+				"request_id", requestIDFromContext(r.Context()),
+			)
+		}
+	}
+	s.respondError(w, r, http.StatusForbidden, "forbidden",
+		"You do not have permission to do that.", nil)
 }
 
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {

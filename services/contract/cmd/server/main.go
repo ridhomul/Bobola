@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ridhomul/Bobola/services/contract/internal/audit"
 	"github.com/ridhomul/Bobola/services/contract/internal/auth"
 	"github.com/ridhomul/Bobola/services/contract/internal/config"
 	"github.com/ridhomul/Bobola/services/contract/internal/contract"
@@ -61,9 +62,11 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("configure authentication: %w", err)
 	}
 
+	auditRecorder := audit.NewPostgresRecorder(pool)
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, repo, validator, authn, logger).Handler(),
+		Handler:           httpapi.New(pool, repo, validator, authn, auditRecorder, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

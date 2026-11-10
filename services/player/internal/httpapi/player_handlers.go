@@ -122,6 +122,10 @@ func (s *Server) handleCreatePlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.recordAudit(w, r, "player.create", "player", created.ID.String()) {
+		return
+	}
+
 	w.Header().Set("Location", "/api/v1/players/"+created.ID.String())
 	s.respond(w, http.StatusCreated, newPlayerResponse(created))
 }
@@ -195,6 +199,10 @@ func (s *Server) handleUpdatePlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.recordAudit(w, r, "player.update", "player", updated.ID.String()) {
+		return
+	}
+
 	s.respond(w, http.StatusOK, newPlayerResponse(updated))
 }
 
@@ -219,6 +227,10 @@ func (s *Server) handleArchivePlayer(w http.ResponseWriter, r *http.Request) {
 
 	if _, err := s.players.Archive(r.Context(), id); err != nil {
 		s.writePlayerStoreError(w, r, "archive player", err)
+		return
+	}
+
+	if !s.recordAudit(w, r, "player.archive", "player", id.String()) {
 		return
 	}
 

@@ -65,12 +65,12 @@ func (m *mockValidator) ValidatePlayer(ctx context.Context, id uuid.UUID) (refer
 
 func newHandlerTestServer(store Store, validator reference.Validator) *Server {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(nil, store, validator, fakeAuthValidator{}, logger)
+	return New(nil, store, validator, fakeAuthValidator{}, &fakeAuditRecorder{}, logger)
 }
 
 func newHandlerTestServerWithPrincipal(store Store, validator reference.Validator, principal auth.Principal) *Server {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(nil, store, validator, fakeAuthValidator{principal: &principal}, logger)
+	return New(nil, store, validator, fakeAuthValidator{principal: &principal}, &fakeAuditRecorder{}, logger)
 }
 
 func TestHandleCreateMedicalRecord_Success(t *testing.T) {

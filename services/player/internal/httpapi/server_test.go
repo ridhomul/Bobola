@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/player/internal/audit"
 	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
 )
@@ -87,6 +88,19 @@ func (f *fakePlayerStore) List(_ context.Context, filter player.ListFilter) (pla
 	return f.list, f.listErr
 }
 
+type fakeAuditRecorder struct {
+	events []audit.Event
+	err    error
+}
+
+func (f *fakeAuditRecorder) Record(_ context.Context, event audit.Event) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.events = append(f.events, event)
+	return nil
+}
+
 type fakeAuthValidator struct {
 	principal *auth.Principal
 }
@@ -99,11 +113,11 @@ func (f fakeAuthValidator) Validate(context.Context, string) (auth.Principal, er
 }
 
 func newTestServer(pinger Pinger, players PlayerStore) *Server {
-	return New(pinger, players, nil, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, players, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func newTestServerWithPrincipal(pinger Pinger, players PlayerStore, principal auth.Principal) *Server {
-	return New(pinger, players, nil, fakeAuthValidator{principal: &principal}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, players, nil, fakeAuthValidator{principal: &principal}, &fakeAuditRecorder{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func newAuthenticatedRequest(method, target string, body io.Reader) *http.Request {
@@ -117,7 +131,7 @@ const contentTypeJSON = "application/json; charset=utf-8"
 func TestProtectedAPIRouteRequiresAuthentication(t *testing.T) {
 	handler := New(fakePinger{}, &fakePlayerStore{
 		list: player.ListResult{},
-	}, nil, fakeAuthValidator{}, discardLogger()).Handler()
+	}, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, discardLogger()).Handler()
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/players", nil)

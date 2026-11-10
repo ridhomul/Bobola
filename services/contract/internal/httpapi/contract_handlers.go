@@ -258,6 +258,10 @@ func (s *Server) handleCreateContract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.recordAudit(w, r, "contract.create", "contract", created.ID.String()) {
+		return
+	}
+
 	w.Header().Set("Location", fmt.Sprintf("/api/v1/contracts/%s", created.ID.String()))
 	s.respond(w, http.StatusCreated, newContractResponse(created))
 }
@@ -279,8 +283,7 @@ func (s *Server) handleGetContract(w http.ResponseWriter, r *http.Request) {
 
 	principal, ok := auth.PrincipalFromContext(r.Context())
 	if !ok {
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "contract.read", id.String())
 		return
 	}
 
@@ -290,8 +293,7 @@ func (s *Server) handleGetContract(w http.ResponseWriter, r *http.Request) {
 			s.respondError(w, r, http.StatusNotFound, "not_found", "Contract not found", nil)
 			return
 		}
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "contract.read", id.String())
 		return
 	}
 	if err != nil {
@@ -303,15 +305,23 @@ func (s *Server) handleGetContract(w http.ResponseWriter, r *http.Request) {
 
 	switch {
 	case s.authorizer.Can(principal, policy.ContractRead):
+		if !s.recordAudit(w, r, "contract.read", "contract", item.ID.String()) {
+			return
+		}
 		s.respond(w, http.StatusOK, newContractResponse(item))
 	case s.authorizer.Can(principal, policy.ContractSummary):
+		if !s.recordAudit(w, r, "contract.read", "contract", item.ID.String()) {
+			return
+		}
 		s.respond(w, http.StatusOK, newContractSummaryResponse(item))
 	case s.authorizer.Can(principal, policy.ContractOwn) &&
 		principal.PlayerID != nil && *principal.PlayerID == item.PlayerID:
+		if !s.recordAudit(w, r, "contract.read", "contract", item.ID.String()) {
+			return
+		}
 		s.respond(w, http.StatusOK, newContractSummaryResponse(item))
 	default:
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "contract.read", id.String())
 	}
 }
 
@@ -451,6 +461,10 @@ func (s *Server) handleUpdateContract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.recordAudit(w, r, "contract.update", "contract", updated.ID.String()) {
+		return
+	}
+
 	s.respond(w, http.StatusOK, newContractResponse(updated))
 }
 
@@ -470,8 +484,7 @@ func (s *Server) handleListContracts(w http.ResponseWriter, r *http.Request) {
 
 	principal, ok := auth.PrincipalFromContext(r.Context())
 	if !ok {
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "contract.list", "")
 		return
 	}
 	full := s.authorizer.Can(principal, policy.ContractRead)
@@ -479,15 +492,13 @@ func (s *Server) handleListContracts(w http.ResponseWriter, r *http.Request) {
 	own := s.authorizer.Can(principal, policy.ContractOwn)
 	if !full && !summary {
 		if !own || principal.PlayerID == nil {
-			s.respondError(w, r, http.StatusForbidden, "forbidden",
-				"You do not have permission to do that.", nil)
+			s.forbidden(w, r, "contract.list", "")
 			return
 		}
 		if filter.PlayerID == nil {
 			filter.PlayerID = principal.PlayerID
 		} else if *filter.PlayerID != *principal.PlayerID {
-			s.respondError(w, r, http.StatusForbidden, "forbidden",
-				"You do not have permission to do that.", nil)
+			s.forbidden(w, r, "contract.list", "")
 			return
 		}
 	}
@@ -497,6 +508,10 @@ func (s *Server) handleListContracts(w http.ResponseWriter, r *http.Request) {
 		s.logger.Error("list contracts", "error", err, "request_id", requestIDFromContext(r.Context()))
 		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
 			"Internal server error", nil)
+		return
+	}
+
+	if !s.recordAudit(w, r, "contract.list", "contract", "") {
 		return
 	}
 

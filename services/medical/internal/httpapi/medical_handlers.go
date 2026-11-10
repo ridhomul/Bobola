@@ -190,6 +190,10 @@ func (s *Server) handleCreateMedicalRecord(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if !s.recordAudit(w, r, "medical.create", "medical_record", created.ID.String()) {
+		return
+	}
+
 	w.Header().Set("Location", fmt.Sprintf("/api/v1/medical/%s", created.ID.String()))
 	s.respond(w, http.StatusCreated, newMedicalResponse(created))
 }
@@ -211,8 +215,7 @@ func (s *Server) handleGetMedicalRecord(w http.ResponseWriter, r *http.Request) 
 
 	principal, ok := auth.PrincipalFromContext(r.Context())
 	if !ok {
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "medical.read", id.String())
 		return
 	}
 
@@ -222,8 +225,7 @@ func (s *Server) handleGetMedicalRecord(w http.ResponseWriter, r *http.Request) 
 			s.respondError(w, r, http.StatusNotFound, "not_found", "Medical record not found", nil)
 			return
 		}
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "medical.read", id.String())
 		return
 	}
 	if err != nil {
@@ -235,15 +237,23 @@ func (s *Server) handleGetMedicalRecord(w http.ResponseWriter, r *http.Request) 
 
 	switch {
 	case s.authorizer.Can(principal, policy.MedicalRead):
+		if !s.recordAudit(w, r, "medical.read", "medical_record", item.ID.String()) {
+			return
+		}
 		s.respond(w, http.StatusOK, newMedicalResponse(item))
 	case s.authorizer.Can(principal, policy.MedicalSummary):
+		if !s.recordAudit(w, r, "medical.read", "medical_record", item.ID.String()) {
+			return
+		}
 		s.respond(w, http.StatusOK, newMedicalSummaryResponse(item))
 	case s.authorizer.Can(principal, policy.MedicalOwn) &&
 		principal.PlayerID != nil && *principal.PlayerID == item.PlayerID:
+		if !s.recordAudit(w, r, "medical.read", "medical_record", item.ID.String()) {
+			return
+		}
 		s.respond(w, http.StatusOK, newMedicalResponse(item))
 	default:
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "medical.read", id.String())
 	}
 }
 
@@ -343,6 +353,10 @@ func (s *Server) handleUpdateMedicalRecord(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if !s.recordAudit(w, r, "medical.update", "medical_record", updated.ID.String()) {
+		return
+	}
+
 	s.respond(w, http.StatusOK, newMedicalResponse(updated))
 }
 
@@ -362,8 +376,7 @@ func (s *Server) handleListMedicalRecords(w http.ResponseWriter, r *http.Request
 
 	principal, ok := auth.PrincipalFromContext(r.Context())
 	if !ok {
-		s.respondError(w, r, http.StatusForbidden, "forbidden",
-			"You do not have permission to do that.", nil)
+		s.forbidden(w, r, "medical.list", "")
 		return
 	}
 	full := s.authorizer.Can(principal, policy.MedicalRead)
@@ -371,15 +384,13 @@ func (s *Server) handleListMedicalRecords(w http.ResponseWriter, r *http.Request
 	own := s.authorizer.Can(principal, policy.MedicalOwn)
 	if !full && !summary {
 		if !own || principal.PlayerID == nil {
-			s.respondError(w, r, http.StatusForbidden, "forbidden",
-				"You do not have permission to do that.", nil)
+			s.forbidden(w, r, "medical.list", "")
 			return
 		}
 		if filter.PlayerID == nil {
 			filter.PlayerID = principal.PlayerID
 		} else if *filter.PlayerID != *principal.PlayerID {
-			s.respondError(w, r, http.StatusForbidden, "forbidden",
-				"You do not have permission to do that.", nil)
+			s.forbidden(w, r, "medical.list", "")
 			return
 		}
 	}
@@ -389,6 +400,10 @@ func (s *Server) handleListMedicalRecords(w http.ResponseWriter, r *http.Request
 		s.logger.Error("list medical records", "error", err, "request_id", requestIDFromContext(r.Context()))
 		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
 			"Internal server error", nil)
+		return
+	}
+
+	if !s.recordAudit(w, r, "medical.list", "medical_record", "") {
 		return
 	}
 
