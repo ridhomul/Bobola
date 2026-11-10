@@ -24,3 +24,8 @@ deploy/.env
 .DS_Store
 .idea/
 .vscode/
+
+# CI artifacts and local signing keys
+.ci/
+cosign.key
+cosign.key.b64

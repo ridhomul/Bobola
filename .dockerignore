@@ -23,5 +23,8 @@ coverage
 **/coverage
 npm-debug.log*
 
-# Local secrets
+# Local secrets and CI signing material
 deploy/.env
+.ci
+cosign.key
+cosign.key.b64

@@ -1,9 +1,10 @@
 # Constraints
 
-Last reviewed: 2026-11-03 by project owner
-Status: floor-only. The Milestone 1 Go/Angular skeleton and local Compose
-baseline exist, but no numeric constraint has been approved. The rows below
-name the commands that already run; they do not claim an enforced threshold.
+Last reviewed: 2026-11-10 for Milestone 4
+Status: floor plus enforced CI security gates. The Milestone 1 Go/Angular
+skeleton, local Compose baseline, and Milestone 4 Travis pipeline exist. No
+numeric coverage, latency, availability, or bundle-size target has been
+approved; those stay `[VERIFY]`.
 
 ## Floor (always enforced, no setup required)
 
@@ -21,6 +22,19 @@ name the commands that already run; they do not claim an enforced threshold.
 -   This file does not get weakened to make a change pass. Lowering a threshold,
     adding an exception, or removing a check is a reviewable change, not a fix.
 
+## Enforced CI security gates
+
+These gates fail the Travis pipeline; they are not advisory. Versions, thresholds,
+and the PR-versus-`main` behavior are documented in
+[docs/ci-security-pipeline.md](docs/ci-security-pipeline.md).
+
+| Gate | Rule | Checked by | Runs at |
+| ---- | ---- | ---------- | ------- |
+| Secrets | Any finding in the full Git history fails | Gitleaks `v8.30.1` | `security` stage |
+| SAST | Any Go, TypeScript, or OWASP Top Ten finding fails | Semgrep `1.183.0` | `security` stage |
+| Image vulnerabilities | Any fixable `HIGH` or `CRITICAL` vulnerability fails | Trivy `0.76.2` with `--ignore-unfixed --exit-code 1` | `images` stage |
+| Image signature | The pushed image must verify against the public key | Cosign `v3.1.4` | `images` stage on `main` |
+
 ## Enforced with numbers
 
 None yet. Every row must name the command that produces the verdict; a number
@@ -32,8 +46,8 @@ without a runnable check is an aspiration, not a constraint.
 
 ## Pending dimensions
 
-Targets and tooling to confirm once the Go/Angular skeleton and Travis pipeline
-exist. Unknowns stay `[VERIFY]`; `AGENTS.md` §13 forbids inventing numbers.
+Targets that are not yet approved. Unknowns stay `[VERIFY]`; `AGENTS.md` §13
+forbids inventing numbers.
 
 | Dimension | Intended check | State |
 | --------- | -------------- | ----- |
@@ -46,9 +60,10 @@ exist. Unknowns stay `[VERIFY]`; `AGENTS.md` §13 forbids inventing numbers.
 | Angular build | `cd frontend && npm run build` | Available |
 | Compose configuration | `cd deploy && docker compose config` | Available |
 | Stack health | `cd deploy && ./smoke.sh` | Available on a running stack |
-| Secrets | `gitleaks dir . --redact --no-banner` | Required by `AGENTS.md` §11; not installed |
-| SAST | Semgrep (Go and TypeScript rules) | Required by `AGENTS.md` §11; Milestone 4 |
-| Dependencies and images | Trivy with configured severity threshold | Required by `AGENTS.md` §11; Milestone 4 |
+| Secrets | `gitleaks git . --redact --no-banner` | Enforced in Travis (Milestone 4) |
+| SAST | Semgrep Go, TypeScript, and OWASP Top Ten rules | Enforced in Travis (Milestone 4) |
+| Dependencies and images | Trivy `HIGH,CRITICAL` with `--ignore-unfixed` | Enforced in Travis (Milestone 4) |
+| Image signature | `cosign verify --key ... --insecure-ignore-tlog` | Enforced for published images (Milestone 4) |
 | Accessibility | axe-core or equivalent | `[VERIFY]` tool not selected |
 | Performance | Go benchmarks, Angular build budgets, browser traces | `[VERIFY]` targets set after capacity and load testing |
 
