@@ -1,6 +1,10 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<header class="site-header">
+<header
+  class="site-header"
+  [attr.data-role]="clerk.role()"
+  [attr.data-player-id]="clerk.playerId()"
+>
   <div class="site-header__inner">
     <a class="brand" routerLink="/" aria-label="Football Club OS home">
       <span class="brand__mark" aria-hidden="true">FC</span>
@@ -19,31 +23,45 @@
             Home
           </a>
         </li>
-        <li>
-          <a routerLink="/players" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Players
-          </a>
-        </li>
-        <li>
-          <a routerLink="/matches" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Matches
-          </a>
-        </li>
-        <li>
-          <a routerLink="/performances" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Performance
-          </a>
-        </li>
-        <li>
-          <a routerLink="/medical" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Medical
-          </a>
-        </li>
-        <li>
-          <a routerLink="/contracts" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Contracts
-          </a>
-        </li>
+        @if (can('player:read') || can('player:own')) {
+          <li>
+            <a
+              [routerLink]="playerLink()"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+            >
+              {{ can('player:read') ? 'Players' : 'My profile' }}
+            </a>
+          </li>
+        }
+        @if (can('match:read')) {
+          <li>
+            <a routerLink="/matches" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+              Matches
+            </a>
+          </li>
+        }
+        @if (can('performance:read') || can('performance:own')) {
+          <li>
+            <a routerLink="/performances" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+              Performance
+            </a>
+          </li>
+        }
+        @if (can('medical:read') || can('medical:summary') || can('medical:own')) {
+          <li>
+            <a routerLink="/medical" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+              Medical
+            </a>
+          </li>
+        }
+        @if (can('contract:read') || can('contract:summary') || can('contract:own')) {
+          <li>
+            <a routerLink="/contracts" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+              Contracts
+            </a>
+          </li>
+        }
       </ul>
     </nav>
 
