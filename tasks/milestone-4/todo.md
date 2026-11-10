@@ -50,7 +50,8 @@ the command or manual check has actually been run.
       `COSIGN_PRIVATE_KEY_B64`, and `COSIGN_PASSWORD`.
 - [x] Images are tagged `ghcr.io/ridhomul/bobola/<name>:<sha>`.
 - [x] The SBOM is attached with `cosign attach sbom --type spdx`.
-- [x] Cosign signs with the pinned container and `--tlog-upload=false`.
+- [x] Cosign signs with the pinned container and a committed no-tlog signing
+      config.
 - [x] Cosign verifies with the public key before the job succeeds.
 - [x] The private key is removed by the exit trap.
 - [x] Cosign secrets and `GHCR_USER` are provisioned in Travis.

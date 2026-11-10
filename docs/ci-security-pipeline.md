@@ -114,12 +114,15 @@ Images are signed with a key pair supplied through Travis secure variables.
 The job signs the pushed image, then verifies the signature with the derived
 public key. A verification failure fails the job.
 
-`--tlog-upload=false` and `--insecure-ignore-tlog` are deliberate: the project
-does not operate a public transparency log or use keyless OIDC signing. A
-valid signature proves that the signer held the private key; it does not
-provide a public timestamp or public transparency-log inclusion. Key custody
-and rotation are therefore operational controls. Revisit keyless signing only
-with an approved decision and an external identity/transparency-log service.
+Signing uses the committed `deploy/cosign-signing-config.json`, whose Rekor and
+TSA sections are empty, so Cosign does not upload to a transparency log or a
+timestamp authority. Verification uses `--insecure-ignore-tlog` for the same
+reason. This is deliberate: the project does not operate a public transparency
+log or use keyless OIDC signing. A valid signature proves that the signer held
+the private key; it does not provide a public timestamp or public
+transparency-log inclusion. Key custody and rotation are therefore operational
+controls. Revisit keyless signing only with an approved decision and an
+external identity/transparency-log service.
 
 ## Image identity and registry
 

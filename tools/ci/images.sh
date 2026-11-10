@@ -30,6 +30,7 @@ cosign() {
   docker run --rm \
     --user "$(id -u):$(id -g)" \
     -v "$PWD/$workdir:/work" \
+    -v "$PWD/deploy:/deploy:ro" \
     -w /work \
     -e HOME=/tmp \
     -e DOCKER_CONFIG=/docker-config \
@@ -120,10 +121,13 @@ for entry in "${images[@]}"; do
       "$image"
 
     echo "==> sign $image"
+    # Cosign v3 rejects --tlog-upload=false when a signing config is active.
+    # The committed config has empty Rekor and TSA sections, so signing does
+    # not upload to a transparency log or timestamp authority.
     cosign sign \
       --yes \
       --key /work/cosign.key \
-      --tlog-upload=false \
+      --signing-config /deploy/cosign-signing-config.json \
       "$image"
 
     echo "==> verify $image"
