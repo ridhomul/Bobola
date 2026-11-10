@@ -165,14 +165,14 @@ do not require them.
 
 ## Completion criteria
 
-- [ ] `.travis.yml` passes `travis lint`.
-- [ ] Gitleaks scans the full history with no findings.
-- [ ] Semgrep completes with no findings.
-- [ ] All six images build and pass Trivy at `HIGH,CRITICAL` with
+- [x] `.travis.yml` passes `travis lint`.
+- [x] Gitleaks scans the full history with no findings.
+- [x] Semgrep completes with no findings.
+- [x] All six images build and pass Trivy at `HIGH,CRITICAL` with
       `--ignore-unfixed`.
-- [ ] Syft produces a valid SPDX JSON SBOM for every image.
-- [ ] A pull request runs the full scan-only pipeline and passes.
-- [ ] A `main` push publishes SHA-tagged images, attaches SBOMs, signs, and
+- [x] Syft produces a valid SPDX JSON SBOM for every image.
+- [x] A pull request runs the full scan-only pipeline and passes.
+- [x] A `main` push publishes SHA-tagged images, attaches SBOMs, signs, and
       verifies them once the secrets are provisioned.
-- [ ] Documentation and `CONSTRAINTS.md` match the implemented gates.
-- [ ] No paused frontend or unrelated `docs/operations/` work is committed.
+- [x] Documentation and `CONSTRAINTS.md` match the implemented gates.
+- [x] No paused frontend or unrelated `docs/operations/` work is committed.

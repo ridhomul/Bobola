@@ -28,7 +28,7 @@ the command or manual check has actually been run.
 **Verification:**
 - [x] `docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 git . --redact --no-banner`
 - [x] `docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.183.0 semgrep scan ...`
-- [ ] CI runs both jobs green.
+- [x] CI runs both jobs green.
 
 ## Task 3: Image build and scan script
 
@@ -56,8 +56,8 @@ the command or manual check has actually been run.
 - [x] The private key is removed by the exit trap.
 - [x] Cosign secrets and `GHCR_USER` are provisioned in Travis.
 - [x] `deploy/cosign.pub` is committed and matches the configured signing key.
-- [ ] `GHCR_TOKEN` is provisioned by the repository owner.
-- [ ] A real `main` publish pushes, attaches, signs, and verifies all images.
+- [x] `GHCR_TOKEN` is provisioned by the repository owner.
+- [x] A real `main` publish pushes, attaches, signs, and verifies all images.
 
 **Verification:**
 - [ ] `cosign verify --key cosign.pub --insecure-ignore-tlog <image>`
@@ -79,8 +79,8 @@ the command or manual check has actually been run.
 - [x] `travis lint .travis.yml` reports `valid`.
 - [x] The full local scan-only image pipeline passes.
 - [x] The Milestone 4 commit contains only intended files.
-- [ ] The pull request runs all stages green.
-- [ ] `main` publishes signed images after merge.
+- [x] The pull request runs all stages green.
+- [x] `main` publishes signed images after merge.
 - [ ] The handoff records actual results and remaining risks.
 
 ## Evidence log
@@ -95,3 +95,8 @@ the command or manual check has actually been run.
 | 2026-11-10 | `bash -n tools/ci/images.sh` | Valid |
 | 2026-11-10 | Full scan-only image pipeline | Six images built, Trivy clean, six SPDX 2.3 SBOMs |
 | 2026-11-10 | `travis lint .travis.yml` | Valid |
+| 2026-11-10 | Travis PR #80 | All six jobs passed |
+| 2026-11-10 | PR #26 merged | Squash commit `33cc366` |
+| 2026-11-10 | Travis main #81, first attempt | Failed closed because `GHCR_TOKEN` was empty |
+| 2026-11-10 | Travis main #81, restarted | All six jobs passed; images pushed, signed, verified |
+| 2026-11-10 | Independent GHCR check | Six manifests, six signatures, six SPDX SBOMs |

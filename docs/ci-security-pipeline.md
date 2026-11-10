@@ -191,7 +191,11 @@ Generate the key pair on a trusted workstation, not in CI:
 ```bash
 mkdir -p .ci
 COSIGN_PASSWORD='<strong-password>' \
-  docker run --rm -it -v "$PWD/.ci:/work" -w /work \
+  docker run --rm -it \
+  --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp \
+  -v "$PWD/.ci:/work" \
+  -w /work \
   -e COSIGN_PASSWORD \
   ghcr.io/sigstore/cosign/cosign:v3.1.4 generate-key-pair
 
