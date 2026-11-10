@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/contract/internal/auth"
 	"github.com/ridhomul/Bobola/services/contract/internal/contract"
+	"github.com/ridhomul/Bobola/services/contract/internal/policy"
 	"github.com/ridhomul/Bobola/services/contract/internal/reference"
 )
 
@@ -98,10 +100,39 @@ func newContractResponse(c contract.Contract) contractResponse {
 	}
 }
 
+type contractSummaryResponse struct {
+	ID             string `json:"id"`
+	PlayerID       string `json:"player_id"`
+	ContractStatus string `json:"contract_status"`
+	StartDate      string `json:"start_date"`
+	EndDate        string `json:"end_date"`
+}
+
+type contractSummaryListResponse struct {
+	Items  []contractSummaryResponse `json:"items"`
+	Total  int                       `json:"total"`
+	Limit  int                       `json:"limit"`
+	Offset int                       `json:"offset"`
+}
+
+func newContractSummaryResponse(c contract.Contract) contractSummaryResponse {
+	return contractSummaryResponse{
+		ID:             c.ID.String(),
+		PlayerID:       c.PlayerID.String(),
+		ContractStatus: string(c.ContractStatus),
+		StartDate:      c.StartDate.Format("2006-01-02"),
+		EndDate:        c.EndDate.Format("2006-01-02"),
+	}
+}
+
 func (s *Server) handleCreateContract(w http.ResponseWriter, r *http.Request) {
 	if s.store == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Contract data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.ContractWrite) {
 		return
 	}
 
@@ -246,9 +277,21 @@ func (s *Server) handleGetContract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return
+	}
+
 	item, err := s.store.GetByID(r.Context(), id)
 	if errors.Is(err, contract.ErrNotFound) {
-		s.respondError(w, r, http.StatusNotFound, "not_found", "Contract not found", nil)
+		if s.authorizer.Can(principal, policy.ContractRead) || s.authorizer.Can(principal, policy.ContractSummary) {
+			s.respondError(w, r, http.StatusNotFound, "not_found", "Contract not found", nil)
+			return
+		}
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
 		return
 	}
 	if err != nil {
@@ -258,13 +301,28 @@ func (s *Server) handleGetContract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.respond(w, http.StatusOK, newContractResponse(item))
+	switch {
+	case s.authorizer.Can(principal, policy.ContractRead):
+		s.respond(w, http.StatusOK, newContractResponse(item))
+	case s.authorizer.Can(principal, policy.ContractSummary):
+		s.respond(w, http.StatusOK, newContractSummaryResponse(item))
+	case s.authorizer.Can(principal, policy.ContractOwn) &&
+		principal.PlayerID != nil && *principal.PlayerID == item.PlayerID:
+		s.respond(w, http.StatusOK, newContractSummaryResponse(item))
+	default:
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+	}
 }
 
 func (s *Server) handleUpdateContract(w http.ResponseWriter, r *http.Request) {
 	if s.store == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Contract data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.ContractWrite) {
 		return
 	}
 
@@ -410,11 +468,49 @@ func (s *Server) handleListContracts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return
+	}
+	full := s.authorizer.Can(principal, policy.ContractRead)
+	summary := s.authorizer.Can(principal, policy.ContractSummary)
+	own := s.authorizer.Can(principal, policy.ContractOwn)
+	if !full && !summary {
+		if !own || principal.PlayerID == nil {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
+		if filter.PlayerID == nil {
+			filter.PlayerID = principal.PlayerID
+		} else if *filter.PlayerID != *principal.PlayerID {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
+	}
+
 	result, err := s.store.List(r.Context(), filter)
 	if err != nil {
 		s.logger.Error("list contracts", "error", err, "request_id", requestIDFromContext(r.Context()))
 		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
 			"Internal server error", nil)
+		return
+	}
+
+	if summary || own {
+		items := make([]contractSummaryResponse, 0, len(result.Contracts))
+		for _, c := range result.Contracts {
+			items = append(items, newContractSummaryResponse(c))
+		}
+		s.respond(w, http.StatusOK, contractSummaryListResponse{
+			Items:  items,
+			Total:  result.Total,
+			Limit:  filter.Limit,
+			Offset: filter.Offset,
+		})
 		return
 	}
 

@@ -1,18 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
@@ -32,19 +22,18 @@ type ViewMode = 'list' | 'form';
 
 @Component({
   selector: 'app-contracts-page',
-  imports: [
-    ReactiveFormsModule,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    StatusBadge,
-  ],
+  imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './contracts-page.html',
   styleUrl: './contracts-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContractsPage implements OnInit {
   private readonly contractApi = inject(ContractApi);
+  readonly permissions = inject(PermissionsService);
+
+  canReadFull(): boolean {
+    return this.permissions.canReadContractFull();
+  }
 
   readonly viewMode = signal<ViewMode>('list');
   readonly loading = signal(false);
@@ -150,9 +139,7 @@ export class ContractsPage implements OnInit {
         error: (err: unknown) => {
           this.listResult.set(null);
           this.error.set(
-            isApiError(err)
-              ? err
-              : new ApiError(0, 'internal_error', 'Could not load contracts.'),
+            isApiError(err) ? err : new ApiError(0, 'internal_error', 'Could not load contracts.'),
           );
         },
       });
@@ -222,14 +209,14 @@ export class ContractsPage implements OnInit {
       player_id: c.player_id,
       start_date: c.start_date,
       end_date: c.end_date,
-      salary_amount: c.salary.amount,
-      salary_currency: c.salary.currency,
-      salary_period: c.salary.period,
+      salary_amount: c.salary?.amount ?? '',
+      salary_currency: c.salary?.currency ?? '',
+      salary_period: c.salary?.period ?? 'monthly',
       contract_status: c.contract_status,
-      renewal_option_type: c.renewal.option_type,
-      renewal_extension_months: c.renewal.extension_months ?? null,
-      renewal_notification_deadline: c.renewal.notification_deadline ?? '',
-      renewal_terms: c.renewal.terms ?? '',
+      renewal_option_type: c.renewal?.option_type ?? 'none',
+      renewal_extension_months: c.renewal?.extension_months ?? null,
+      renewal_notification_deadline: c.renewal?.notification_deadline ?? '',
+      renewal_terms: c.renewal?.terms ?? '',
     });
     this.setView('form');
   }
@@ -323,9 +310,7 @@ export class ContractsPage implements OnInit {
     }
 
     this.formError.set(
-      isApiError(err)
-        ? err
-        : new ApiError(0, 'internal_error', 'Could not save contract.'),
+      isApiError(err) ? err : new ApiError(0, 'internal_error', 'Could not save contract.'),
     );
   }
 

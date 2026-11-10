@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ridhomul/Bobola/services/player/internal/photo"
+	"github.com/ridhomul/Bobola/services/player/internal/policy"
 )
 
 func (s *Server) handleUploadPlayerPhoto(w http.ResponseWriter, r *http.Request) {
@@ -21,6 +22,10 @@ func (s *Server) handleUploadPlayerPhoto(w http.ResponseWriter, r *http.Request)
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
 			"Invalid player ID",
 			[]errorDetail{{Field: "id", Reason: "invalid_format"}})
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.PlayerUpdate) {
 		return
 	}
 
@@ -112,6 +117,10 @@ func (s *Server) handleGetPlayerPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.requirePlayerRead(w, r, id) {
+		return
+	}
+
 	current, err := s.players.GetByID(r.Context(), id)
 	if err != nil {
 		s.writePlayerStoreError(w, r, "get player for photo", err)
@@ -157,6 +166,10 @@ func (s *Server) handleDeletePlayerPhoto(w http.ResponseWriter, r *http.Request)
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
 			"Invalid player ID",
 			[]errorDetail{{Field: "id", Reason: "invalid_format"}})
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.PlayerUpdate) {
 		return
 	}
 

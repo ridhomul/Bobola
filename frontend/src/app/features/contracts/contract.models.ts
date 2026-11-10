@@ -1,10 +1,6 @@
 export type ContractStatus = 'draft' | 'active' | 'expired' | 'terminated';
 export type SalaryPeriod = 'weekly' | 'monthly' | 'annual';
-export type RenewalOptionType =
-  | 'none'
-  | 'club_option'
-  | 'player_option'
-  | 'mutual_option';
+export type RenewalOptionType = 'none' | 'club_option' | 'player_option' | 'mutual_option';
 
 export interface Salary {
   amount: string;
@@ -24,11 +20,11 @@ export interface Contract {
   player_id: string;
   start_date: string;
   end_date: string;
-  salary: Salary;
+  salary?: Salary;
   contract_status: ContractStatus;
-  renewal: Renewal;
-  created_at: string;
-  updated_at: string;
+  renewal?: Renewal;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ContractInput {

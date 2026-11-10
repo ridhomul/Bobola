@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ridhomul/Bobola/services/match/internal/auth"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
+	"github.com/ridhomul/Bobola/services/match/internal/policy"
 )
 
 // Pinger is the readiness dependency used by the service.
@@ -33,10 +34,11 @@ type MatchStore interface {
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
-	pinger  Pinger
-	matches MatchStore
-	authn   auth.Validator
-	logger  *slog.Logger
+	pinger     Pinger
+	matches    MatchStore
+	authn      auth.Validator
+	authorizer policy.Authorizer
+	logger     *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
@@ -46,10 +48,11 @@ func New(pinger Pinger, matches MatchStore, authn auth.Validator, logger *slog.L
 		logger = slog.Default()
 	}
 	return &Server{
-		pinger:  pinger,
-		matches: matches,
-		authn:   authn,
-		logger:  logger,
+		pinger:     pinger,
+		matches:    matches,
+		authn:      authn,
+		authorizer: policy.New(),
+		logger:     logger,
 	}
 }
 
@@ -138,6 +141,16 @@ func (s *Server) handleMatchReference(w http.ResponseWriter, r *http.Request) {
 		"id":         reference.ID.String(),
 		"match_date": reference.MatchDate.Format("2006-01-02"),
 	})
+}
+
+func (s *Server) requirePermission(w http.ResponseWriter, r *http.Request, permission policy.Permission) bool {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok || s.authorizer.Require(principal, permission) != nil {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return false
+	}
+	return true
 }
 
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {

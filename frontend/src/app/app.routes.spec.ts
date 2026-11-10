@@ -13,6 +13,8 @@ class FakeClerkService {
   readonly userLabel = signal('Test User');
   readonly error = signal<string | null>(null);
   readonly ready = signal(true);
+  readonly role = signal<string | null>('admin');
+  readonly playerId = signal<string | null>(null);
 }
 
 describe('routes', () => {

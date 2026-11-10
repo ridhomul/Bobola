@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -55,8 +52,7 @@ describe('MatchFormPage', () => {
     const component = fillMatch('completed');
 
     const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === '/api/v1/matches' && candidate.method === 'POST',
+      (candidate) => candidate.url === '/api/v1/matches' && candidate.method === 'POST',
     );
     request.flush(
       {
@@ -83,8 +79,7 @@ describe('MatchFormPage', () => {
     fillMatch('scheduled');
 
     const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === '/api/v1/matches' && candidate.method === 'POST',
+      (candidate) => candidate.url === '/api/v1/matches' && candidate.method === 'POST',
     );
     expect(request.request.body).toMatchObject({
       opponent: 'Synthetic Opponent',

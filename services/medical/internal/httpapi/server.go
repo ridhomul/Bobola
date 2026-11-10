@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ridhomul/Bobola/services/medical/internal/auth"
 	"github.com/ridhomul/Bobola/services/medical/internal/medical"
+	"github.com/ridhomul/Bobola/services/medical/internal/policy"
 	"github.com/ridhomul/Bobola/services/medical/internal/reference"
 )
 
@@ -32,11 +33,12 @@ type Store interface {
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
-	pinger    Pinger
-	store     Store
-	validator reference.Validator
-	authn     auth.Validator
-	logger    *slog.Logger
+	pinger     Pinger
+	store      Store
+	validator  reference.Validator
+	authn      auth.Validator
+	authorizer policy.Authorizer
+	logger     *slog.Logger
 }
 
 // New creates a Server instance.
@@ -45,11 +47,12 @@ func New(pinger Pinger, store Store, validator reference.Validator, authn auth.V
 		logger = slog.Default()
 	}
 	return &Server{
-		pinger:    pinger,
-		store:     store,
-		validator: validator,
-		authn:     authn,
-		logger:    logger,
+		pinger:     pinger,
+		store:      store,
+		validator:  validator,
+		authn:      authn,
+		authorizer: policy.New(),
+		logger:     logger,
 	}
 }
 
@@ -97,6 +100,16 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.respond(w, http.StatusOK, map[string]string{"status": "ready"})
+}
+
+func (s *Server) requirePermission(w http.ResponseWriter, r *http.Request, permission policy.Permission) bool {
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok || s.authorizer.Require(principal, permission) != nil {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return false
+	}
+	return true
 }
 
 func (s *Server) respond(w http.ResponseWriter, status int, payload any) {

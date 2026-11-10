@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
@@ -28,6 +29,11 @@ type ViewMode = 'list' | 'form';
 })
 export class MedicalPage implements OnInit {
   private readonly medicalApi = inject(MedicalApi);
+  readonly permissions = inject(PermissionsService);
+
+  canReadFull(): boolean {
+    return this.permissions.canReadMedicalFull();
+  }
 
   readonly viewMode = signal<ViewMode>('list');
   readonly loading = signal(false);
@@ -199,10 +205,10 @@ export class MedicalPage implements OnInit {
     this.editingId.set(rec.id);
     this.medicalForm.patchValue({
       player_id: rec.player_id,
-      injury_type: rec.injury_type,
-      injury_date: rec.injury_date,
-      diagnosis: rec.diagnosis,
-      rehabilitation_status: rec.rehabilitation_status,
+      injury_type: rec.injury_type ?? '',
+      injury_date: rec.injury_date ?? '',
+      diagnosis: rec.diagnosis ?? '',
+      rehabilitation_status: rec.rehabilitation_status ?? 'not_started',
       recovery_status: rec.recovery_status,
       availability_status: rec.availability_status,
       medical_notes: rec.medical_notes ?? '',

@@ -16,16 +16,18 @@
       >
         Contract History
       </button>
-      <button
-        type="button"
-        role="tab"
-        class="tab-button"
-        [class.tab-button--active]="viewMode() === 'form'"
-        [attr.aria-selected]="viewMode() === 'form'"
-        (click)="startCreate()"
-      >
-        + Record Contract
-      </button>
+      @if (permissions.can('contract:write')) {
+        <button
+          type="button"
+          role="tab"
+          class="tab-button"
+          [class.tab-button--active]="viewMode() === 'form'"
+          [attr.aria-selected]="viewMode() === 'form'"
+          (click)="startCreate()"
+        >
+          + Record Contract
+        </button>
+      }
     </div>
   </div>
 
@@ -88,7 +90,11 @@
             <p class="meta">Contract UUID: {{ sel.id }}</p>
           </div>
           <div class="detail-card__actions">
-            <button type="button" class="button" (click)="editContract(sel)">Edit contract</button>
+            @if (permissions.can('contract:write')) {
+              <button type="button" class="button" (click)="editContract(sel)">
+                Edit contract
+              </button>
+            }
             <button type="button" class="button--quiet" (click)="closeDetail()">Close</button>
           </div>
         </div>
@@ -111,31 +117,35 @@
               />
             </span>
           </div>
-          <div class="stat-box">
-            <span class="label">Salary Compensation</span>
-            <span class="val"
-              >{{ sel.salary.amount }} {{ sel.salary.currency }} / {{ sel.salary.period }}</span
-            >
-          </div>
-          <div class="stat-box">
-            <span class="label">Renewal Option</span>
-            <span class="val">{{ formatOptionType(sel.renewal.option_type) }}</span>
-          </div>
-          <div class="stat-box">
-            <span class="label">Extension / Deadline</span>
-            <span class="val">
-              {{ sel.renewal.extension_months ? sel.renewal.extension_months + ' months' : 'None' }}
-              @if (sel.renewal.notification_deadline) {
-                (By {{ sel.renewal.notification_deadline }})
-              }
-            </span>
-          </div>
+          @if (canReadFull() && sel.salary; as salary) {
+            <div class="stat-box">
+              <span class="label">Salary Compensation</span>
+              <span class="val"
+                >{{ salary.amount }} {{ salary.currency }} / {{ salary.period }}</span
+              >
+            </div>
+          }
+          @if (canReadFull() && sel.renewal; as renewal) {
+            <div class="stat-box">
+              <span class="label">Renewal Option</span>
+              <span class="val">{{ formatOptionType(renewal.option_type) }}</span>
+            </div>
+            <div class="stat-box">
+              <span class="label">Extension / Deadline</span>
+              <span class="val">
+                {{ renewal.extension_months ? renewal.extension_months + ' months' : 'None' }}
+                @if (renewal.notification_deadline) {
+                  (By {{ renewal.notification_deadline }})
+                }
+              </span>
+            </div>
+          }
         </div>
 
-        @if (sel.renewal.terms) {
+        @if (canReadFull() && sel.renewal?.terms; as terms) {
           <div class="renewal-terms">
             <p class="label">Renewal Terms &amp; Clauses</p>
-            <p class="terms-content">{{ sel.renewal.terms }}</p>
+            <p class="terms-content">{{ terms }}</p>
           </div>
         }
       </div>
@@ -151,7 +161,9 @@
           title="No contracts found"
           message="No contracts match current filter criteria. Record a contract to track terms."
         >
-          <button type="button" class="button" (click)="startCreate()">Record Contract</button>
+          @if (permissions.can('contract:write')) {
+            <button type="button" class="button" (click)="startCreate()">Record Contract</button>
+          }
         </app-empty-state>
       } @else {
         <div class="table-wrap">
@@ -160,10 +172,14 @@
               <tr>
                 <th scope="col">Player ID</th>
                 <th scope="col">Effective Period</th>
-                <th scope="col">Salary</th>
-                <th scope="col">Frequency</th>
+                @if (canReadFull()) {
+                  <th scope="col">Salary</th>
+                  <th scope="col">Frequency</th>
+                }
                 <th scope="col">Status</th>
-                <th scope="col">Renewal Option</th>
+                @if (canReadFull()) {
+                  <th scope="col">Renewal Option</th>
+                }
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -174,17 +190,21 @@
                     <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
                   </td>
                   <td>{{ item.start_date }} &rarr; {{ item.end_date }}</td>
-                  <td>
-                    <strong>{{ item.salary.amount }} {{ item.salary.currency }}</strong>
-                  </td>
-                  <td>{{ item.salary.period }}</td>
+                  @if (canReadFull() && item.salary; as salary) {
+                    <td>
+                      <strong>{{ salary.amount }} {{ salary.currency }}</strong>
+                    </td>
+                    <td>{{ salary.period }}</td>
+                  }
                   <td>
                     <app-status-badge
                       [label]="item.contract_status"
                       [tone]="statusTone(item.contract_status)"
                     />
                   </td>
-                  <td>{{ formatOptionType(item.renewal.option_type) }}</td>
+                  @if (canReadFull() && item.renewal; as renewal) {
+                    <td>{{ formatOptionType(renewal.option_type) }}</td>
+                  }
                   <td class="actions">
                     <button type="button" class="button--link" (click)="viewDetail(item)">
                       View

@@ -21,9 +21,14 @@ func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
 
-type fakeAuthValidator struct{}
+type fakeAuthValidator struct {
+	principal *auth.Principal
+}
 
-func (fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+func (f fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+	if f.principal != nil {
+		return *f.principal, nil
+	}
 	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
 }
 

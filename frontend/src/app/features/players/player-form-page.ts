@@ -1,37 +1,16 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
 import { PlayerApi } from './player-api';
-import {
-  ClubStatus,
-  DominantFoot,
-  PlayerInput,
-  PlayerPosition,
-} from './player.models';
+import { ClubStatus, DominantFoot, PlayerInput, PlayerPosition } from './player.models';
 
 @Component({
   selector: 'app-player-form-page',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    ErrorState,
-    LoadingState,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, ErrorState, LoadingState],
   templateUrl: './player-form-page.html',
   styleUrl: './player-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,10 +38,7 @@ export class PlayerFormPage implements OnInit {
     }),
     nationality: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(/^[A-Za-z]{2}$/),
-      ],
+      validators: [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)],
     }),
     position: new FormControl<PlayerPosition | ''>('', {
       nonNullable: true,
@@ -144,9 +120,7 @@ export class PlayerFormPage implements OnInit {
 
     this.saving.set(true);
     const id = this.playerID();
-    const request$ = id
-      ? this.playerApi.update(id, input)
-      : this.playerApi.create(input);
+    const request$ = id ? this.playerApi.update(id, input) : this.playerApi.create(input);
 
     request$.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (player) => {

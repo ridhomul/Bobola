@@ -133,3 +133,78 @@ docker compose config --quiet
 - Frontend lint, 18 test files / 53 tests, and production build pass.
 - OpenAPI documents include the bearer scheme, global security, public
   health/internal overrides, and `401` responses on protected operations.
+
+---
+
+# RBAC
+
+Spec: [spec-rbac.md](spec-rbac.md) · Plan: [plan-rbac.md](plan-rbac.md)
+
+## RBAC-1 — Player policy and enforcement
+
+- [x] Add `internal/policy` with Player permissions and the ADR-0005 role map.
+- [x] Add `Can`, `Require`, and `RequireOwn`.
+- [x] Require `player:read` for list.
+- [x] Allow detail/photo reads through `player:read` or own `player:own`.
+- [x] Require create/update/archive permissions for writes.
+- [x] Return `403 forbidden` for unknown roles, missing permissions, and
+      own-record mismatches.
+- [x] Add table-driven policy tests and handler tests for every role.
+
+**Verify:** `cd services/player && gofmt -l . && go build ./... && go vet ./... && go test ./...`
+
+## RBAC-2 — Other services
+
+- [x] Match: `match:read`, `match:create`, `match:update`.
+- [x] Performance: `performance:read`, `performance:own`,
+      `performance:create`.
+- [x] Medical: `medical:read`, `medical:summary`, `medical:own`,
+      `medical:write`, plus the minimal summary shape.
+- [x] Contract: `contract:read`, `contract:summary`, `contract:own`,
+      `contract:write`, plus the summary shape excluding salary/renewal.
+- [x] Add policy and handler tests to each service.
+
+**Verify:** all five Go modules build, vet, and test.
+
+## RBAC-3 — Frontend permissions
+
+- [x] Expose `role` and `player_id` from the signed Clerk token.
+- [x] Add `PermissionsService` mirroring ADR-0005.
+- [x] Hide create/edit/archive/record actions the role cannot use.
+- [x] Hide salary/renewal and clinical fields for summary roles.
+- [x] Add a Player "My profile" route/link.
+- [x] Handle `403 forbidden` through the shared error state.
+- [x] Add permission-map and component tests.
+
+**Verify:** `cd frontend && npm run lint && npm run test -- --watch=false && npm run build`
+
+## RBAC-4 — Contracts and validation
+
+- [x] Add `403 forbidden` to protected OpenAPI operations.
+- [x] Document the role/summary behavior.
+- [x] Run all Go, integration, frontend, Compose, smoke, and browser checks.
+- [x] Verify allowed and forbidden requests per role.
+
+## RBAC checkpoints
+
+- [x] C1 Backend: every protected operation denies the wrong role.
+- [x] C2 Own records: Player reads own data and gets 403 for another player.
+- [x] C3 Summaries: Medical/Contract never leak restricted fields.
+- [x] C4 Frontend: actions and fields follow the role map.
+- [ ] C5 Browser: role matrix verified with synthetic users.
+
+## RBAC observed (2026-11-10)
+
+- All five services have a `policy` package with the ADR-0005 role map and
+  handler tests for allowed and forbidden roles.
+- Player own-record checks use the signed `player_id`; another player returns
+  `403 forbidden`.
+- Medical summary responses contain only availability, recovery, and updated
+  time. Contract summary and Player own-contract responses contain only status
+  and dates; salary and renewal are absent.
+- OpenAPI includes the bearer scheme, `401`, and `403` responses.
+- Frontend exposes the role/player claim, mirrors the permission map, hides
+  unauthorized actions and summary fields, and passes 19 test files / 56 tests.
+- Browser verification is complete for Admin. The remaining role matrix needs
+  synthetic Coach, Director, Medical, Scout, and Player users with Clerk public
+  metadata.

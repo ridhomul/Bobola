@@ -1,17 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
@@ -66,14 +55,12 @@ export class MatchFormPage implements OnInit {
   });
 
   constructor() {
-    this.form.controls.match_status.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((status) => {
-        if (status !== 'completed') {
-          this.form.controls.goals_for.setValue(null, { emitEvent: false });
-          this.form.controls.goals_against.setValue(null, { emitEvent: false });
-        }
-      });
+    this.form.controls.match_status.valueChanges.pipe(takeUntilDestroyed()).subscribe((status) => {
+      if (status !== 'completed') {
+        this.form.controls.goals_for.setValue(null, { emitEvent: false });
+        this.form.controls.goals_against.setValue(null, { emitEvent: false });
+      }
+    });
   }
 
   get isEdit(): boolean {
@@ -143,9 +130,7 @@ export class MatchFormPage implements OnInit {
 
     this.saving.set(true);
     const id = this.matchID();
-    const request$ = id
-      ? this.matchApi.update(id, input)
-      : this.matchApi.create(input);
+    const request$ = id ? this.matchApi.update(id, input) : this.matchApi.create(input);
 
     request$.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (match) => {

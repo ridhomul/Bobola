@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ClerkService } from '../../core/auth/clerk.service';
 import { MedicalPage } from './medical-page';
 import { MedicalRecord } from './medical.models';
 
@@ -25,7 +27,15 @@ describe('MedicalPage', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [MedicalPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ClerkService,
+          useValue: { role: signal('admin'), playerId: signal(null) },
+        },
+      ],
     });
     httpMock = TestBed.inject(HttpTestingController);
   });

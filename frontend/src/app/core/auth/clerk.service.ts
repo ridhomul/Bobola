@@ -19,6 +19,8 @@ export class ClerkService {
   readonly signedIn = signal(false);
   readonly userLabel = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly role = signal<string | null>(null);
+  readonly playerId = signal<string | null>(null);
 
   async initialize(): Promise<void> {
     if (this.ready() || this.error()) {
@@ -44,7 +46,11 @@ export class ClerkService {
 
       this.clerk = clerk;
       this.sync(clerk);
-      this.unsubscribe = clerk.addListener(() => this.sync(clerk));
+      void this.refreshClaims();
+      this.unsubscribe = clerk.addListener(() => {
+        this.sync(clerk);
+        void this.refreshClaims();
+      });
       this.ready.set(true);
     } catch {
       this.error.set('Could not initialize sign-in. Try again later.');
@@ -53,13 +59,20 @@ export class ClerkService {
 
   async token(): Promise<string | null> {
     if (!this.clerk?.session) {
+      this.applyClaims(null);
       return null;
     }
-    return this.clerk.session.getToken();
+    const token = await this.clerk.session.getToken();
+    this.applyClaims(token ?? null);
+    return token ?? null;
   }
 
   async signOut(): Promise<void> {
     await this.clerk?.signOut();
+    this.signedIn.set(false);
+    this.userLabel.set(null);
+    this.role.set(null);
+    this.playerId.set(null);
   }
 
   mountSignIn(node: HTMLDivElement): void {
@@ -77,6 +90,22 @@ export class ClerkService {
     this.userLabel.set(
       user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? user?.id ?? null,
     );
+  }
+
+  private async refreshClaims(): Promise<void> {
+    if (!this.clerk?.session) {
+      this.applyClaims(null);
+      return;
+    }
+    this.applyClaims(await this.clerk.session.getToken());
+  }
+
+  private applyClaims(token: string | null): void {
+    const claims = token ? decodeJwtPayload(token) : null;
+    const role = typeof claims?.['role'] === 'string' ? claims['role'] : null;
+    const playerId = typeof claims?.['player_id'] === 'string' ? claims['player_id'] : null;
+    this.role.set(role);
+    this.playerId.set(playerId);
   }
 }
 
@@ -103,4 +132,18 @@ async function loadClerkUi(domain: string): Promise<void> {
     script.onerror = () => reject(new Error('Failed to load Clerk UI'));
     document.head.appendChild(script);
   });
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const parts = token.split('.');
+  if (parts.length < 2) {
+    return null;
+  }
+  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+  try {
+    return JSON.parse(atob(padded)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
 }

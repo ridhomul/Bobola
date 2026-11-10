@@ -1,18 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
@@ -28,18 +18,14 @@ type ViewMode = 'records' | 'summary' | 'form';
 
 @Component({
   selector: 'app-performances-page',
-  imports: [
-    ReactiveFormsModule,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-  ],
+  imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState],
   templateUrl: './performances-page.html',
   styleUrl: './performances-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PerformancesPage implements OnInit {
   private readonly performanceApi = inject(PerformanceApi);
+  readonly permissions = inject(PermissionsService);
 
   readonly viewMode = signal<ViewMode>('records');
   readonly loading = signal(false);

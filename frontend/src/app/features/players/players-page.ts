@@ -1,14 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiError, isApiError } from '../../core/api/api-error';
+import { PermissionsService } from '../../core/auth/permissions.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../shared/ui/loading-state/loading-state';
@@ -18,20 +13,14 @@ import { ClubStatus, PlayerList } from './player.models';
 
 @Component({
   selector: 'app-players-page',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    EmptyState,
-    ErrorState,
-    LoadingState,
-    StatusBadge,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './players-page.html',
   styleUrl: './players-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayersPage implements OnInit {
   private readonly playerApi = inject(PlayerApi);
+  readonly permissions = inject(PermissionsService);
 
   readonly loading = signal(false);
   readonly error = signal<ApiError | null>(null);

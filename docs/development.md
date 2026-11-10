@@ -262,6 +262,25 @@ For local browser testing, use Clerk test email addresses containing
 `+clerk_test`; the fixed verification code is `424242`. Use synthetic users and
 never real staff data.
 
+### Role-based access
+
+Backend permissions follow [ADR-0005](adr/0005-permission-matrix.md) and the
+summary clarifications in [ADR-0015](adr/0015-m3-rbac-summaries.md).
+
+- Every `/api/v1/...` operation checks an action permission.
+- Unknown roles and missing permissions return `403 forbidden`.
+- Player own-record access uses only the signed `player_id` claim; a mismatch
+  returns a generic `403`.
+- `medical:summary` returns only availability, recovery, and updated time.
+- `contract:summary` and Player own-contract access return status and dates
+  only; salary and renewal stay hidden.
+- Angular hides actions and fields the role cannot use, but the backend is the
+  authority.
+
+To test another role, create a Clerk test user, set
+`public_metadata.role` to the role name, and sign in. Player users also need
+`public_metadata.player_id` with a synthetic player UUID.
+
 ### Smoke script
 
 ```bash

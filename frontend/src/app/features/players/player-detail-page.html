@@ -22,8 +22,10 @@
       </div>
 
       <div class="actions">
-        <a class="button" [routerLink]="['/players', player.id, 'edit']"> Edit </a>
-        @if (!player.archived_at) {
+        @if (permissions.can('player:update')) {
+          <a class="button" [routerLink]="['/players', player.id, 'edit']"> Edit </a>
+        }
+        @if (permissions.can('player:archive') && !player.archived_at) {
           <button type="button" class="button button--danger" (click)="confirmingArchive.set(true)">
             Archive
           </button>
@@ -75,40 +77,46 @@
         <div class="photo photo--empty" aria-hidden="true">No photo</div>
       }
 
-      <div class="photo-actions">
-        <input
-          #photoInput
-          id="player-photo"
-          name="photo"
-          type="file"
-          accept="image/jpeg,image/png"
-          hidden
-          (change)="onPhotoSelected($event)"
-        />
-        <button
-          type="button"
-          class="button button--quiet"
-          [disabled]="uploading()"
-          (click)="photoInput.click()"
-        >
-          {{
-            uploading() ? 'Uploading…' : player.profile_photo_url ? 'Change photo' : 'Upload photo'
-          }}
-        </button>
-        @if (player.profile_photo_url) {
+      @if (permissions.can('player:update')) {
+        <div class="photo-actions">
+          <input
+            #photoInput
+            id="player-photo"
+            name="photo"
+            type="file"
+            accept="image/jpeg,image/png"
+            hidden
+            (change)="onPhotoSelected($event)"
+          />
           <button
             type="button"
             class="button button--quiet"
             [disabled]="uploading()"
-            (click)="removePhoto()"
+            (click)="photoInput.click()"
           >
-            Remove photo
+            {{
+              uploading()
+                ? 'Uploading…'
+                : player.profile_photo_url
+                  ? 'Change photo'
+                  : 'Upload photo'
+            }}
           </button>
-        }
-        @if (photoError(); as error) {
-          <p class="error" role="alert">{{ error }}</p>
-        }
-      </div>
+          @if (player.profile_photo_url) {
+            <button
+              type="button"
+              class="button button--quiet"
+              [disabled]="uploading()"
+              (click)="removePhoto()"
+            >
+              Remove photo
+            </button>
+          }
+          @if (photoError(); as error) {
+            <p class="error" role="alert">{{ error }}</p>
+          }
+        </div>
+      }
     </div>
 
     <dl class="details">

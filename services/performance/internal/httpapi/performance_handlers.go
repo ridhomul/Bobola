@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/performance/internal/auth"
 	"github.com/ridhomul/Bobola/services/performance/internal/performance"
+	"github.com/ridhomul/Bobola/services/performance/internal/policy"
 	"github.com/ridhomul/Bobola/services/performance/internal/reference"
 )
 
@@ -117,6 +119,10 @@ func (s *Server) handleCreatePerformance(w http.ResponseWriter, r *http.Request)
 	if s.store == nil {
 		s.respondError(w, r, http.StatusServiceUnavailable, "dependency_unavailable",
 			"Performance data is unavailable", nil)
+		return
+	}
+
+	if !s.requirePermission(w, r, policy.PerformanceCreate) {
 		return
 	}
 
@@ -273,6 +279,12 @@ func (s *Server) handleGetPerformance(w http.ResponseWriter, r *http.Request) {
 
 	item, err := s.store.GetByID(r.Context(), id)
 	if errors.Is(err, performance.ErrNotFound) {
+		principal, _ := auth.PrincipalFromContext(r.Context())
+		if !s.authorizer.Can(principal, policy.PerformanceRead) {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
 		s.respondError(w, r, http.StatusNotFound, "not_found", "Performance record not found", nil)
 		return
 	}
@@ -280,6 +292,13 @@ func (s *Server) handleGetPerformance(w http.ResponseWriter, r *http.Request) {
 		s.logger.Error("get performance", "error", err, "request_id", requestIDFromContext(r.Context()))
 		s.respondError(w, r, http.StatusInternalServerError, "internal_error",
 			"Internal server error", nil)
+		return
+	}
+
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok || !s.canReadPerformance(principal, item.PlayerID) {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
 		return
 	}
 
@@ -298,6 +317,27 @@ func (s *Server) handleListPerformances(w http.ResponseWriter, r *http.Request) 
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
 			"Invalid query parameters", errDetails)
 		return
+	}
+
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return
+	}
+	if !s.authorizer.Can(principal, policy.PerformanceRead) {
+		if !s.authorizer.Can(principal, policy.PerformanceOwn) || principal.PlayerID == nil {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
+		if filter.PlayerID == nil {
+			filter.PlayerID = principal.PlayerID
+		} else if *filter.PlayerID != *principal.PlayerID {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
 	}
 
 	result, err := s.store.List(r.Context(), filter)
@@ -333,6 +373,22 @@ func (s *Server) handleSummaryPerformances(w http.ResponseWriter, r *http.Reques
 		s.respondError(w, r, http.StatusBadRequest, "validation_error",
 			"Invalid query parameters", errDetails)
 		return
+	}
+
+	principal, ok := auth.PrincipalFromContext(r.Context())
+	if !ok {
+		s.respondError(w, r, http.StatusForbidden, "forbidden",
+			"You do not have permission to do that.", nil)
+		return
+	}
+	if !s.authorizer.Can(principal, policy.PerformanceRead) {
+		if !s.authorizer.Can(principal, policy.PerformanceOwn) ||
+			principal.PlayerID == nil ||
+			filter.PlayerID != *principal.PlayerID {
+			s.respondError(w, r, http.StatusForbidden, "forbidden",
+				"You do not have permission to do that.", nil)
+			return
+		}
 	}
 
 	summary, err := s.store.Summary(r.Context(), filter)
