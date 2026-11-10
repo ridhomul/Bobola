@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/config"
 	"github.com/ridhomul/Bobola/services/player/internal/db"
 	"github.com/ridhomul/Bobola/services/player/internal/httpapi"
@@ -51,9 +52,22 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("open profile photo store: %w", err)
 	}
 
+	authContext, authCancel := context.WithCancel(context.Background())
+	defer authCancel()
+
+	validator, err := auth.NewClerkValidator(authContext, auth.ClerkConfig{
+		Issuer:            cfg.ClerkIssuer,
+		JWKSURL:           cfg.ClerkJWKSURL,
+		AuthorizedParties: cfg.ClerkParties,
+		Audience:          cfg.ClerkAudience,
+	})
+	if err != nil {
+		return fmt.Errorf("configure authentication: %w", err)
+	}
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, playerRepository, photoStore, logger).Handler(),
+		Handler:           httpapi.New(pool, playerRepository, photoStore, validator, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -1,15 +1,24 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { ClerkService } from './core/auth/clerk.service';
 import { PlayersPage } from './features/players/players-page';
 import { Home } from './pages/home/home';
 import { NotFound } from './pages/not-found/not-found';
 
+class FakeClerkService {
+  readonly signedIn = signal(true);
+  readonly userLabel = signal('Test User');
+  readonly error = signal<string | null>(null);
+  readonly ready = signal(true);
+}
+
 describe('routes', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), { provide: ClerkService, useClass: FakeClerkService }],
     });
   });
 

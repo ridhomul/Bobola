@@ -8,9 +8,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/medical/internal/auth"
 	"github.com/ridhomul/Bobola/services/medical/internal/medical"
 	"github.com/ridhomul/Bobola/services/medical/internal/reference"
 )
@@ -33,11 +35,12 @@ type Server struct {
 	pinger    Pinger
 	store     Store
 	validator reference.Validator
+	authn     auth.Validator
 	logger    *slog.Logger
 }
 
 // New creates a Server instance.
-func New(pinger Pinger, store Store, validator reference.Validator, logger *slog.Logger) *Server {
+func New(pinger Pinger, store Store, validator reference.Validator, authn auth.Validator, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -45,6 +48,7 @@ func New(pinger Pinger, store Store, validator reference.Validator, logger *slog
 		pinger:    pinger,
 		store:     store,
 		validator: validator,
+		authn:     authn,
 		logger:    logger,
 	}
 }
@@ -59,7 +63,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/v1/medical/{id}", s.handleUpdateMedicalRecord)
 	mux.HandleFunc("GET /api/v1/medical", s.handleListMedicalRecords)
 
-	return s.withRequestID(s.logRequests(mux))
+	authenticated := (&auth.Middleware{
+		Validator: s.authn,
+		Logger:    s.logger,
+	}).Wrap(mux)
+
+	return s.withRequestID(s.logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/") {
+			authenticated.ServeHTTP(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})))
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

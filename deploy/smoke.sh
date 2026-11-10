@@ -15,6 +15,7 @@ failures=0
 
 pass() { printf 'ok   %s\n' "$*"; }
 fail() { printf 'FAIL %s\n' "$*" >&2; failures=$((failures + 1)); }
+skip() { printf 'skip %s\n' "$*"; }
 
 container_id() {
   docker compose ps -q "$1" 2>/dev/null | head -n 1
@@ -58,26 +59,36 @@ if [ -n "$mapping" ]; then
     fail "frontend did not return <app-root>"
   fi
 
-  # 3. Every public API prefix reaches a service. The service answers with a
-  # 404 until domain endpoints exist, but only the service sets X-Request-ID.
+  # 3. Every public API prefix reaches a service. Protected endpoints return
+  # 401 without a token, but only the service sets X-Request-ID.
   for prefix in players performances matches medical contracts; do
     headers=$(curl -sS --max-time 5 -D - -o /dev/null "$base_url/api/v1/$prefix" 2>/dev/null || true)
-    if grep -qi '^x-request-id:' <<<"$headers"; then
-      pass "Kong routed /api/v1/$prefix to a service"
+    code=$(awk 'NR==1 {print $2}' <<<"$headers")
+    if grep -qi '^x-request-id:' <<<"$headers" && [ "$code" = "401" ]; then
+      pass "Kong routed /api/v1/$prefix and auth rejected the anonymous request"
+    elif grep -qi '^x-request-id:' <<<"$headers"; then
+      fail "Kong routed /api/v1/$prefix but returned $code without a token, expected 401"
     else
       fail "Kong did not route /api/v1/$prefix to a service"
     fi
   done
 
-  # 3b. Every implemented module list endpoint returns seeded data.
-  for module in players matches performances medical contracts; do
-    body=$(curl -fsS --max-time 5 "$base_url/api/v1/$module?limit=1" 2>/dev/null || true)
-    if grep -q '"items"' <<<"$body" && ! grep -q '"total":0' <<<"$body"; then
-      pass "$module API returned seeded data"
-    else
-      fail "$module API did not return seeded data"
-    fi
-  done
+  # 3b. With an optional Clerk session token, every module list endpoint
+  # returns seeded data. Never print the token.
+  if [ -n "${SMOKE_AUTH_TOKEN:-}" ]; then
+    for module in players matches performances medical contracts; do
+      body=$(curl -fsS --max-time 5 \
+        -H "Authorization: Bearer $SMOKE_AUTH_TOKEN" \
+        "$base_url/api/v1/$module?limit=1" 2>/dev/null || true)
+      if grep -q '"items"' <<<"$body" && ! grep -q '"total":0' <<<"$body"; then
+        pass "$module API returned seeded data"
+      else
+        fail "$module API did not return seeded data"
+      fi
+    done
+  else
+    skip "seeded-data API checks (set SMOKE_AUTH_TOKEN to a Clerk session token)"
+  fi
 
   # 4. Internal service endpoints never reach the edge.
   internal_code=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' \

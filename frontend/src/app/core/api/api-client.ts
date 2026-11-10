@@ -31,6 +31,20 @@ export class ApiClient {
     return this.request<T>('DELETE', path);
   }
 
+  getBlob(path: string): Observable<Blob> {
+    return this.http
+      .get(`${API_BASE_URL}${path}`, {
+        responseType: 'blob',
+        headers: {
+          'X-Request-ID': createRequestId(),
+        },
+      })
+      .pipe(
+        timeout(REQUEST_TIMEOUT_MS),
+        catchError((error: unknown) => throwError(() => mapHttpError(error))),
+      );
+  }
+
   putForm<T>(path: string, body: FormData): Observable<T> {
     return this.http
       .request<T>('PUT', `${API_BASE_URL}${path}`, {
@@ -61,9 +75,7 @@ export class ApiClient {
       })
       .pipe(
         timeout(REQUEST_TIMEOUT_MS),
-        catchError((error: unknown) =>
-          throwError(() => mapHttpError(error)),
-        ),
+        catchError((error: unknown) => throwError(() => mapHttpError(error))),
       );
   }
 }

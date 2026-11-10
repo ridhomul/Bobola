@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ridhomul/Bobola/services/contract/internal/auth"
 	"github.com/ridhomul/Bobola/services/contract/internal/config"
 	"github.com/ridhomul/Bobola/services/contract/internal/contract"
 	"github.com/ridhomul/Bobola/services/contract/internal/db"
@@ -47,9 +48,22 @@ func run(logger *slog.Logger) error {
 	repo := contract.NewPostgresRepository(pool)
 	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, nil)
 
+	authContext, authCancel := context.WithCancel(context.Background())
+	defer authCancel()
+
+	authn, err := auth.NewClerkValidator(authContext, auth.ClerkConfig{
+		Issuer:            cfg.ClerkIssuer,
+		JWKSURL:           cfg.ClerkJWKSURL,
+		AuthorizedParties: cfg.ClerkParties,
+		Audience:          cfg.ClerkAudience,
+	})
+	if err != nil {
+		return fmt.Errorf("configure authentication: %w", err)
+	}
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, repo, validator, logger).Handler(),
+		Handler:           httpapi.New(pool, repo, validator, authn, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

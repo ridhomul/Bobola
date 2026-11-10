@@ -48,7 +48,7 @@ func TestCreatePlayer(t *testing.T) {
 	store := &fakePlayerStore{created: testPlayer()}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/players",
+	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/players",
 		strings.NewReader(validPlayerBody))
 
 	handler.ServeHTTP(recorder, request)
@@ -82,7 +82,7 @@ func TestCreatePlayerValidation(t *testing.T) {
 	store := &fakePlayerStore{}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/players", strings.NewReader(`{
+	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/players", strings.NewReader(`{
 		"full_name": "",
 		"date_of_birth": "2999-01-01",
 		"nationality": "id",
@@ -114,7 +114,7 @@ func TestListPlayers(t *testing.T) {
 	}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/players?limit=10&offset=5&q=test&position=forward&current_club_status=active&archived=all&sort=-full_name",
 		nil)
 
@@ -151,7 +151,7 @@ func TestListPlayers(t *testing.T) {
 func TestListPlayersRejectsUnknownQuery(t *testing.T) {
 	handler := newTestServer(fakePinger{}, &fakePlayerStore{}).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/api/v1/players?bogus=1", nil)
+	request := newAuthenticatedRequest(http.MethodGet, "/api/v1/players?bogus=1", nil)
 
 	handler.ServeHTTP(recorder, request)
 
@@ -164,7 +164,7 @@ func TestGetPlayerNotFound(t *testing.T) {
 	store := &fakePlayerStore{getErr: player.ErrNotFound}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/players/"+testPlayer().ID.String(), nil)
 
 	handler.ServeHTTP(recorder, request)
@@ -178,7 +178,7 @@ func TestUpdatePlayerJerseyConflict(t *testing.T) {
 	store := &fakePlayerStore{updateErr: player.ErrJerseyConflict}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPut,
+	request := newAuthenticatedRequest(http.MethodPut,
 		"/api/v1/players/"+testPlayer().ID.String(),
 		strings.NewReader(validPlayerBody))
 
@@ -204,7 +204,7 @@ func TestArchivePlayer(t *testing.T) {
 	store := &fakePlayerStore{archived: testPlayer()}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost,
+	request := newAuthenticatedRequest(http.MethodPost,
 		"/api/v1/players/"+testPlayer().ID.String()+"/archive", nil)
 
 	handler.ServeHTTP(recorder, request)
@@ -220,7 +220,7 @@ func TestArchivePlayer(t *testing.T) {
 func TestPlayerRequestRejectsUnknownFields(t *testing.T) {
 	handler := newTestServer(fakePinger{}, &fakePlayerStore{}).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/players",
+	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/players",
 		strings.NewReader(`{"full_name":"X","unknown":true}`))
 
 	handler.ServeHTTP(recorder, request)

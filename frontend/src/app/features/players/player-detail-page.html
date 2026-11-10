@@ -22,15 +22,9 @@
       </div>
 
       <div class="actions">
-        <a class="button" [routerLink]="['/players', player.id, 'edit']">
-          Edit
-        </a>
+        <a class="button" [routerLink]="['/players', player.id, 'edit']"> Edit </a>
         @if (!player.archived_at) {
-          <button
-            type="button"
-            class="button button--danger"
-            (click)="confirmingArchive.set(true)"
-          >
+          <button type="button" class="button button--danger" (click)="confirmingArchive.set(true)">
             Archive
           </button>
         }
@@ -41,9 +35,8 @@
       <div class="confirm" role="alert">
         <h2>Archive this player?</h2>
         <p>
-          The profile is retained and can still be read. New performance,
-          medical, and contract records should not reference an archived
-          player.
+          The profile is retained and can still be read. New performance, medical, and contract
+          records should not reference an archived player.
         </p>
         @if (archiveError(); as error) {
           <app-error-state [error]="error" (retry)="archive()" />
@@ -70,10 +63,10 @@
     }
 
     <div class="photo-panel">
-      @if (player.profile_photo_url) {
+      @if (photoUrl(); as src) {
         <img
           class="photo"
-          [src]="player.profile_photo_url"
+          [src]="src"
           [alt]="player.full_name + ' profile photo'"
           width="160"
           height="160"
@@ -99,11 +92,7 @@
           (click)="photoInput.click()"
         >
           {{
-            uploading()
-              ? 'Uploading…'
-              : player.profile_photo_url
-                ? 'Change photo'
-                : 'Upload photo'
+            uploading() ? 'Uploading…' : player.profile_photo_url ? 'Change photo' : 'Upload photo'
           }}
         </button>
         @if (player.profile_photo_url) {

@@ -98,11 +98,11 @@ func TestUploadPlayerPhoto(t *testing.T) {
 		photoPlayer: testPlayerWithPhoto(),
 	}
 	photos := &fakePhotoStore{savedPath: testPlayer().ID.String() + ".jpg"}
-	handler := New(fakePinger{}, players, photos, discardLogger()).Handler()
+	handler := New(fakePinger{}, players, photos, fakeAuthValidator{}, discardLogger()).Handler()
 
 	body, contentType := multipartPhoto(t, pngFile(t, 64, 64))
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPut,
+	request := newAuthenticatedRequest(http.MethodPut,
 		"/api/v1/players/"+testPlayer().ID.String()+"/photo", body)
 	request.Header.Set("Content-Type", contentType)
 
@@ -128,11 +128,11 @@ func TestUploadPlayerPhoto(t *testing.T) {
 func TestUploadPlayerPhotoRejectsNonImage(t *testing.T) {
 	players := &fakePlayerStore{found: testPlayer()}
 	photos := &fakePhotoStore{}
-	handler := New(fakePinger{}, players, photos, discardLogger()).Handler()
+	handler := New(fakePinger{}, players, photos, fakeAuthValidator{}, discardLogger()).Handler()
 
 	body, contentType := multipartPhoto(t, []byte("not an image"))
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPut,
+	request := newAuthenticatedRequest(http.MethodPut,
 		"/api/v1/players/"+testPlayer().ID.String()+"/photo", body)
 	request.Header.Set("Content-Type", contentType)
 
@@ -172,10 +172,10 @@ func TestGetPlayerPhoto(t *testing.T) {
 
 	players := &fakePlayerStore{found: testPlayerWithPhoto()}
 	photos := &fakePhotoStore{openFile: openCopy}
-	handler := New(fakePinger{}, players, photos, discardLogger()).Handler()
+	handler := New(fakePinger{}, players, photos, fakeAuthValidator{}, discardLogger()).Handler()
 
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/players/"+testPlayer().ID.String()+"/photo", nil)
 
 	handler.ServeHTTP(recorder, request)
@@ -193,10 +193,10 @@ func TestGetPlayerPhoto(t *testing.T) {
 
 func TestGetPlayerPhotoMissing(t *testing.T) {
 	players := &fakePlayerStore{found: testPlayer()}
-	handler := New(fakePinger{}, players, &fakePhotoStore{}, discardLogger()).Handler()
+	handler := New(fakePinger{}, players, &fakePhotoStore{}, fakeAuthValidator{}, discardLogger()).Handler()
 
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/players/"+testPlayer().ID.String()+"/photo", nil)
 
 	handler.ServeHTTP(recorder, request)
@@ -212,10 +212,10 @@ func TestDeletePlayerPhoto(t *testing.T) {
 		clearedPlayer: testPlayer(),
 	}
 	photos := &fakePhotoStore{}
-	handler := New(fakePinger{}, players, photos, discardLogger()).Handler()
+	handler := New(fakePinger{}, players, photos, fakeAuthValidator{}, discardLogger()).Handler()
 
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodDelete,
+	request := newAuthenticatedRequest(http.MethodDelete,
 		"/api/v1/players/"+testPlayer().ID.String()+"/photo", nil)
 
 	handler.ServeHTTP(recorder, request)
@@ -231,10 +231,10 @@ func TestDeletePlayerPhoto(t *testing.T) {
 func TestGetPlayerPhotoStorageUnavailable(t *testing.T) {
 	players := &fakePlayerStore{found: testPlayerWithPhoto()}
 	photos := &fakePhotoStore{openErr: photo.ErrNotFound}
-	handler := New(fakePinger{}, players, photos, discardLogger()).Handler()
+	handler := New(fakePinger{}, players, photos, fakeAuthValidator{}, discardLogger()).Handler()
 
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/players/"+testPlayer().ID.String()+"/photo", nil)
 
 	handler.ServeHTTP(recorder, request)

@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ridhomul/Bobola/services/match/internal/auth"
 	"github.com/ridhomul/Bobola/services/match/internal/config"
 	"github.com/ridhomul/Bobola/services/match/internal/db"
 	"github.com/ridhomul/Bobola/services/match/internal/httpapi"
@@ -45,9 +46,22 @@ func run(logger *slog.Logger) error {
 
 	matchRepository := match.NewPostgresRepository(pool)
 
+	authContext, authCancel := context.WithCancel(context.Background())
+	defer authCancel()
+
+	authn, err := auth.NewClerkValidator(authContext, auth.ClerkConfig{
+		Issuer:            cfg.ClerkIssuer,
+		JWKSURL:           cfg.ClerkJWKSURL,
+		AuthorizedParties: cfg.ClerkParties,
+		Audience:          cfg.ClerkAudience,
+	})
+	if err != nil {
+		return fmt.Errorf("configure authentication: %w", err)
+	}
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, matchRepository, logger).Handler(),
+		Handler:           httpapi.New(pool, matchRepository, authn, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

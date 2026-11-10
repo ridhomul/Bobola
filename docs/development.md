@@ -216,9 +216,51 @@ Player profile photos are owned by the Player service and stored in the
 to 5 MiB and are normalized to JPEG; SVG, GIF, WebP, and non-images are
 rejected.
 
-The endpoints are unauthenticated in Milestone 2, so the stack stays local and
-uses synthetic photos only. Milestone 3 protects upload and delete. The photo
-volume is part of the production backup scope.
+The endpoints require Clerk authentication in Milestone 3. The stack stays
+local and uses synthetic photos only. The photo volume is part of the
+production backup scope.
+
+### Clerk authentication
+
+Milestone 3 validates Clerk session tokens in every Go service
+([ADR-0014](adr/0014-m3-identity-claims.md)). The frontend loads the
+publishable key from `/config.json`, which is generated at container start from
+`CLERK_PUBLISHABLE_KEY`.
+
+Required `deploy/.env` values:
+
+| Variable | Purpose |
+| --- | --- |
+| `CLERK_PUBLISHABLE_KEY` | Browser key; safe to expose to the frontend |
+| `CLERK_ISSUER` | Expected `iss`, the Clerk Frontend API URL |
+| `CLERK_JWKS_URL` | Public JWKS endpoint, usually `<issuer>/.well-known/jwks.json` |
+| `CLERK_AUTHORIZED_PARTIES` | Comma-separated allowed `azp` origins |
+| `CLERK_AUDIENCE` | Optional expected `aud`; leave empty unless configured |
+
+Do not put the Clerk secret key in the service environment. The services use
+the public JWKS endpoint only.
+
+Clerk session tokens must include:
+
+```json
+{
+  "role": "{{user.public_metadata.role}}",
+  "player_id": "{{user.public_metadata.player_id}}"
+}
+```
+
+`role` is one of `admin`, `director`, `coach`, `scout`, `medical`, `player`.
+`player_id` is required only for the `player` role. Configure both in the Clerk
+Dashboard under **Sessions → Customize session token** and user **Public
+metadata**.
+
+The `backend` Compose network stays internal. Services also join the
+non-internal `egress` network so they can reach the Clerk JWKS over HTTPS.
+Do not add PostgreSQL, Kong, or the frontend to `egress`.
+
+For local browser testing, use Clerk test email addresses containing
+`+clerk_test`; the fixed verification code is `424242`. Use synthetic users and
+never real staff data.
 
 ### Smoke script
 
@@ -228,10 +270,15 @@ cd deploy
 ```
 
 The script exits non-zero if a container is not healthy, the frontend does not
-serve the Angular shell, a `/api/v1/` prefix does not reach a service, a public
-module list does not return seeded data, `/internal` is exposed through the
-edge, a service readiness check fails, or a stateful/admin port is published to
-the host. It prints `ok` and `FAIL` lines and never prints environment values.
+serve the Angular shell, a `/api/v1/` prefix does not reach a service, a
+protected API does not return `401` without a token, `/internal` is exposed
+through the edge, a service readiness check fails, or a stateful/admin port is
+published to the host. It prints `ok`, `FAIL`, and `skip` lines and never prints
+environment values.
+
+Seeded-data checks run only when `SMOKE_AUTH_TOKEN` contains a valid Clerk
+session token. Without it, the script reports those checks as skipped rather
+than claiming success.
 
 ### Kong configuration
 

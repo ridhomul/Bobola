@@ -9,9 +9,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/match/internal/auth"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
 )
 
@@ -33,18 +35,20 @@ type MatchStore interface {
 type Server struct {
 	pinger  Pinger
 	matches MatchStore
+	authn   auth.Validator
 	logger  *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
 // matches store makes match endpoints return dependency_unavailable.
-func New(pinger Pinger, matches MatchStore, logger *slog.Logger) *Server {
+func New(pinger Pinger, matches MatchStore, authn auth.Validator, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Server{
 		pinger:  pinger,
 		matches: matches,
+		authn:   authn,
 		logger:  logger,
 	}
 }
@@ -60,7 +64,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/v1/matches/{id}", s.handleUpdateMatch)
 	mux.HandleFunc("GET /internal/v1/matches/{id}/reference", s.handleMatchReference)
 
-	return s.withRequestID(s.logRequests(mux))
+	authenticated := (&auth.Middleware{
+		Validator: s.authn,
+		Logger:    s.logger,
+	}).Wrap(mux)
+
+	return s.withRequestID(s.logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/") {
+			authenticated.ServeHTTP(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})))
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

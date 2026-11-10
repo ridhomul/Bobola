@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ApiClient } from './api-client';
 import { ApiError } from './api-error';
@@ -26,9 +23,7 @@ describe('ApiClient', () => {
 
   it('sends a GET with the base path and a request ID', () => {
     let result: unknown;
-    client
-      .get('/players', { limit: 50, q: undefined })
-      .subscribe((value) => (result = value));
+    client.get('/players', { limit: 50, q: undefined }).subscribe((value) => (result = value));
 
     const request = httpMock.expectOne(
       (candidate) =>
@@ -80,5 +75,19 @@ describe('ApiClient', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('network_error');
+  });
+
+  it('loads an authenticated blob from the base path', () => {
+    let result: Blob | undefined;
+    client.getBlob('/players/123/photo').subscribe((value) => (result = value));
+
+    const request = httpMock.expectOne('/api/v1/players/123/photo');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+
+    const blob = new Blob(['synthetic'], { type: 'image/jpeg' });
+    request.flush(blob);
+
+    expect(result).toBe(blob);
   });
 });

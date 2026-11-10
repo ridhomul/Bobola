@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/match/internal/auth"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
 )
 
@@ -67,8 +68,20 @@ func (f *fakeMatchStore) List(_ context.Context, filter match.ListFilter) (match
 	return f.list, f.listErr
 }
 
+type fakeAuthValidator struct{}
+
+func (fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
+}
+
+func newAuthenticatedRequest(method, target string, body io.Reader) *http.Request {
+	request := httptest.NewRequest(method, target, body)
+	request.Header.Set("Authorization", "Bearer test-token")
+	return request
+}
+
 func newTestServer(pinger Pinger, matches MatchStore) *Server {
-	return New(pinger, matches, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, matches, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 const contentTypeJSON = "application/json; charset=utf-8"

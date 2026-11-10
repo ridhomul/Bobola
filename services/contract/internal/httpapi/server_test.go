@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/ridhomul/Bobola/services/contract/internal/auth"
 )
 
 type fakePinger struct {
@@ -19,8 +21,20 @@ func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
 
+type fakeAuthValidator struct{}
+
+func (fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
+}
+
+func newAuthenticatedRequest(method, target string, body io.Reader) *http.Request {
+	request := httptest.NewRequest(method, target, body)
+	request.Header.Set("Authorization", "Bearer test-token")
+	return request
+}
+
 func newTestServer(pinger Pinger) *Server {
-	return New(pinger, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, nil, nil, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func TestHealth(t *testing.T) {

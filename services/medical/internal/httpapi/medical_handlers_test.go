@@ -64,7 +64,7 @@ func (m *mockValidator) ValidatePlayer(ctx context.Context, id uuid.UUID) (refer
 
 func newHandlerTestServer(store Store, validator reference.Validator) *Server {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(nil, store, validator, logger)
+	return New(nil, store, validator, fakeAuthValidator{}, logger)
 }
 
 func TestHandleCreateMedicalRecord_Success(t *testing.T) {
@@ -93,7 +93,7 @@ func TestHandleCreateMedicalRecord_Success(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -140,7 +140,7 @@ func TestHandleCreateMedicalRecord_PlayerNotFound(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -180,7 +180,7 @@ func TestHandleCreateMedicalRecord_PlayerArchived(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -220,7 +220,7 @@ func TestHandleCreateMedicalRecord_DependencyUnavailable(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/medical", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -262,7 +262,7 @@ func TestHandleGetMedicalRecord_Success(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, &mockValidator{})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/medical/"+id.String(), nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/medical/"+id.String(), nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -292,7 +292,7 @@ func TestHandleGetMedicalRecord_NotFound(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, &mockValidator{})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/medical/"+id.String(), nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/medical/"+id.String(), nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -344,7 +344,7 @@ func TestHandleUpdateMedicalRecord_Success(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPut, "/api/v1/medical/"+id.String(), bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPut, "/api/v1/medical/"+id.String(), bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -390,7 +390,7 @@ func TestHandleListMedicalRecords_Success(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, &mockValidator{})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/medical?player_id="+playerID.String()+"&availability_status=doubtful", nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/medical?player_id="+playerID.String()+"&availability_status=doubtful", nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -411,7 +411,7 @@ func TestHandleListMedicalRecords_Success(t *testing.T) {
 func TestHandleListMedicalRecords_InvalidFilter(t *testing.T) {
 	srv := newHandlerTestServer(&mockStore{}, &mockValidator{})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/medical?unknown_flag=yes", nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/medical?unknown_flag=yes", nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)

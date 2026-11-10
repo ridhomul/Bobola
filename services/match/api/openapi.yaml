@@ -7,6 +7,8 @@ info:
     match reference used by Performance.
 servers:
   - url: /
+security:
+  - bearerAuth: []
 tags:
   - name: Health
     description: Liveness and readiness.
@@ -19,6 +21,7 @@ paths:
     get:
       operationId: getMatchHealth
       tags: [Health]
+      security: []
       summary: Liveness
       responses:
         '200':
@@ -31,6 +34,7 @@ paths:
     get:
       operationId: getMatchReadiness
       tags: [Health]
+      security: []
       summary: Readiness
       description: Includes a PostgreSQL ping.
       responses:
@@ -99,6 +103,8 @@ paths:
               - -updated_at
             default: -match_date
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Match page.
           content:
@@ -130,6 +136,8 @@ paths:
                   venue: Synthetic Stadium
                   home_away: home
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '201':
           description: Match created.
           headers:
@@ -155,6 +163,8 @@ paths:
       tags: [Matches]
       summary: Get a match
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Match.
           content:
@@ -183,6 +193,8 @@ paths:
             schema:
               $ref: '#/components/schemas/MatchInput'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Updated match.
           content:
@@ -205,6 +217,7 @@ paths:
     get:
       operationId: getMatchReference
       tags: [Internal]
+      security: []
       summary: Get a match reference
       description: Returns the match id for Performance reference validation.
       x-internal: true
@@ -224,6 +237,12 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session token. Health and internal endpoints do not use it.
   parameters:
     Limit:
       name: limit
@@ -422,6 +441,12 @@ components:
                   reason:
                     type: string
   responses:
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     ValidationError:
       description: Request validation failed.
       content:

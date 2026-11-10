@@ -1,13 +1,26 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
+import { ClerkService } from './core/auth/clerk.service';
+
+class FakeClerkService {
+  readonly signedIn = signal(true);
+  readonly userLabel = signal('Test User');
+  readonly error = signal<string | null>(null);
+  readonly ready = signal(true);
+
+  signOut(): Promise<void> {
+    return Promise.resolve();
+  }
+}
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), { provide: ClerkService, useClass: FakeClerkService }],
     }).compileComponents();
   });
 
@@ -27,8 +40,6 @@ describe('App', () => {
     expect(compiled.querySelector('main#main-content')).toBeTruthy();
     expect(compiled.querySelector('footer')).toBeTruthy();
     expect(compiled.querySelectorAll('.nav-list a').length).toBe(6);
-    expect(compiled.querySelector('.skip-link')?.getAttribute('href')).toBe(
-      '#main-content',
-    );
+    expect(compiled.querySelector('.skip-link')?.getAttribute('href')).toBe('#main-content');
   });
 });
