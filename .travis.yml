@@ -166,10 +166,12 @@ jobs:
         - docker
       script:
         - |
-          set -eu
-          if [ "$TRAVIS_PULL_REQUEST" = "false" ] && [ "$TRAVIS_BRANCH" = "main" ]; then
-            export PUBLISH=1
-          else
-            export PUBLISH=0
-          fi
-          tools/ci/images.sh
+          (
+            set -eu
+            if [ "$TRAVIS_PULL_REQUEST" = "false" ] && [ "$TRAVIS_BRANCH" = "main" ]; then
+              export PUBLISH=1
+            else
+              export PUBLISH=0
+            fi
+            tools/ci/images.sh
+          )
