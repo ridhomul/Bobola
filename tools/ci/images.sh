@@ -30,7 +30,7 @@ cosign() {
   docker run --rm \
     --user "$(id -u):$(id -g)" \
     -v "$PWD/$workdir:/work" \
-    -v "$PWD/deploy:/deploy:ro" \
+    -v "$PWD/deploy/cosign-signing-config.json:/deploy/cosign-signing-config.json:ro" \
     -w /work \
     -e HOME=/tmp \
     -e DOCKER_CONFIG=/docker-config \
