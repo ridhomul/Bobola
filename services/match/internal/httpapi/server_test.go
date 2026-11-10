@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ridhomul/Bobola/services/match/internal/auth"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
+	"github.com/ridhomul/Bobola/services/match/internal/serviceauth"
 )
 
 type fakePinger struct {
@@ -85,12 +86,22 @@ func newAuthenticatedRequest(method, target string, body io.Reader) *http.Reques
 	return request
 }
 
+func testServiceAuth() *serviceauth.Middleware {
+	return serviceauth.New(map[string]string{"performance": "test-performance-token"}, nil)
+}
+
+func newInternalRequest(method, target string) *http.Request {
+	request := httptest.NewRequest(method, target, nil)
+	request.Header.Set("Authorization", "Bearer test-performance-token")
+	return request
+}
+
 func newTestServer(pinger Pinger, matches MatchStore) *Server {
-	return New(pinger, matches, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, matches, fakeAuthValidator{}, testServiceAuth(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func newTestServerWithPrincipal(pinger Pinger, matches MatchStore, principal auth.Principal) *Server {
-	return New(pinger, matches, fakeAuthValidator{principal: &principal}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, matches, fakeAuthValidator{principal: &principal}, testServiceAuth(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 const contentTypeJSON = "application/json; charset=utf-8"
@@ -207,8 +218,8 @@ func TestMatchReference(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			handler := newTestServer(fakePinger{}, test.reader).Handler()
 			recorder := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet,
-				"/internal/v1/matches/"+id.String()+"/reference", nil)
+			request := newInternalRequest(http.MethodGet,
+				"/internal/v1/matches/"+id.String()+"/reference")
 			request.Header.Set("X-Request-ID", "test-request-id")
 
 			handler.ServeHTTP(recorder, request)
@@ -259,8 +270,8 @@ func TestMatchReferenceRejectsMalformedIDs(t *testing.T) {
 	for _, rawID := range []string{"not-a-uuid", "7C1D3E5F-2A4B-4C6D-8E0F-1A3B5C7D9E2F"} {
 		t.Run(rawID, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet,
-				"/internal/v1/matches/"+rawID+"/reference", nil)
+			request := newInternalRequest(http.MethodGet,
+				"/internal/v1/matches/"+rawID+"/reference")
 			request.Header.Set("X-Request-ID", "test-request-id")
 
 			handler.ServeHTTP(recorder, request)

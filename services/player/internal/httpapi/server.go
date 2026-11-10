@@ -18,6 +18,7 @@ import (
 	"github.com/ridhomul/Bobola/services/player/internal/photo"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
 	"github.com/ridhomul/Bobola/services/player/internal/policy"
+	"github.com/ridhomul/Bobola/services/player/internal/serviceauth"
 )
 
 // Pinger is the readiness dependency used by the service.
@@ -39,31 +40,37 @@ type PlayerStore interface {
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
-	pinger     Pinger
-	players    PlayerStore
-	photos     photo.Store
-	validator  auth.Validator
-	authorizer policy.Authorizer
-	audit      audit.Recorder
-	logger     *slog.Logger
+	pinger       Pinger
+	players      PlayerStore
+	photos       photo.Store
+	validator    auth.Validator
+	authorizer   policy.Authorizer
+	audit        audit.Recorder
+	internalAuth *serviceauth.Middleware
+	logger       *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
 // players store makes player endpoints return dependency_unavailable. A nil
 // photo store makes photo endpoints return dependency_unavailable. A nil
 // validator makes every /api/v1 request return 401.
-func New(pinger Pinger, players PlayerStore, photos photo.Store, validator auth.Validator, auditRecorder audit.Recorder, logger *slog.Logger) *Server {
+func New(pinger Pinger, players PlayerStore, photos photo.Store, validator auth.Validator, auditRecorder audit.Recorder, internalAuth *serviceauth.Middleware, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	if internalAuth == nil {
+		internalAuth = serviceauth.New(nil, logger)
+	}
+
 	return &Server{
-		pinger:     pinger,
-		players:    players,
-		photos:     photos,
-		validator:  validator,
-		authorizer: policy.New(),
-		audit:      auditRecorder,
-		logger:     logger,
+		pinger:       pinger,
+		players:      players,
+		photos:       photos,
+		validator:    validator,
+		authorizer:   policy.New(),
+		audit:        auditRecorder,
+		internalAuth: internalAuth,
+		logger:       logger,
 	}
 }
 
@@ -80,7 +87,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/players/{id}/photo", s.handleGetPlayerPhoto)
 	mux.HandleFunc("PUT /api/v1/players/{id}/photo", s.handleUploadPlayerPhoto)
 	mux.HandleFunc("DELETE /api/v1/players/{id}/photo", s.handleDeletePlayerPhoto)
-	mux.HandleFunc("GET /internal/v1/players/{id}/reference", s.handlePlayerReference)
+	mux.Handle("GET /internal/v1/players/{id}/reference", s.internalAuth.Wrap(http.HandlerFunc(s.handlePlayerReference)))
 
 	authenticated := (&auth.Middleware{
 		Validator: s.validator,

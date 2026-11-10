@@ -34,16 +34,18 @@ type Validator interface {
 // HTTPClient calls the internal reference endpoints over HTTP.
 type HTTPClient struct {
 	playerURL  string
+	token      string
 	httpClient *http.Client
 }
 
 // NewHTTPClient creates an HTTPClient for validating player references.
-func NewHTTPClient(playerURL string, client *http.Client) *HTTPClient {
+func NewHTTPClient(playerURL, token string, client *http.Client) *HTTPClient {
 	if client == nil {
 		client = &http.Client{Timeout: 5 * time.Second}
 	}
 	return &HTTPClient{
 		playerURL:  playerURL,
+		token:      token,
 		httpClient: client,
 	}
 }
@@ -71,6 +73,7 @@ func (c *HTTPClient) ValidatePlayer(ctx context.Context, id uuid.UUID) (PlayerRe
 	if reqID := requestIDFromContext(ctx); reqID != "" {
 		req.Header.Set("X-Request-ID", reqID)
 	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

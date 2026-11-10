@@ -16,15 +16,16 @@ const (
 
 // Config contains the runtime settings for the Performance service.
 type Config struct {
-	ServiceName      string
-	Port             int
-	DatabaseURL      string
-	ClerkIssuer      string
-	ClerkJWKSURL     string
-	ClerkParties     []string
-	ClerkAudience    string
-	PlayerServiceURL string
-	MatchServiceURL  string
+	ServiceName          string
+	Port                 int
+	DatabaseURL          string
+	ClerkIssuer          string
+	ClerkJWKSURL         string
+	ClerkParties         []string
+	ClerkAudience        string
+	InternalServiceToken string
+	PlayerServiceURL     string
+	MatchServiceURL      string
 }
 
 // Load reads configuration from the environment and validates it.
@@ -61,6 +62,11 @@ func Load() (Config, error) {
 	cfg.ClerkParties = parseList(os.Getenv("CLERK_AUTHORIZED_PARTIES"))
 	if len(cfg.ClerkParties) == 0 {
 		return Config{}, errors.New("CLERK_AUTHORIZED_PARTIES is required")
+	}
+
+	cfg.InternalServiceToken = strings.TrimSpace(os.Getenv("INTERNAL_SERVICE_TOKEN"))
+	if cfg.InternalServiceToken == "" {
+		return Config{}, errors.New("INTERNAL_SERVICE_TOKEN is required")
 	}
 
 	return cfg, nil

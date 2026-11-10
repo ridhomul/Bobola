@@ -13,7 +13,7 @@ import (
 func TestCreatePlayerRecordsAuditEvent(t *testing.T) {
 	store := &fakePlayerStore{created: testPlayer()}
 	recorder := &fakeAuditRecorder{}
-	handler := New(fakePinger{}, store, nil, fakeAuthValidator{}, recorder,
+	handler := New(fakePinger{}, store, nil, fakeAuthValidator{}, recorder, testServiceAuth(),
 		slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
 	recorderRequest := newAuthenticatedRequest(http.MethodPost, "/api/v1/players",
 		strings.NewReader(validPlayerBody))
@@ -42,7 +42,7 @@ func TestCreatePlayerRecordsAuditEvent(t *testing.T) {
 func TestCreatePlayerFailsClosedWhenAuditFails(t *testing.T) {
 	store := &fakePlayerStore{created: testPlayer()}
 	recorder := &fakeAuditRecorder{err: errors.New("audit storage down")}
-	handler := New(fakePinger{}, store, nil, fakeAuthValidator{}, recorder,
+	handler := New(fakePinger{}, store, nil, fakeAuthValidator{}, recorder, testServiceAuth(),
 		slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
 	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/players",
 		strings.NewReader(validPlayerBody))
@@ -57,7 +57,7 @@ func TestCreatePlayerFailsClosedWhenAuditFails(t *testing.T) {
 
 func TestPlayerReadDoesNotRequireAudit(t *testing.T) {
 	store := &fakePlayerStore{found: testPlayer()}
-	handler := New(fakePinger{}, store, nil, fakeAuthValidator{}, &fakeAuditRecorder{},
+	handler := New(fakePinger{}, store, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, testServiceAuth(),
 		slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
 	request := newAuthenticatedRequest(http.MethodGet, "/api/v1/players/"+testPlayer().ID.String(), nil)
 	response := httptest.NewRecorder()

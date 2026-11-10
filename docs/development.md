@@ -303,6 +303,24 @@ Domain writes and audit inserts are not yet one database transaction. If the
 domain write commits and the audit insert fails, the request returns `500` but
 the row remains. This is a recorded follow-up, not a success-without-audit path.
 
+### Internal service authentication
+
+`/internal/v1/...` endpoints require per-caller bearer tokens
+([ADR-0012](adr/0012-m3-auth-audit-seam.md)). User tokens are never forwarded
+to internal endpoints.
+
+| Callee | Accepted caller tokens |
+| --- | --- |
+| Player reference | `INTERNAL_PERFORMANCE_TOKEN`, `INTERNAL_MEDICAL_TOKEN`, `INTERNAL_CONTRACT_TOKEN` |
+| Match reference | `INTERNAL_PERFORMANCE_TOKEN` |
+
+Performance, Medical, and Contract send `INTERNAL_SERVICE_TOKEN`, which Compose
+maps from their caller token. Missing or unknown tokens return
+`401 unauthenticated`. The internal endpoints remain off Kong and off the host.
+
+Generate one unique random token per caller in `deploy/.env`; never commit the
+values. The `.env.example` entries are placeholders.
+
 ### Smoke script
 
 ```bash

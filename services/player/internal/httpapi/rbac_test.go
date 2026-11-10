@@ -122,7 +122,7 @@ func TestPhotoUploadForbiddenForPlayerRole(t *testing.T) {
 	players := &fakePlayerStore{found: testPlayer()}
 	handler := New(fakePinger{}, players, &fakePhotoStore{}, fakeAuthValidator{
 		principal: &auth.Principal{Subject: "player", Role: "player", PlayerID: &id},
-	}, &fakeAuditRecorder{}, discardLogger()).Handler()
+	}, &fakeAuditRecorder{}, testServiceAuth(), discardLogger()).Handler()
 	recorder := httptest.NewRecorder()
 	request := newAuthenticatedRequest(http.MethodPut, "/api/v1/players/"+id.String()+"/photo", nil)
 

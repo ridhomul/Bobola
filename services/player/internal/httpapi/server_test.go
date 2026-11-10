@@ -15,6 +15,7 @@ import (
 	"github.com/ridhomul/Bobola/services/player/internal/audit"
 	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
+	"github.com/ridhomul/Bobola/services/player/internal/serviceauth"
 )
 
 type fakePinger struct {
@@ -112,12 +113,20 @@ func (f fakeAuthValidator) Validate(context.Context, string) (auth.Principal, er
 	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
 }
 
+func testServiceAuth() *serviceauth.Middleware {
+	return serviceauth.New(map[string]string{
+		"performance": "test-performance-token",
+		"medical":     "test-medical-token",
+		"contract":    "test-contract-token",
+	}, nil)
+}
+
 func newTestServer(pinger Pinger, players PlayerStore) *Server {
-	return New(pinger, players, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, players, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, testServiceAuth(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func newTestServerWithPrincipal(pinger Pinger, players PlayerStore, principal auth.Principal) *Server {
-	return New(pinger, players, nil, fakeAuthValidator{principal: &principal}, &fakeAuditRecorder{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, players, nil, fakeAuthValidator{principal: &principal}, &fakeAuditRecorder{}, testServiceAuth(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func newAuthenticatedRequest(method, target string, body io.Reader) *http.Request {
@@ -126,12 +135,18 @@ func newAuthenticatedRequest(method, target string, body io.Reader) *http.Reques
 	return request
 }
 
+func newInternalRequest(method, target string) *http.Request {
+	request := httptest.NewRequest(method, target, nil)
+	request.Header.Set("Authorization", "Bearer test-performance-token")
+	return request
+}
+
 const contentTypeJSON = "application/json; charset=utf-8"
 
 func TestProtectedAPIRouteRequiresAuthentication(t *testing.T) {
 	handler := New(fakePinger{}, &fakePlayerStore{
 		list: player.ListResult{},
-	}, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, discardLogger()).Handler()
+	}, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, testServiceAuth(), discardLogger()).Handler()
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/players", nil)
@@ -266,8 +281,8 @@ func TestPlayerReference(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			handler := newTestServer(fakePinger{}, test.reader).Handler()
 			recorder := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet,
-				"/internal/v1/players/"+id.String()+"/reference", nil)
+			request := newInternalRequest(http.MethodGet,
+				"/internal/v1/players/"+id.String()+"/reference")
 			request.Header.Set("X-Request-ID", "test-request-id")
 
 			handler.ServeHTTP(recorder, request)
@@ -319,8 +334,8 @@ func TestPlayerReferenceRejectsMalformedIDs(t *testing.T) {
 	for _, rawID := range []string{"not-a-uuid", "5B0E2F9A-3C4D-4E5F-8A9B-0C1D2E3F4A5B"} {
 		t.Run(rawID, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet,
-				"/internal/v1/players/"+rawID+"/reference", nil)
+			request := newInternalRequest(http.MethodGet,
+				"/internal/v1/players/"+rawID+"/reference")
 			request.Header.Set("X-Request-ID", "test-request-id")
 
 			handler.ServeHTTP(recorder, request)

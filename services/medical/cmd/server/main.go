@@ -47,7 +47,7 @@ func run(logger *slog.Logger) error {
 	defer pool.Close()
 
 	repo := medical.NewPostgresRepository(pool)
-	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, nil)
+	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, cfg.InternalServiceToken, nil)
 
 	authContext, authCancel := context.WithCancel(context.Background())
 	defer authCancel()
