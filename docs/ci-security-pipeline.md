@@ -197,8 +197,9 @@ base64 -w0 .ci/cosign.key
 
 Add the base64 output as `COSIGN_PRIVATE_KEY_B64` and the password as
 `COSIGN_PASSWORD` in Travis. Keep an encrypted backup in the approved secret
-store. Commit only `cosign.pub` if the deployment host needs a pinned public
-key; never commit `cosign.key`.
+store. The public key is committed at `deploy/cosign.pub` for Milestone 5
+verification; the publish job derives the public key from the configured
+private key and fails if the two do not match. Never commit `cosign.key`.
 
 ## Local reproduction
 

@@ -53,7 +53,9 @@ the command or manual check has actually been run.
 - [x] Cosign signs with the pinned container and `--tlog-upload=false`.
 - [x] Cosign verifies with the public key before the job succeeds.
 - [x] The private key is removed by the exit trap.
-- [ ] Travis secrets are provisioned.
+- [x] Cosign secrets and `GHCR_USER` are provisioned in Travis.
+- [x] `deploy/cosign.pub` is committed and matches the configured signing key.
+- [ ] `GHCR_TOKEN` is provisioned by the repository owner.
 - [ ] A real `main` publish pushes, attaches, signs, and verifies all images.
 
 **Verification:**

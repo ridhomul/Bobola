@@ -24,11 +24,17 @@ mkdir -p "$sbom_dir"
 chmod 700 "$workdir"
 
 cosign() {
+  # The pinned Cosign image runs as a non-root user. Run it as the calling
+  # user so it can write the key and SBOM paths under the 0700 work directory,
+  # and point it at the Docker config written by `docker login`.
   docker run --rm \
+    --user "$(id -u):$(id -g)" \
     -v "$PWD/$workdir:/work" \
     -w /work \
+    -e HOME=/tmp \
+    -e DOCKER_CONFIG=/docker-config \
+    -v "$HOME/.docker:/docker-config:ro" \
     -e COSIGN_PASSWORD \
-    -v "$HOME/.docker:/root/.docker" \
     "$cosign_image" "$@"
 }
 
@@ -61,6 +67,15 @@ if [ "$publish" = "1" ]; then
   chmod 600 "$workdir/cosign.key"
   export COSIGN_PASSWORD
   cosign public-key --key /work/cosign.key > "$workdir/cosign.pub"
+
+  if [ ! -f deploy/cosign.pub ]; then
+    echo "error: deploy/cosign.pub is required when PUBLISH=1" >&2
+    exit 1
+  fi
+  if ! diff -q "$workdir/cosign.pub" deploy/cosign.pub >/dev/null; then
+    echo "error: deploy/cosign.pub does not match the configured signing key" >&2
+    exit 1
+  fi
 fi
 
 for entry in "${images[@]}"; do
