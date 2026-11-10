@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/ridhomul/Bobola/services/medical/internal/audit"
 	"github.com/ridhomul/Bobola/services/medical/internal/auth"
 )
 
@@ -19,6 +20,19 @@ type fakePinger struct {
 
 func (f fakePinger) Ping(context.Context) error {
 	return f.err
+}
+
+type fakeAuditRecorder struct {
+	events []audit.Event
+	err    error
+}
+
+func (f *fakeAuditRecorder) Record(_ context.Context, event audit.Event) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.events = append(f.events, event)
+	return nil
 }
 
 type fakeAuthValidator struct {
@@ -39,7 +53,7 @@ func newAuthenticatedRequest(method, target string, body io.Reader) *http.Reques
 }
 
 func newTestServer(pinger Pinger) *Server {
-	return New(pinger, nil, nil, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, nil, nil, fakeAuthValidator{}, &fakeAuditRecorder{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func TestHealth(t *testing.T) {

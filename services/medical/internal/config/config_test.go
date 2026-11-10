@@ -8,6 +8,7 @@ func setAuthEnv(t *testing.T) {
 	t.Setenv("CLERK_JWKS_URL", "https://clerk.example.test/.well-known/jwks.json")
 	t.Setenv("CLERK_AUTHORIZED_PARTIES", "http://127.0.0.1:8090, http://localhost:8090")
 	t.Setenv("CLERK_AUDIENCE", "")
+	t.Setenv("INTERNAL_SERVICE_TOKEN", "internal-service")
 }
 
 func TestLoadDefaults(t *testing.T) {

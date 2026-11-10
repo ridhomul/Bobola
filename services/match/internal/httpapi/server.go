@@ -16,6 +16,7 @@ import (
 	"github.com/ridhomul/Bobola/services/match/internal/auth"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
 	"github.com/ridhomul/Bobola/services/match/internal/policy"
+	"github.com/ridhomul/Bobola/services/match/internal/serviceauth"
 )
 
 // Pinger is the readiness dependency used by the service.
@@ -34,25 +35,31 @@ type MatchStore interface {
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
-	pinger     Pinger
-	matches    MatchStore
-	authn      auth.Validator
-	authorizer policy.Authorizer
-	logger     *slog.Logger
+	pinger       Pinger
+	matches      MatchStore
+	authn        auth.Validator
+	authorizer   policy.Authorizer
+	internalAuth *serviceauth.Middleware
+	logger       *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
 // matches store makes match endpoints return dependency_unavailable.
-func New(pinger Pinger, matches MatchStore, authn auth.Validator, logger *slog.Logger) *Server {
+func New(pinger Pinger, matches MatchStore, authn auth.Validator, internalAuth *serviceauth.Middleware, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	if internalAuth == nil {
+		internalAuth = serviceauth.New(nil, logger)
+	}
+
 	return &Server{
-		pinger:     pinger,
-		matches:    matches,
-		authn:      authn,
-		authorizer: policy.New(),
-		logger:     logger,
+		pinger:       pinger,
+		matches:      matches,
+		authn:        authn,
+		authorizer:   policy.New(),
+		internalAuth: internalAuth,
+		logger:       logger,
 	}
 }
 
@@ -65,7 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/matches", s.handleCreateMatch)
 	mux.HandleFunc("GET /api/v1/matches/{id}", s.handleGetMatch)
 	mux.HandleFunc("PUT /api/v1/matches/{id}", s.handleUpdateMatch)
-	mux.HandleFunc("GET /internal/v1/matches/{id}/reference", s.handleMatchReference)
+	mux.Handle("GET /internal/v1/matches/{id}/reference", s.internalAuth.Wrap(http.HandlerFunc(s.handleMatchReference)))
 
 	authenticated := (&auth.Middleware{
 		Validator: s.authn,

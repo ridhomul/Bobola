@@ -11,12 +11,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ridhomul/Bobola/services/player/internal/audit"
 	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/config"
 	"github.com/ridhomul/Bobola/services/player/internal/db"
 	"github.com/ridhomul/Bobola/services/player/internal/httpapi"
 	"github.com/ridhomul/Bobola/services/player/internal/photo"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
+	"github.com/ridhomul/Bobola/services/player/internal/serviceauth"
 )
 
 func main() {
@@ -65,9 +67,16 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("configure authentication: %w", err)
 	}
 
+	auditRecorder := audit.NewPostgresRecorder(pool)
+	internalAuth := serviceauth.New(map[string]string{
+		"performance": cfg.InternalPerformanceToken,
+		"medical":     cfg.InternalMedicalToken,
+		"contract":    cfg.InternalContractToken,
+	}, logger)
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, playerRepository, photoStore, validator, logger).Handler(),
+		Handler:           httpapi.New(pool, playerRepository, photoStore, validator, auditRecorder, internalAuth, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

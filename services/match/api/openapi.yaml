@@ -225,11 +225,14 @@ paths:
     get:
       operationId: getMatchReference
       tags: [Internal]
-      security: []
+      security:
+        - serviceAuth: []
       summary: Get a match reference
       description: Returns the match id for Performance reference validation.
       x-internal: true
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Match reference.
           content:
@@ -250,7 +253,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Clerk session token. Health and internal endpoints do not use it.
+      description: Clerk session token for public API requests. Health endpoints do not use it.
+    serviceAuth:
+      type: http
+      scheme: bearer
+      description: Per-caller service token for internal endpoints. User tokens are not forwarded.
   parameters:
     Limit:
       name: limit

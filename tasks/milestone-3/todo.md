@@ -208,3 +208,84 @@ Spec: [spec-rbac.md](spec-rbac.md) · Plan: [plan-rbac.md](plan-rbac.md)
 - Browser verification is complete for Admin. The remaining role matrix needs
   synthetic Coach, Director, Medical, Scout, and Player users with Clerk public
   metadata.
+
+---
+
+# Audit
+
+Spec: [spec-audit.md](spec-audit.md) · Plan: [plan-audit.md](plan-audit.md)
+
+## AUD-1 — Package and migrations
+
+- [x] Add `internal/audit` to Player, Medical, and Contract.
+- [x] Add append-only `audit_events` migrations with indexes and a trigger.
+- [x] Add integration tests for insert and rejected update/delete.
+
+## AUD-2 — Player events
+
+- [x] Pass the recorder into the Player server.
+- [x] Record create, update, and archive events.
+- [x] Fail the response with `500` when the audit write fails.
+- [x] Add handler tests for success and audit failure.
+
+## AUD-3 — Medical and Contract events
+
+- [x] Record list/get/create/update events, including Admin.
+- [x] Record sensitive-module denials.
+- [x] Fail closed on audit errors.
+- [x] Add handler tests for success, denial, and failure.
+
+## AUD-4 — Wiring and validation
+
+- [x] Create the Postgres recorder in each service's `main`.
+- [x] Document audit behavior and the transaction limitation.
+- [ ] Run all Go, integration, frontend, Compose, smoke, and CI checks.
+
+## Audit observed (2026-11-10)
+
+- Player migration version 4 and Medical/Contract version 2 apply cleanly.
+- Append-only integration tests reject `UPDATE` and `DELETE`.
+- A real Admin browser session wrote `medical.list`, `medical.read`,
+  `contract.list`, and `contract.read` success events.
+- No sensitive fields are in the event shape.
+- The frontend detail-fetch change that produces per-record read events is
+  being handled in the parallel frontend work.
+
+---
+
+# Internal authentication
+
+Spec: [spec-internal-auth.md](spec-internal-auth.md) · Plan: [plan-internal-auth.md](plan-internal-auth.md)
+
+## IA-1 — Service-auth package
+
+- [x] Add `internal/serviceauth` to Player and Match.
+- [x] Validate per-caller bearer tokens and store the caller context.
+- [x] Add unit tests for allowed, missing, wrong, malformed, and empty maps.
+
+## IA-2 — Protect internal endpoints
+
+- [x] Protect the Player internal reference.
+- [x] Protect the Match internal reference.
+- [x] Keep health/readiness and `/api/v1/...` unchanged.
+- [x] Add handler tests for missing, wrong, and valid callers.
+
+## IA-3 — Caller tokens
+
+- [x] Add `INTERNAL_SERVICE_TOKEN` to Performance, Medical, and Contract.
+- [x] Send the token from every reference client.
+- [x] Add client tests for the Authorization header.
+
+## IA-4 — Compose, docs, validation
+
+- [x] Add caller tokens to `.env.example` and Compose.
+- [x] Document the caller matrix and token handling.
+- [ ] Run all Go, integration, frontend, Compose, smoke, and CI checks.
+
+## Internal-auth observed (2026-11-10)
+
+- Player accepts Performance, Medical, and Contract tokens.
+- Match accepts only the Performance token.
+- Missing tokens return `401`; a Medical token calling Match returns `401`.
+- Performance, Medical, and Contract reference clients send `Authorization`.
+- Tokens are generated locally in `deploy/.env` and are not committed.

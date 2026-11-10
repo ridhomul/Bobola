@@ -46,7 +46,7 @@ func run(logger *slog.Logger) error {
 	defer pool.Close()
 
 	repo := performance.NewPostgresRepository(pool)
-	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, cfg.MatchServiceURL, nil)
+	validator := reference.NewHTTPClient(cfg.PlayerServiceURL, cfg.MatchServiceURL, cfg.InternalServiceToken, nil)
 
 	authContext, authCancel := context.WithCancel(context.Background())
 	defer authCancel()

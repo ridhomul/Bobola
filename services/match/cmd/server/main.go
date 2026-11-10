@@ -16,6 +16,7 @@ import (
 	"github.com/ridhomul/Bobola/services/match/internal/db"
 	"github.com/ridhomul/Bobola/services/match/internal/httpapi"
 	"github.com/ridhomul/Bobola/services/match/internal/match"
+	"github.com/ridhomul/Bobola/services/match/internal/serviceauth"
 )
 
 func main() {
@@ -59,9 +60,13 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("configure authentication: %w", err)
 	}
 
+	internalAuth := serviceauth.New(map[string]string{
+		"performance": cfg.InternalPerformanceToken,
+	}, logger)
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.New(pool, matchRepository, authn, logger).Handler(),
+		Handler:           httpapi.New(pool, matchRepository, authn, internalAuth, logger).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -281,6 +281,46 @@ To test another role, create a Clerk test user, set
 `public_metadata.role` to the role name, and sign in. Player users also need
 `public_metadata.player_id` with a synthetic player UUID.
 
+### Audit events
+
+Player, Medical, and Contract own an append-only `audit_events` table
+([ADR-0012](adr/0012-m3-auth-audit-seam.md)). Events contain the actor subject,
+actor role, action, resource type and ID, request ID, outcome, and timestamp.
+They never contain diagnosis, medical notes, salary, renewal terms, tokens, or
+request bodies.
+
+- Player create, update, and archive write success events.
+- Medical and Contract list/get/create/update write events, including Admin
+  access.
+- Sensitive-module authorization denials write `denied` events.
+- A failed audit insert returns `500`; success is not returned without an
+  audit row.
+- A trigger rejects `UPDATE` and `DELETE` on `audit_events`.
+- There is no audit-reading API or UI yet; `audit:read` remains reserved for a
+  later read surface.
+
+Domain writes and audit inserts are not yet one database transaction. If the
+domain write commits and the audit insert fails, the request returns `500` but
+the row remains. This is a recorded follow-up, not a success-without-audit path.
+
+### Internal service authentication
+
+`/internal/v1/...` endpoints require per-caller bearer tokens
+([ADR-0012](adr/0012-m3-auth-audit-seam.md)). User tokens are never forwarded
+to internal endpoints.
+
+| Callee | Accepted caller tokens |
+| --- | --- |
+| Player reference | `INTERNAL_PERFORMANCE_TOKEN`, `INTERNAL_MEDICAL_TOKEN`, `INTERNAL_CONTRACT_TOKEN` |
+| Match reference | `INTERNAL_PERFORMANCE_TOKEN` |
+
+Performance, Medical, and Contract send `INTERNAL_SERVICE_TOKEN`, which Compose
+maps from their caller token. Missing or unknown tokens return
+`401 unauthenticated`. The internal endpoints remain off Kong and off the host.
+
+Generate one unique random token per caller in `deploy/.env`; never commit the
+values. The `.env.example` entries are placeholders.
+
 ### Smoke script
 
 ```bash
