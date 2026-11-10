@@ -83,6 +83,10 @@ services:
     environment:
       SERVICE_NAME: player
       PORT: "8080"
+      CLERK_ISSUER: ${CLERK_ISSUER:?set CLERK_ISSUER in deploy/.env}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?set CLERK_JWKS_URL in deploy/.env}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:?set CLERK_AUTHORIZED_PARTIES in deploy/.env}
+      CLERK_AUDIENCE: ${CLERK_AUDIENCE:-}
       DATABASE_URL: postgres://fcos_player:${PLAYER_DB_PASSWORD:?set PLAYER_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_player?sslmode=disable
       PROFILE_PHOTO_DIR: /app/data/profile-photos
     volumes:
@@ -102,6 +106,7 @@ services:
       start_period: 10s
     networks:
       - backend
+      - egress
 
   performance-migrate:
     build:
@@ -153,6 +158,10 @@ services:
     environment:
       SERVICE_NAME: performance
       PORT: "8080"
+      CLERK_ISSUER: ${CLERK_ISSUER:?set CLERK_ISSUER in deploy/.env}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?set CLERK_JWKS_URL in deploy/.env}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:?set CLERK_AUTHORIZED_PARTIES in deploy/.env}
+      CLERK_AUDIENCE: ${CLERK_AUDIENCE:-}
       DATABASE_URL: postgres://fcos_performance:${PERFORMANCE_DB_PASSWORD:?set PERFORMANCE_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_performance?sslmode=disable
     depends_on:
       postgres:
@@ -169,6 +178,7 @@ services:
       start_period: 10s
     networks:
       - backend
+      - egress
 
   match-migrate:
     build:
@@ -220,6 +230,10 @@ services:
     environment:
       SERVICE_NAME: match
       PORT: "8080"
+      CLERK_ISSUER: ${CLERK_ISSUER:?set CLERK_ISSUER in deploy/.env}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?set CLERK_JWKS_URL in deploy/.env}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:?set CLERK_AUTHORIZED_PARTIES in deploy/.env}
+      CLERK_AUDIENCE: ${CLERK_AUDIENCE:-}
       DATABASE_URL: postgres://fcos_match:${MATCH_DB_PASSWORD:?set MATCH_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_match?sslmode=disable
     depends_on:
       postgres:
@@ -236,6 +250,7 @@ services:
       start_period: 10s
     networks:
       - backend
+      - egress
 
   medical-migrate:
     build:
@@ -287,6 +302,10 @@ services:
     environment:
       SERVICE_NAME: medical
       PORT: "8080"
+      CLERK_ISSUER: ${CLERK_ISSUER:?set CLERK_ISSUER in deploy/.env}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?set CLERK_JWKS_URL in deploy/.env}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:?set CLERK_AUTHORIZED_PARTIES in deploy/.env}
+      CLERK_AUDIENCE: ${CLERK_AUDIENCE:-}
       DATABASE_URL: postgres://fcos_medical:${MEDICAL_DB_PASSWORD:?set MEDICAL_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_medical?sslmode=disable
     depends_on:
       postgres:
@@ -303,6 +322,7 @@ services:
       start_period: 10s
     networks:
       - backend
+      - egress
 
   contract-migrate:
     build:
@@ -354,6 +374,10 @@ services:
     environment:
       SERVICE_NAME: contract
       PORT: "8080"
+      CLERK_ISSUER: ${CLERK_ISSUER:?set CLERK_ISSUER in deploy/.env}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:?set CLERK_JWKS_URL in deploy/.env}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:?set CLERK_AUTHORIZED_PARTIES in deploy/.env}
+      CLERK_AUDIENCE: ${CLERK_AUDIENCE:-}
       DATABASE_URL: postgres://fcos_contract:${CONTRACT_DB_PASSWORD:?set CONTRACT_DB_PASSWORD in deploy/.env}@postgres:5432/fcos_contract?sslmode=disable
     depends_on:
       postgres:
@@ -370,6 +394,7 @@ services:
       start_period: 10s
     networks:
       - backend
+      - egress
 
   kong:
     image: kong:3.9.4
@@ -413,6 +438,8 @@ services:
     <<: *service-defaults
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    environment:
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:?set CLERK_PUBLISHABLE_KEY in deploy/.env}
     depends_on:
       kong:
         condition: service_healthy
@@ -432,6 +459,9 @@ networks:
   # container on this network publishes a host port.
   backend:
     internal: true
+  # Outbound HTTPS for Clerk JWKS. Services join this network so the backend
+  # network can remain internal.
+  egress:
 
 volumes:
   postgres-data:

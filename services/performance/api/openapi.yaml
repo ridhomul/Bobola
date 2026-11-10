@@ -7,6 +7,8 @@ info:
     and period, and cross-domain reference validation for Football Club OS.
 servers:
   - url: /
+security:
+  - bearerAuth: []
 tags:
   - name: Health
     description: Liveness and readiness.
@@ -17,6 +19,7 @@ paths:
     get:
       operationId: getPerformanceHealth
       tags: [Health]
+      security: []
       summary: Liveness
       responses:
         '200':
@@ -29,6 +32,7 @@ paths:
     get:
       operationId: getPerformanceReadiness
       tags: [Health]
+      security: []
       summary: Readiness
       description: Includes a PostgreSQL ping.
       responses:
@@ -95,6 +99,8 @@ paths:
               - -created_at
             default: -match_date
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Page of performance records.
           content:
@@ -119,6 +125,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PerformanceInput'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '201':
           description: Performance record created.
           headers:
@@ -165,6 +173,8 @@ paths:
             type: string
             format: date
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Aggregated performance metrics.
           content:
@@ -190,6 +200,8 @@ paths:
             type: string
             format: uuid
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Performance record found.
           content:
@@ -205,6 +217,12 @@ paths:
         '503':
           $ref: '#/components/responses/DependencyUnavailable'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session token. Health and internal endpoints do not use it.
   parameters:
     Limit:
       name: limit
@@ -527,6 +545,12 @@ components:
                   reason:
                     type: string
   responses:
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     ValidationError:
       description: Request validation failed.
       content:

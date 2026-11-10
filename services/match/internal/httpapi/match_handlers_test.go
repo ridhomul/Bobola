@@ -49,7 +49,7 @@ func TestCreateMatch(t *testing.T) {
 	store := &fakeMatchStore{created: testMatch()}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/matches",
+	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/matches",
 		strings.NewReader(validMatchBody))
 
 	handler.ServeHTTP(recorder, request)
@@ -72,7 +72,7 @@ func TestCreateMatchValidation(t *testing.T) {
 	store := &fakeMatchStore{}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/matches", strings.NewReader(`{
+	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/matches", strings.NewReader(`{
 		"opponent": "",
 		"competition": "",
 		"match_date": "2999-01-01",
@@ -104,7 +104,7 @@ func TestListMatches(t *testing.T) {
 	}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/matches?limit=10&offset=5&q=cup&match_status=completed&home_away=home&from=2026-01-01&to=2026-12-31&sort=-match_date",
 		nil)
 
@@ -136,7 +136,7 @@ func TestGetMatchNotFound(t *testing.T) {
 	store := &fakeMatchStore{getErr: match.ErrNotFound}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet,
+	request := newAuthenticatedRequest(http.MethodGet,
 		"/api/v1/matches/"+testMatch().ID.String(), nil)
 
 	handler.ServeHTTP(recorder, request)
@@ -152,7 +152,7 @@ func TestUpdateMatchRejectsInvalidTransition(t *testing.T) {
 	store := &fakeMatchStore{found: current}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPut,
+	request := newAuthenticatedRequest(http.MethodPut,
 		"/api/v1/matches/"+testMatch().ID.String(),
 		strings.NewReader(validMatchBody))
 
@@ -183,7 +183,7 @@ func TestUpdateMatchAllowsCompletion(t *testing.T) {
 	}
 	handler := newTestServer(fakePinger{}, store).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPut,
+	request := newAuthenticatedRequest(http.MethodPut,
 		"/api/v1/matches/"+testMatch().ID.String(),
 		strings.NewReader(`{
 			"opponent": "Synthetic Opponent",
@@ -208,7 +208,7 @@ func TestUpdateMatchAllowsCompletion(t *testing.T) {
 func TestListMatchesRejectsUnknownQuery(t *testing.T) {
 	handler := newTestServer(fakePinger{}, &fakeMatchStore{}).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/api/v1/matches?bogus=1", nil)
+	request := newAuthenticatedRequest(http.MethodGet, "/api/v1/matches?bogus=1", nil)
 
 	handler.ServeHTTP(recorder, request)
 
@@ -220,7 +220,7 @@ func TestListMatchesRejectsUnknownQuery(t *testing.T) {
 func TestMatchRequestRejectsUnknownFields(t *testing.T) {
 	handler := newTestServer(fakePinger{}, &fakeMatchStore{}).Handler()
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/matches",
+	request := newAuthenticatedRequest(http.MethodPost, "/api/v1/matches",
 		strings.NewReader(`{"opponent":"X","unknown":true}`))
 
 	handler.ServeHTTP(recorder, request)

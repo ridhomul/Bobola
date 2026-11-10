@@ -1,0 +1,13 @@
+<section class="auth-page" aria-labelledby="sign-in-title">
+  <div class="auth-card">
+    <p class="eyebrow">Football Club OS</p>
+    <h1 id="sign-in-title">Sign in</h1>
+    <p class="lede">Use your club account to access the internal platform.</p>
+
+    @if (error(); as message) {
+      <div class="auth-error" role="alert">{{ message }}</div>
+    } @else {
+      <div #clerkSignIn class="clerk-sign-in"></div>
+    }
+  </div>
+</section>

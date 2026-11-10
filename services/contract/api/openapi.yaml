@@ -7,6 +7,8 @@ info:
     contract renewals, and contract history for Football Club OS.
 servers:
   - url: /
+security:
+  - bearerAuth: []
 tags:
   - name: Health
     description: Liveness and readiness.
@@ -17,6 +19,7 @@ paths:
     get:
       operationId: getContractHealth
       tags: [Health]
+      security: []
       summary: Liveness
       responses:
         '200':
@@ -29,6 +32,7 @@ paths:
     get:
       operationId: getContractReadiness
       tags: [Health]
+      security: []
       summary: Readiness
       description: Includes a PostgreSQL ping.
       responses:
@@ -90,6 +94,8 @@ paths:
               - -created_at
             default: -start_date
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Page of contracts.
           content:
@@ -114,6 +120,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ContractInput'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '201':
           description: Contract created.
           headers:
@@ -142,6 +150,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PathID'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Contract details.
           content:
@@ -170,6 +180,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ContractUpdateInput'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Contract updated.
           content:
@@ -187,6 +199,12 @@ paths:
         '503':
           $ref: '#/components/responses/DependencyUnavailable'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session token. Health and internal endpoints do not use it.
   parameters:
     PathID:
       name: id
@@ -431,6 +449,12 @@ components:
                   reason:
                     type: string
   responses:
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     ValidationError:
       description: Request validation failed.
       content:

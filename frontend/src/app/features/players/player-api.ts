@@ -1,12 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
-import {
-  Player,
-  PlayerInput,
-  PlayerList,
-  PlayerListQuery,
-} from './player.models';
+import { Player, PlayerInput, PlayerList, PlayerListQuery } from './player.models';
 
 @Injectable({ providedIn: 'root' })
 export class PlayerApi {
@@ -40,5 +35,9 @@ export class PlayerApi {
 
   deletePhoto(id: string): Observable<void> {
     return this.api.delete<void>(`/players/${id}/photo`);
+  }
+
+  getPhoto(id: string): Observable<Blob> {
+    return this.api.getBlob(`/players/${id}/photo?v=${Date.now()}`);
   }
 }

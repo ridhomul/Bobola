@@ -9,9 +9,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/photo"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
 )
@@ -35,24 +37,27 @@ type PlayerStore interface {
 
 // Server exposes the service's HTTP endpoints.
 type Server struct {
-	pinger  Pinger
-	players PlayerStore
-	photos  photo.Store
-	logger  *slog.Logger
+	pinger    Pinger
+	players   PlayerStore
+	photos    photo.Store
+	validator auth.Validator
+	logger    *slog.Logger
 }
 
 // New creates a Server. A nil pinger makes readiness fail closed. A nil
 // players store makes player endpoints return dependency_unavailable. A nil
-// photo store makes photo endpoints return dependency_unavailable.
-func New(pinger Pinger, players PlayerStore, photos photo.Store, logger *slog.Logger) *Server {
+// photo store makes photo endpoints return dependency_unavailable. A nil
+// validator makes every /api/v1 request return 401.
+func New(pinger Pinger, players PlayerStore, photos photo.Store, validator auth.Validator, logger *slog.Logger) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Server{
-		pinger:  pinger,
-		players: players,
-		photos:  photos,
-		logger:  logger,
+		pinger:    pinger,
+		players:   players,
+		photos:    photos,
+		validator: validator,
+		logger:    logger,
 	}
 }
 
@@ -71,7 +76,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/players/{id}/photo", s.handleDeletePlayerPhoto)
 	mux.HandleFunc("GET /internal/v1/players/{id}/reference", s.handlePlayerReference)
 
-	return s.withRequestID(s.logRequests(mux))
+	authenticated := (&auth.Middleware{
+		Validator: s.validator,
+		Logger:    s.logger,
+	}).Wrap(mux)
+
+	return s.withRequestID(s.logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/") {
+			authenticated.ServeHTTP(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})))
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {

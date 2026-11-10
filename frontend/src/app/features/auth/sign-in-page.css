@@ -1,0 +1,35 @@
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: 2rem 1rem;
+}
+
+.auth-card {
+  width: min(100%, 28rem);
+  padding: 2rem;
+  border: 1px solid var(--border, #d8ded9);
+  border-radius: 1rem;
+  background: var(--surface, #ffffff);
+  box-shadow: 0 1rem 2.5rem rgb(18 42 28 / 8%);
+}
+
+.auth-card h1 {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.auth-card .lede {
+  margin-bottom: 1.5rem;
+}
+
+.auth-error {
+  padding: 0.875rem 1rem;
+  border-left: 4px solid #b42318;
+  background: #fef3f2;
+  color: #7a271a;
+}
+
+.clerk-sign-in {
+  display: grid;
+  justify-items: center;
+}

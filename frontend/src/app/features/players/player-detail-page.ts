@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnDestroy,
   OnInit,
   inject,
   signal,
@@ -21,7 +22,7 @@ import { ClubStatus, Player } from './player.models';
   styleUrl: './player-detail-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PlayerDetailPage implements OnInit {
+export class PlayerDetailPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly playerApi = inject(PlayerApi);
 
@@ -33,12 +34,18 @@ export class PlayerDetailPage implements OnInit {
   readonly archiveError = signal<ApiError | null>(null);
   readonly uploading = signal(false);
   readonly photoError = signal<string | null>(null);
+  readonly photoUrl = signal<string | null>(null);
 
   private playerID = '';
+  private photoObjectUrl: string | null = null;
 
   ngOnInit(): void {
     this.playerID = this.route.snapshot.paramMap.get('id') ?? '';
     this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.releasePhoto();
   }
 
   load(): void {
@@ -49,9 +56,13 @@ export class PlayerDetailPage implements OnInit {
       .get(this.playerID)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (player) => this.player.set(player),
+        next: (player) => {
+          this.player.set(player);
+          this.loadPhoto(player);
+        },
         error: (error: unknown) => {
           this.player.set(null);
+          this.releasePhoto();
           this.error.set(
             isApiError(error)
               ? error
@@ -85,12 +96,13 @@ export class PlayerDetailPage implements OnInit {
       .uploadPhoto(this.playerID, file)
       .pipe(finalize(() => this.uploading.set(false)))
       .subscribe({
-        next: (player) => this.player.set(player),
+        next: (player) => {
+          this.player.set(player);
+          this.loadPhoto(player);
+        },
         error: (error: unknown) => {
           this.photoError.set(
-            isApiError(error)
-              ? error.message
-              : 'Could not upload the profile photo.',
+            isApiError(error) ? error.message : 'Could not upload the profile photo.',
           );
         },
       });
@@ -104,12 +116,13 @@ export class PlayerDetailPage implements OnInit {
       .deletePhoto(this.playerID)
       .pipe(finalize(() => this.uploading.set(false)))
       .subscribe({
-        next: () => this.load(),
+        next: () => {
+          this.releasePhoto();
+          this.load();
+        },
         error: (error: unknown) => {
           this.photoError.set(
-            isApiError(error)
-              ? error.message
-              : 'Could not remove the profile photo.',
+            isApiError(error) ? error.message : 'Could not remove the profile photo.',
           );
         },
       });
@@ -160,5 +173,30 @@ export class PlayerDetailPage implements OnInit {
 
   formatDateTime(value: string): string {
     return new Date(value).toLocaleString();
+  }
+
+  private loadPhoto(player: Player): void {
+    this.releasePhoto();
+    if (!player.profile_photo_url) {
+      return;
+    }
+
+    this.playerApi.getPhoto(player.id).subscribe({
+      next: (blob) => {
+        this.photoObjectUrl = URL.createObjectURL(blob);
+        this.photoUrl.set(this.photoObjectUrl);
+      },
+      error: () => {
+        this.photoUrl.set(null);
+      },
+    });
+  }
+
+  private releasePhoto(): void {
+    if (this.photoObjectUrl) {
+      URL.revokeObjectURL(this.photoObjectUrl);
+      this.photoObjectUrl = null;
+    }
+    this.photoUrl.set(null);
   }
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -17,6 +18,10 @@ type Config struct {
 	ServiceName      string
 	Port             int
 	DatabaseURL      string
+	ClerkIssuer      string
+	ClerkJWKSURL     string
+	ClerkParties     []string
+	ClerkAudience    string
 	PlayerServiceURL string
 }
 
@@ -41,7 +46,33 @@ func Load() (Config, error) {
 		return Config{}, errors.New("DATABASE_URL is required")
 	}
 
+	cfg.ClerkIssuer = strings.TrimSpace(os.Getenv("CLERK_ISSUER"))
+	cfg.ClerkJWKSURL = strings.TrimSpace(os.Getenv("CLERK_JWKS_URL"))
+	cfg.ClerkAudience = strings.TrimSpace(os.Getenv("CLERK_AUDIENCE"))
+	if cfg.ClerkIssuer == "" {
+		return Config{}, errors.New("CLERK_ISSUER is required")
+	}
+	if cfg.ClerkJWKSURL == "" {
+		return Config{}, errors.New("CLERK_JWKS_URL is required")
+	}
+	cfg.ClerkParties = parseList(os.Getenv("CLERK_AUTHORIZED_PARTIES"))
+	if len(cfg.ClerkParties) == 0 {
+		return Config{}, errors.New("CLERK_AUTHORIZED_PARTIES is required")
+	}
+
 	return cfg, nil
+}
+
+func parseList(raw string) []string {
+	parts := strings.Split(raw, ",")
+	values := make([]string, 0, len(parts))
+	for _, part := range parts {
+		value := strings.TrimSpace(part)
+		if value != "" {
+			values = append(values, value)
+		}
+	}
+	return values
 }
 
 func envOrDefault(key, fallback string) string {

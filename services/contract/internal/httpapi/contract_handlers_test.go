@@ -64,7 +64,7 @@ func (m *mockValidator) ValidatePlayer(ctx context.Context, id uuid.UUID) (refer
 
 func newHandlerTestServer(store Store, validator reference.Validator) *Server {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(nil, store, validator, logger)
+	return New(nil, store, validator, fakeAuthValidator{}, logger)
 }
 
 func TestHandleCreateContract_Success(t *testing.T) {
@@ -98,7 +98,7 @@ func TestHandleCreateContract_Success(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -147,7 +147,7 @@ func TestHandleCreateContract_PlayerNotFound(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -189,7 +189,7 @@ func TestHandleCreateContract_PlayerArchived(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -230,7 +230,7 @@ func TestHandleCreateContract_ActiveConflict(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/contracts", bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -273,7 +273,7 @@ func TestHandleGetContract_Success(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, &mockValidator{})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/contracts/"+id.String(), nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/contracts/"+id.String(), nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -331,7 +331,7 @@ func TestHandleUpdateContract_InvalidTransition(t *testing.T) {
 	}
 	b, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPut, "/api/v1/contracts/"+id.String(), bytes.NewReader(b))
+	req := newAuthenticatedRequest(http.MethodPut, "/api/v1/contracts/"+id.String(), bytes.NewReader(b))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -373,7 +373,7 @@ func TestHandleListContracts_Success(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, &mockValidator{})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/contracts?player_id="+playerID.String()+"&contract_status=active", nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/contracts?player_id="+playerID.String()+"&contract_status=active", nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)

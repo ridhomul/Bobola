@@ -18,13 +18,16 @@ FROM nginx:1.30.6-alpine
 
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY deploy/frontend/entrypoint.sh /entrypoint.sh
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
 
-RUN chown -R nginx:nginx /usr/share/nginx/html
+RUN chown -R nginx:nginx /usr/share/nginx/html \
+    && chmod 755 /entrypoint.sh
 
 USER nginx
 EXPOSE 8080
 
 # Keep the upstream entrypoint so `docker run … nginx -t` works as written, and
 # start the server in the foreground for the default command.
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["nginx", "-g", "daemon off;"]

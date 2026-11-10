@@ -18,3 +18,4 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0011](0011-player-match-domain-values.md) | Accepted | Player and Match values, units, score shape, and validation |
 | [0012](0012-m3-auth-audit-seam.md) | Accepted | M3 authentication, authorization, own-record, and audit attachment points |
 | [0013](0013-profile-photo-storage.md) | Accepted | Player-owned profile photo upload with local JPEG storage |
+| [0014](0014-m3-identity-claims.md) | Accepted | Clerk `role`/`player_id` claims, JWKS validation, and service egress |

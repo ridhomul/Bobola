@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/ridhomul/Bobola/services/player/internal/auth"
 	"github.com/ridhomul/Bobola/services/player/internal/player"
 )
 
@@ -86,11 +87,45 @@ func (f *fakePlayerStore) List(_ context.Context, filter player.ListFilter) (pla
 	return f.list, f.listErr
 }
 
+type fakeAuthValidator struct{}
+
+func (fakeAuthValidator) Validate(context.Context, string) (auth.Principal, error) {
+	return auth.Principal{Subject: "user_test", Role: "admin"}, nil
+}
+
 func newTestServer(pinger Pinger, players PlayerStore) *Server {
-	return New(pinger, players, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(pinger, players, nil, fakeAuthValidator{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+func newAuthenticatedRequest(method, target string, body io.Reader) *http.Request {
+	request := httptest.NewRequest(method, target, body)
+	request.Header.Set("Authorization", "Bearer test-token")
+	return request
 }
 
 const contentTypeJSON = "application/json; charset=utf-8"
+
+func TestProtectedAPIRouteRequiresAuthentication(t *testing.T) {
+	handler := New(fakePinger{}, &fakePlayerStore{
+		list: player.ListResult{},
+	}, nil, fakeAuthValidator{}, discardLogger()).Handler()
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/players", nil)
+	handler.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want %d", recorder.Code, http.StatusUnauthorized)
+	}
+
+	recorder = httptest.NewRecorder()
+	request = newAuthenticatedRequest(http.MethodGet, "/api/v1/players", nil)
+	handler.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("authenticated status = %d, want %d; body=%s", recorder.Code, http.StatusOK, recorder.Body.String())
+	}
+}
 
 func TestHealth(t *testing.T) {
 	handler := newTestServer(fakePinger{}, nil).Handler()

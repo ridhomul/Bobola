@@ -73,7 +73,7 @@ func (m *mockValidator) ValidateMatch(ctx context.Context, id uuid.UUID) (refere
 
 func newHandlerTestServer(store Store, validator reference.Validator) *Server {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return New(nil, store, validator, logger)
+	return New(nil, store, validator, fakeAuthValidator{}, logger)
 }
 
 func TestHandleCreatePerformance_Success(t *testing.T) {
@@ -111,7 +111,7 @@ func TestHandleCreatePerformance_Success(t *testing.T) {
 	}
 	raw, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -159,7 +159,7 @@ func TestHandleCreatePerformance_PlayerNotFound(t *testing.T) {
 	}
 	raw, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -200,7 +200,7 @@ func TestHandleCreatePerformance_PlayerArchived(t *testing.T) {
 	}
 	raw, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -238,7 +238,7 @@ func TestHandleCreatePerformance_ReferenceUnavailable(t *testing.T) {
 	}
 	raw, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -276,7 +276,7 @@ func TestHandleCreatePerformance_DuplicateMatch(t *testing.T) {
 	}
 	raw, _ := json.Marshal(body)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
+	req := newAuthenticatedRequest(http.MethodPost, "/api/v1/performances", bytes.NewReader(raw))
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -300,7 +300,7 @@ func TestHandleGetPerformance_NotFound(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, nil)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/performances/"+uuid.New().String(), nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/performances/"+uuid.New().String(), nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)
@@ -328,7 +328,7 @@ func TestHandleSummaryPerformances_Success(t *testing.T) {
 	}
 	srv := newHandlerTestServer(store, nil)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/performances/summary?player_id="+playerID.String(), nil)
+	req := newAuthenticatedRequest(http.MethodGet, "/api/v1/performances/summary?player_id="+playerID.String(), nil)
 	rec := httptest.NewRecorder()
 
 	srv.Handler().ServeHTTP(rec, req)

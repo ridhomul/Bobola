@@ -7,6 +7,8 @@ info:
     internal player reference used by Performance, Medical, and Contract.
 servers:
   - url: /
+security:
+  - bearerAuth: []
 tags:
   - name: Health
     description: Liveness and readiness.
@@ -19,6 +21,7 @@ paths:
     get:
       operationId: getPlayerHealth
       tags: [Health]
+      security: []
       summary: Liveness
       responses:
         '200':
@@ -31,6 +34,7 @@ paths:
     get:
       operationId: getPlayerReadiness
       tags: [Health]
+      security: []
       summary: Readiness
       description: Includes a PostgreSQL ping.
       responses:
@@ -96,6 +100,8 @@ paths:
               - -updated_at
             default: full_name
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Player page.
           content:
@@ -130,6 +136,8 @@ paths:
                   weight_kg: 70.5
                   jersey_number: 8
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '201':
           description: Player created.
           headers:
@@ -157,6 +165,8 @@ paths:
       tags: [Players]
       summary: Get a player
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Player.
           content:
@@ -183,6 +193,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PlayerInput'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Updated player.
           content:
@@ -208,6 +220,8 @@ paths:
       summary: Archive a player
       description: Sets archived_at. The row is retained and is not deleted.
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '204':
           description: Player archived.
         '400':
@@ -240,6 +254,8 @@ paths:
                   type: string
                   format: binary
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Player with the new photo.
           content:
@@ -259,6 +275,8 @@ paths:
       tags: [Players]
       summary: Get a profile photo
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '200':
           description: Normalized JPEG profile photo.
           content:
@@ -279,6 +297,8 @@ paths:
       tags: [Players]
       summary: Delete a profile photo
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '204':
           description: Photo deleted or already absent.
         '400':
@@ -295,6 +315,7 @@ paths:
     get:
       operationId: getPlayerReference
       tags: [Internal]
+      security: []
       summary: Get a player reference
       description: >-
         Returns only the id and archive flag. Performance, Medical, and
@@ -316,6 +337,12 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session token. Health and internal endpoints do not use it.
   parameters:
     Limit:
       name: limit
@@ -534,6 +561,12 @@ components:
                   reason:
                     type: string
   responses:
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     ValidationError:
       description: Request validation failed.
       content:
