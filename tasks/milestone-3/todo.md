@@ -117,7 +117,7 @@ docker compose config --quiet
 - [x] C2 Frontend: sign-in, guard, interceptor, and photo blob tests pass.
 - [x] C3 Integration: Compose healthy; unauthenticated API returns 401;
       authenticated smoke passes with a real Clerk token.
-- [ ] C4 CI: all Go modules, frontend lint/tests/build, and Compose config pass.
+- [x] C4 CI: all Go modules, frontend lint/tests/build, and Compose config pass.
 - [x] C5 Browser: real Clerk sign-in, protected screen load, sign-out redirect.
 
 ## Observed (2026-11-10)
@@ -239,7 +239,7 @@ Spec: [spec-audit.md](spec-audit.md) · Plan: [plan-audit.md](plan-audit.md)
 
 - [x] Create the Postgres recorder in each service's `main`.
 - [x] Document audit behavior and the transaction limitation.
-- [ ] Run all Go, integration, frontend, Compose, smoke, and CI checks.
+- [x] Run all Go, integration, frontend, Compose, smoke, and CI checks.
 
 ## Audit observed (2026-11-10)
 
@@ -280,7 +280,7 @@ Spec: [spec-internal-auth.md](spec-internal-auth.md) · Plan: [plan-internal-aut
 
 - [x] Add caller tokens to `.env.example` and Compose.
 - [x] Document the caller matrix and token handling.
-- [ ] Run all Go, integration, frontend, Compose, smoke, and CI checks.
+- [x] Run all Go, integration, frontend, Compose, smoke, and CI checks.
 
 ## Internal-auth observed (2026-11-10)
 
@@ -289,3 +289,39 @@ Spec: [spec-internal-auth.md](spec-internal-auth.md) · Plan: [plan-internal-aut
 - Missing tokens return `401`; a Medical token calling Match returns `401`.
 - Performance, Medical, and Contract reference clients send `Authorization`.
 - Tokens are generated locally in `deploy/.env` and are not committed.
+
+---
+
+# Milestone 3 status (2026-11-10)
+
+## Complete and merged
+
+- `identity` — PR #23, merge `a58631e`.
+- `rbac` — PR #24, merge `e1d246a`.
+- `audit` and `internal-auth` — PR #25, merge `2a6509f`.
+
+## Validated
+
+- All five Go modules: gofmt, build, vet, unit tests.
+- All audit migrations and append-only integration tests.
+- Frontend at the RBAC merge: lint, 19 files / 56 tests, production build.
+- Compose config and smoke.
+- Browser roles: Admin, Coach, Player, Scout, Medical.
+- Audit success events for medical/contract list and read.
+- Internal-auth allow and deny matrix.
+
+## Paused
+
+- Frontend redesign/development is paused. The user's uncommitted frontend
+  changes are preserved in the working tree and must not be overwritten.
+- Director browser verification is deferred with the frontend pause.
+- The paused dev server on `8090` does not serve the runtime `/config.json`;
+  the Compose frontend on `8091` does.
+
+## Known gaps
+
+- Audit and domain writes are not one transaction; a failed audit insert returns
+  `500` but the domain row may remain.
+- No audit read API/UI yet; `audit:read` is reserved.
+- MFA policy, staging deployment, security scanning, image signing, New Relic,
+  and Falco remain M4–M6 work.
