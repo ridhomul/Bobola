@@ -353,9 +353,9 @@ Then restart Kong with `docker compose restart kong` from `deploy/`.
 
 ## Travis CI
 
-`.travis.yml` defines three verification jobs on Ubuntu Noble. Each job runs
-the pinned toolchain in a container instead of relying on Travis's preinstalled
-Go or Node versions:
+`.travis.yml` defines three verification jobs, two security jobs, and one
+image-delivery job on Ubuntu Noble. Each job runs its pinned toolchain in a
+container instead of relying on Travis's preinstalled versions:
 
 - **Go services:** runs `gofmt`, build, vet, and test in `golang:1.27.3` for
   every `services/*/go.mod`, then checks `docker compose config`.
@@ -365,13 +365,25 @@ Go or Node versions:
   and Contract.
 - **Frontend:** runs `npm ci`, lint, tests, and the production build in
   `node:24.21.0-alpine`.
+- **Gitleaks:** scans the full Git history for committed secrets with redacted
+  output.
+- **Semgrep SAST:** runs the Go, TypeScript, and OWASP Top Ten rulesets and
+  fails on any finding.
+- **Images:** builds the frontend and five service images, fails on `HIGH` or
+  `CRITICAL` fixable Trivy vulnerabilities, and generates SPDX JSON SBOMs with
+  Syft. On `main`, it also publishes SHA-tagged images to GHCR, attaches the
+  SBOM, and signs and verifies the image with Cosign.
 
-Build 279153455 passed all three jobs. `main` requires the
-`Travis CI - Pull Request` check for pull requests, with a strict up-to-date
-branch. A's direct pushes can bypass protection; B's PRs cannot.
+Build 279153455 passed the original three verification jobs. `main` requires
+the `Travis CI - Pull Request` check for pull requests, with a strict
+up-to-date branch. A's direct pushes can bypass protection; B's PRs cannot.
 
-The pipeline has no security gates, image publishing, or deployment yet; those
-belong to Milestones 4–5.
+Pull requests build and scan only. Pushes to `main` publish immutable
+SHA-tagged images and sign them. Deployment, DAST, and host-side signature
+verification remain Milestone 5 work.
+
+See [ci-security-pipeline.md](ci-security-pipeline.md) for tool versions,
+Trivy thresholds, required secrets, SBOM retention, and local reproduction.
 
 Validate the file locally:
 
