@@ -8,7 +8,7 @@ not a staging or production deployment.
 
 | Container | Role | Published port |
 | --- | --- | --- |
-| `frontend` | Nginx + Angular | `127.0.0.1:${FRONTEND_PORT:-8080}` |
+| `frontend` | Nginx + Angular | `127.0.0.1:${FRONTEND_PORT:-8091}` |
 | `kong` | DB-less API gateway | none |
 | `postgres` | PostgreSQL 18.6 | none |
 | `player` | Player Service | none |
@@ -57,7 +57,7 @@ must be percent-encoded in the `DATABASE_URL` values in
 | `MATCH_DB_PASSWORD` | yes | Password for role and database `fcos_match` |
 | `MEDICAL_DB_PASSWORD` | yes | Password for role and database `fcos_medical` |
 | `CONTRACT_DB_PASSWORD` | yes | Password for role and database `fcos_contract` |
-| `FRONTEND_PORT` | no | Loopback host port for the frontend; default `8080` |
+| `FRONTEND_PORT` | no | Loopback host port for the frontend; default `8091` |
 
 ```bash
 docker compose up -d --build
@@ -69,18 +69,19 @@ Wait until every container reports `healthy`. The first start also runs
 the five databases and roles. It runs only when the PostgreSQL volume is
 empty.
 
-Open <http://127.0.0.1:8080/>. `/healthz` and `/readyz` on a service are
-reachable only from other containers on the `backend` network.
+Open <http://127.0.0.1:8091/>. This is the canonical local frontend port.
+`/healthz` and `/readyz` on a service are reachable only from other containers
+on the `backend` network.
 
 ## Published ports
 
 Only the frontend publishes a host port:
 
 ```text
-127.0.0.1:${FRONTEND_PORT:-8080} -> frontend:8080
+127.0.0.1:${FRONTEND_PORT:-8091} -> frontend:8080
 ```
 
-If `8080` is already in use, set `FRONTEND_PORT` in `.env` to a free loopback
+If `8091` is already in use, set `FRONTEND_PORT` in `.env` to a free loopback
 port before starting. The bind address is always `127.0.0.1`; do not change it
 to `0.0.0.0`. PostgreSQL, the Kong Admin API, and every service port remain
 unpublished.

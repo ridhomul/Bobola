@@ -122,10 +122,10 @@ docker compose ps
 ./smoke.sh
 ```
 
-The default frontend URL is <http://127.0.0.1:8080/>. If that port is already
-in use, set `FRONTEND_PORT` in `.env` before starting; the bind address stays
-`127.0.0.1`. Only the frontend is published. PostgreSQL, the Kong Admin API,
-and service ports stay inside the Compose networks.
+The canonical local frontend URL is <http://127.0.0.1:8091/>. If that port is
+already in use, set `FRONTEND_PORT` in `.env` before starting; the bind address
+stays `127.0.0.1`. Only the frontend is published. PostgreSQL, the Kong Admin
+API, and service ports stay inside the Compose networks.
 
 Logs:
 

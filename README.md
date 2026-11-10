@@ -59,8 +59,9 @@ docker compose ps
 ./smoke.sh
 ```
 
-Open <http://127.0.0.1:8080/>. If that port is already in use, set
-`FRONTEND_PORT` in `deploy/.env` to a free loopback port and use it in the URL.
+Open <http://127.0.0.1:8091/>. This is the canonical local frontend port. If it
+is already in use, set `FRONTEND_PORT` in `deploy/.env` to a free loopback port
+and use it in the URL.
 Only the frontend is published; PostgreSQL, the Kong Admin API, and every
 service port stay inside the Compose networks.
 
