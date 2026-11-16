@@ -55,13 +55,15 @@ the command or manual check has actually been run.
 - [x] The CI key is restricted to two forced commands. A key stolen from a
       build log can only run `deploy <sha>` or `reports <sha>` through the
       deploy wrapper.
-- [x] The host holds a GHCR credential with package read access.
+- [x] The host holds its own GHCR credential, so CI carries no registry secret.
+      It is not read-only yet; that is an owner action listed in the handoff.
 - [x] The Travis deploy stage deploys staging on a push to `main`.
 - [ ] A release tag deploys production after a recorded approval.
 - [x] The deploy key is a Travis secure variable only.
 
 **Verification:**
-- [x] The forced command rejects any command other than `deploy <sha>`.
+- [x] The forced command rejects any command other than `deploy <sha>` or
+      `reports <sha>`.
 - [x] The deploy user cannot read the administrator's files.
 - [x] A push to `main` deploys staging and the smoke checks pass.
 - [ ] No credential appears in a build log.

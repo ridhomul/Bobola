@@ -63,14 +63,17 @@ these options:
 restrict,command="/usr/local/bin/fcos-deploy",no-agent-forwarding,no-X11-forwarding,no-port-forwarding,no-pty
 ```
 
-The forced command accepts exactly one form:
+The forced command accepts exactly two forms:
 
 ```text
 deploy <commit-sha>
+reports <commit-sha>
 ```
 
-Any other command is rejected. The command also refuses a SHA that is not
-lowercase hexadecimal or that is too short to be a commit.
+The first deploys a release; the second returns the scan reports that release
+produced as a tar archive. Any other command is rejected. The command also
+refuses a SHA that is not lowercase hexadecimal or that is too short to be a
+commit.
 
 The private key lives only in the Travis secure variable
 `DEPLOY_SSH_KEY_B64`, base64 encoded. The deploy script writes it to a
