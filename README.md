@@ -99,6 +99,8 @@ docker compose config
 - [Product requirements](docs/PRD.md)
 - [Software requirements specification](docs/srs.md) (supporting)
 - [Data flow diagram](docs/dfd.md) (supporting)
+- [Entity relationship diagram](docs/erd.md) (supporting)
+- [Wireframes](docs/wireframes.md) (supporting)
 - [API conventions](docs/api-conventions.md)
 - [API contracts](docs/api/README.md)
 - [Architecture decisions](docs/adr/README.md)
