@@ -55,14 +55,14 @@ the command or manual check has actually been run.
 - [x] The CI key is restricted to one forced command. A key stolen from a
       build log can only run the deploy wrapper, and only as `deploy <sha>`.
 - [x] The host holds a GHCR credential with package read access.
-- [ ] The Travis deploy stage deploys staging on a push to `main`.
+- [x] The Travis deploy stage deploys staging on a push to `main`.
 - [ ] A release tag deploys production after a recorded approval.
-- [ ] The deploy key is a Travis secure variable only.
+- [x] The deploy key is a Travis secure variable only.
 
 **Verification:**
 - [x] The forced command rejects any command other than `deploy <sha>`.
 - [x] The deploy user cannot read the administrator's files.
-- [ ] A push to `main` deploys staging and the smoke checks pass.
+- [x] A push to `main` deploys staging and the smoke checks pass.
 - [ ] No credential appears in a build log.
 
 ## M5-5 — Staging environment
@@ -80,15 +80,15 @@ the command or manual check has actually been run.
 
 ## M5-6 — OWASP ZAP baseline
 
-- [ ] A passive baseline scan runs against the staging URL.
-- [ ] The report is retained as a build artifact.
-- [ ] An unresolved critical or high finding fails the release.
-- [ ] The scan cannot reach production.
+- [x] A passive baseline scan runs against the staging URL.
+- [x] The report is retained as a build artifact.
+- [x] An unresolved critical or high finding fails the release.
+- [x] The scan cannot reach production.
 
 **Verification:**
-- [ ] The scan produces a report against staging.
-- [ ] The report is retained with the build.
-- [ ] The target is verified as staging before the scan runs.
+- [x] The scan produces a report against staging.
+- [x] The report is retained with the build.
+- [x] The target is verified as staging before the scan runs.
 
 ## M5-7 — Production release workflow
 
@@ -123,3 +123,5 @@ the command or manual check has actually been run.
 | 2026-11-17 | Local deploy rehearsal | Six images pulled, stack started, all smoke checks passed, recorded digests match the published manifests |
 | 2026-11-17 | Host deploy account | `deploy` created, added to `AllowUsers`, key restricted to the forced command |
 | 2026-11-17 | First staging deploy | Six verified images pulled on the host, every container healthy, all smoke checks passed |
+| 2026-11-17 | Travis main build | Published the six images, verified every signature on the host, deployed, and ran the passive scan with no high-risk finding |
+| 2026-11-17 | Scan report retrieval | The reports came back over their own SSH channel and were extracted intact: valid SPDX-free ZAP JSON, 7 findings, no high risk |

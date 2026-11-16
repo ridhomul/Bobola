@@ -105,7 +105,17 @@ Travis variables, all secure:
 | `DEPLOY_USER` | `deploy` |
 | `DEPLOY_KNOWN_HOSTS` | Pinned host keys, comma separated |
 
-### Passive scan
+### Passive scan and report retrieval
+
+The scan runs on the host against the frontend on the Compose edge network, so
+no port is published and the scan cannot reach production. It refuses a target
+whose name contains `production`, and it fails on a high-risk finding.
+
+The reports travel over their own SSH connection as a binary archive, not
+through the build log. A failure to retrieve them is a warning, not a failed
+build, because a reporting problem is not a deployment problem.
+
+
 
 `tools/ci/zap-baseline.sh` runs the OWASP ZAP passive baseline on the host
 against the frontend on the Compose edge network, so no port is published and
@@ -118,39 +128,6 @@ compared.
 
 ## What is not done, and why
 
-### The CI deploy stage has not run from a `main` build
-
-The stage is wired and the command path was tested by hand, but a build of
-`main` is the only thing that publishes images, so the branch SHA has none.
-The stage fails closed with `cannot resolve ghcr.io/...`, which is correct
-behaviour. Once #29 merges, the `main` build publishes the images and the
-deploy stage runs against them.
-
-**First thing to do after merging:** watch the `main` build and confirm the
-deploy stage passes, then confirm the staging stack on the host is running the
-new SHA.
-
-### The scan reports do not come back from the host yet
-
-The scan itself works on the host and finds no high-risk finding, and it writes
-its three reports into the release directory. Two fixes were needed and both
-are in:
-
-- The report directory is resolved to an absolute path, because Docker needs an
-  absolute path for a bind-mount source.
-- The container runs as the image's own account rather than the calling user,
-  because it needs to write its own working files. The report directory is
-  made writable for it instead.
-
-What is left is the retrieval half. The reports travel back over the same SSH
-channel as the deploy, because the CI key runs one forced command. The
-framing and the extraction were verified together against a sample, and the
-host writes the reports, but the two halves have not yet been exercised in one
-run.
-
-To verify it end to end, run the deploy stage against a SHA that has published
-images.
-
 ### The production release path does not exist
 
 The release process document already defines it: a release tag, a recorded
@@ -159,6 +136,18 @@ checks, and a rollback to the previous SHA. Only the staging path is built.
 
 `tasks/milestone-5/todo.md` lists the tasks: M5-4 covers the CI wiring, M5-6
 the scan, M5-7 the production workflow, and M5-8 backup and restore.
+
+### The host registry credential is not read-only
+
+`AGENTS.md` §11 requires the deployment host to hold read-only GHCR
+credentials. The host currently holds a different token from the publishing
+token, but it is still a write-capable classic PAT with `write:packages`.
+
+Replace it with a token that has only `read:packages`. Creating it needs a
+GitHub device-flow confirmation in a browser, so it is the owner's action. The
+host credential file is `/home/deploy/.docker/config.json`, and the token is
+installed with `docker login` rather than written by hand, because a
+hand-written file must be valid JSON for the Docker client to read it.
 
 ### Backups are not configured
 

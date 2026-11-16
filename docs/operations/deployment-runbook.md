@@ -87,6 +87,30 @@ temporary file with mode 600 and removes it on exit.
 The host holds its own GHCR credential, so CI never carries a registry
 secret.
 
+## Checking the running stack
+
+The smoke script resolves its own environment, so it runs on the host from
+any directory with no setup:
+
+```bash
+ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
+  'sudo -u deploy /opt/fcos/releases/<commit-sha>/deploy/smoke.sh'
+```
+
+It finds the environment file at `/opt/fcos/env/staging.env` and checks the
+running containers by service name, so the same script works against a
+locally built stack and against one pulled from the registry.
+
+To check it by hand instead:
+
+```bash
+ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
+  'sudo -u deploy docker ps --format "{{.Names}}\t{{.Image}}\t{{.Status}}"'
+```
+
+Every application container must show `ghcr.io/ridhomul/bobola/<name>:<sha>`
+and the status `healthy`.
+
 ## Verifying a release by hand
 
 From a workstation with the deploy key:
