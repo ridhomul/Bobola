@@ -1,8 +1,7 @@
 <section class="page" aria-labelledby="players-title">
   <div class="page__header">
     <div>
-      <p class="eyebrow">Players</p>
-      <h1 id="players-title">Player management</h1>
+      <h1 id="players-title">Players</h1>
       <p class="lede">Search, filter, and maintain the club's player profiles.</p>
     </div>
     @if (permissions.can('player:create')) {
@@ -76,6 +75,10 @@
         }
       </app-empty-state>
     } @else {
+      <p class="list-meta">
+        <span>{{ result.total }} {{ result.total === 1 ? 'player' : 'players' }}</span>
+        <span>Sorted by name</span>
+      </p>
       <div class="table-wrap">
         <table aria-label="Players">
           <thead>
@@ -83,7 +86,7 @@
               <th scope="col">Player</th>
               <th scope="col">Position</th>
               <th scope="col">Foot</th>
-              <th scope="col">Jersey</th>
+              <th scope="col" class="num">Jersey</th>
               <th scope="col">Status</th>
               <th scope="col">Archive</th>
               <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -98,9 +101,9 @@
                   </a>
                   <span class="meta">{{ player.nationality }}</span>
                 </td>
-                <td>{{ player.position }}</td>
-                <td>{{ player.dominant_foot }}</td>
-                <td>{{ player.jersey_number ?? '—' }}</td>
+                <td class="capitalize">{{ player.position }}</td>
+                <td class="capitalize">{{ player.dominant_foot }}</td>
+                <td class="num">{{ player.jersey_number ?? missingValue }}</td>
                 <td>
                   <app-status-badge
                     [label]="statusLabel(player.current_club_status)"
@@ -111,7 +114,7 @@
                   @if (player.archived_at) {
                     <app-status-badge label="Archived" tone="neutral" />
                   } @else {
-                    <span class="meta">Active</span>
+                    <span class="meta">{{ missingValue }}</span>
                   }
                 </td>
                 <td class="actions">

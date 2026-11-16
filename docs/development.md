@@ -94,8 +94,30 @@ command is needed. Tests run through Vitest with jsdom.
   states. `ErrorState` renders validation details and the request ID.
 - Feature routes live under `src/app/features/<domain>/` and are lazy-loaded
   from `app.routes.ts`.
-- `unauthenticated` and `forbidden` are mapped, but the sign-in and permission
-  UI arrives in Milestone 3.
+- `unauthenticated` and `forbidden` are mapped. The sign-in page and the
+  permission-aware application shell are in place.
+- The shell hides areas the signed-in role cannot use, and the overview only
+  requests data the role is permitted to read. Backend authorization remains
+  authoritative.
+- The interface uses self-hosted IBM Plex fonts in
+  `frontend/public/fonts/ibm-plex/` (SIL Open Font License 1.1).
+- The design foundation lives in `src/styles.css`: colour and type roles as
+  CSS custom properties, a 13px type floor with a 12px micro step, and flat
+  surfaces separated by a tone step. Feature styles are in the component
+  stylesheets; page-level styles were folded into the shared foundation.
+- The application shell is a tinted sidebar plus a white work sheet. The
+  sidebar lists only the areas the signed-in role can use, and the overview
+  (`src/app/pages/home/`) loads fixtures, results, and the squad summary from
+  the endpoints that role may read.
+- `src/app/shared/ui/missing-value.ts` holds the single mark used for a
+  missing or not-applicable value, so a blank cell is never read as a zero.
+- `src/app/features/players/player-name.service.ts` resolves the player
+  names that Performance, Medical, and Contracts reference by ID. It only
+  reads the squad when the signed-in role may, and falls back to the
+  identifier otherwise.
+- Clerk injects its own stylesheet at runtime and replaces the mount node, so
+  the overrides that give its buttons a flat fill live in `src/styles.css`
+  rather than in the sign-in component stylesheet.
 
 ### OpenAPI contracts
 

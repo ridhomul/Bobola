@@ -11,22 +11,23 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
   styles: `
     .state {
-      padding: var(--space-6);
-      border: 1px dashed var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
-      text-align: center;
+      padding: 1.25rem;
+      border: 1px dashed var(--control);
+      border-radius: var(--radius-card);
+      background: var(--surface);
     }
 
     h2 {
-      margin-bottom: var(--space-2);
-      font-size: 1.125rem;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
     }
 
     p {
-      max-width: 48ch;
-      margin: 0 auto;
-      color: var(--color-muted);
+      max-width: 58ch;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8125rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

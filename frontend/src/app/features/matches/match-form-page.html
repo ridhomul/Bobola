@@ -2,11 +2,12 @@
   <a class="back" routerLink="/matches">← Back to matches</a>
 
   <div class="page__header">
-    <p class="eyebrow">Match</p>
-    <h1 id="match-form-title">
-      {{ isEdit ? 'Edit match' : 'Add match' }}
-    </h1>
-    <p class="lede">Use the approved status flow. A completed match requires a final score.</p>
+    <div>
+      <h1 id="match-form-title">
+        {{ isEdit ? 'Edit match' : 'Add match' }}
+      </h1>
+      <p class="lede">Use the approved status flow. A completed match requires a final score.</p>
+    </div>
   </div>
 
   @if (loading()) {

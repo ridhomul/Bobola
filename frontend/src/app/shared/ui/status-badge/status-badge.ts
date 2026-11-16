@@ -4,44 +4,41 @@ export type StatusTone = 'neutral' | 'success' | 'warning' | 'danger';
 
 @Component({
   selector: 'app-status-badge',
-  template: `<span class="badge" [class]="'badge badge--' + tone()">{{
-    label()
-  }}</span>`,
+  template: `<span class="badge" [class]="'badge badge--' + tone()">{{ label() }}</span>`,
   styles: `
     .badge {
-      display: inline-block;
-      padding: 0.125rem var(--space-2);
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.25rem;
+      padding: 0 0.5rem;
       border: 1px solid transparent;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      border-radius: var(--radius-chip);
+      font-size: var(--fs-micro);
+      font-weight: 500;
+      line-height: 1.2;
       text-transform: capitalize;
       white-space: nowrap;
     }
 
     .badge--neutral {
-      border-color: var(--color-border);
-      background: var(--color-bg);
-      color: var(--color-muted);
+      background: var(--pill-neutral-bg);
+      color: var(--pill-neutral-ink);
     }
 
     .badge--success {
-      border-color: #a7d7b8;
-      background: #e8f5ec;
-      color: #14532d;
+      background: var(--pill-positive-bg);
+      color: var(--pill-positive-ink);
     }
 
     .badge--warning {
-      border-color: #e7c98b;
-      background: #fff7e6;
-      color: #7a4b00;
+      border-color: #fde68a;
+      background: var(--pill-warning-bg);
+      color: var(--pill-warning-ink);
     }
 
     .badge--danger {
-      border-color: #e3b2ac;
-      background: #fdecea;
-      color: #8a1c14;
+      background: var(--pill-negative-bg);
+      color: var(--pill-negative-ink);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { ClerkService } from '../../core/auth/clerk.service';
 import { PerformancesPage } from './performances-page';
 import { Performance, PerformanceSummary } from './performance.models';
+import { PlayerNameService } from '../players/player-name.service';
+import { FakePlayerNameService } from '../players/player-name.service.stub';
 
 const mockPerformance: Performance = {
   id: '3b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b',
@@ -61,6 +63,7 @@ describe('PerformancesPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: PlayerNameService, useClass: FakePlayerNameService },
         {
           provide: ClerkService,
           useValue: { role: signal('admin'), playerId: signal(null) },

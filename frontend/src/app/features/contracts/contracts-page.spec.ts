@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { ClerkService } from '../../core/auth/clerk.service';
 import { ContractsPage } from './contracts-page';
 import { Contract } from './contract.models';
+import { PlayerNameService } from '../players/player-name.service';
+import { FakePlayerNameService } from '../players/player-name.service.stub';
 
 const mockContract: Contract = {
   id: '8b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b',
@@ -38,6 +40,7 @@ describe('ContractsPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: PlayerNameService, useClass: FakePlayerNameService },
         {
           provide: ClerkService,
           useValue: { role: signal('admin'), playerId: signal(null) },
@@ -111,6 +114,10 @@ describe('ContractsPage', () => {
     fixture.detectChanges();
 
     fixture.componentInstance.viewDetail(mockContract);
+    const detailRequest = httpMock.expectOne(
+      (r) => r.url === '/api/v1/contracts/' + mockContract.id,
+    );
+    detailRequest.flush(mockContract);
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;

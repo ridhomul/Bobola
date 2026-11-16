@@ -8,7 +8,7 @@ import {
   effect,
   inject,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ClerkService } from '../../core/auth/clerk.service';
 
 @Component({
@@ -19,7 +19,6 @@ import { ClerkService } from '../../core/auth/clerk.service';
 })
 export class SignInPage implements AfterViewInit, OnDestroy {
   private readonly clerk = inject(ClerkService);
-  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   @ViewChild('clerkSignIn') private signInRef?: ElementRef<HTMLDivElement>;
@@ -31,7 +30,7 @@ export class SignInPage implements AfterViewInit, OnDestroy {
     effect(() => {
       if (this.signedIn()) {
         const target = this.route.snapshot.queryParamMap.get('redirect');
-        void this.router.navigateByUrl(target && target.startsWith('/') ? target : '/');
+        window.location.assign(target && target.startsWith('/') ? target : '/');
       }
     });
   }

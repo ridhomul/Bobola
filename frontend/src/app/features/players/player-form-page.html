@@ -2,13 +2,12 @@
   <a class="back" routerLink="/players">← Back to players</a>
 
   <div class="page__header">
-    <p class="eyebrow">Player profile</p>
-    <h1 id="player-form-title">
-      {{ isEdit ? 'Edit player' : 'Add player' }}
-    </h1>
-    <p class="lede">
-      Server validation is authoritative. Fields marked required must be completed.
-    </p>
+    <div>
+      <h1 id="player-form-title">
+        {{ isEdit ? 'Edit player' : 'Add player' }}
+      </h1>
+      <p class="lede">Fields marked required must be completed before saving.</p>
+    </div>
   </div>
 
   @if (loading()) {

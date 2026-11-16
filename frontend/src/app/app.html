@@ -1,67 +1,116 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<header class="site-header">
-  <div class="site-header__inner">
-    <a class="brand" routerLink="/" aria-label="Football Club OS home">
-      <span class="brand__mark" aria-hidden="true">FC</span>
-      <span>Football Club OS</span>
-    </a>
+@if (isAuthPage()) {
+  <main id="main-content" class="auth-shell" tabindex="-1">
+    <router-outlet />
+  </main>
+} @else {
+<div class="app-frame">
+  <header class="mobile-bar">
+    <button
+      type="button"
+      class="icon-button"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="app-sidebar"
+      aria-label="Open navigation"
+      (click)="toggleMenu()"
+    >
+      <app-nav-icon name="menu" />
+    </button>
+    <a class="mobile-brand" routerLink="/">Football Club OS</a>
+    <span class="mobile-avatar" aria-hidden="true">{{ initials() }}</span>
+  </header>
 
-    <nav aria-label="Primary">
+  <aside id="app-sidebar" class="sidebar" [class.sidebar--open]="menuOpen()">
+    <div class="sidebar__top">
+      <a class="brand" routerLink="/" aria-label="Football Club OS home" (click)="closeMenu()">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <path
+            d="M14 2.5 24 6v7.5c0 6.2-4.2 10.6-10 12-5.8-1.4-10-5.8-10-12V6l10-3.5Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M9 10h10v8H9zM14 10v8M9 14h3.25M15.75 14H19"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="brand__name">Football Club <span>OS</span></span>
+      </a>
+
+      <button
+        type="button"
+        class="icon-button sidebar__close"
+        aria-label="Close navigation"
+        (click)="closeMenu()"
+      >
+        <app-nav-icon name="close" />
+      </button>
+    </div>
+
+    <nav class="primary-nav" aria-label="Primary">
+      <p class="nav-label">Club</p>
       <ul class="nav-list">
-        <li>
-          <a
-            routerLink="/"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: true }"
-          >
-            Home
-          </a>
-        </li>
-        <li>
-          <a routerLink="/players" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Players
-          </a>
-        </li>
-        <li>
-          <a routerLink="/matches" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Matches
-          </a>
-        </li>
-        <li>
-          <a routerLink="/performances" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Performance
-          </a>
-        </li>
-        <li>
-          <a routerLink="/medical" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Medical
-          </a>
-        </li>
-        <li>
-          <a routerLink="/contracts" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-            Contracts
-          </a>
-        </li>
+        @for (item of navItems(); track item.path) {
+          <li>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.exact }"
+              (click)="closeMenu()"
+            >
+              <app-nav-icon [name]="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
       </ul>
     </nav>
 
-    <div class="auth-actions">
-      @if (clerk.signedIn()) {
-        <span class="auth-user">{{ clerk.userLabel() }}</span>
-        <button type="button" class="auth-button" (click)="signOut()">Sign out</button>
-      } @else {
-        <a class="auth-button" routerLink="/sign-in">Sign in</a>
-      }
+    <div class="sidebar__bottom">
+      <div class="account">
+        <span class="account__avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="account__meta">
+          <span class="account__name">{{ accountName() }}</span>
+          <span class="account__role">{{ roleLabel() }}</span>
+        </span>
+      </div>
+      <button type="button" class="sign-out" (click)="signOut()">
+        <app-nav-icon name="signout" />
+        <span>Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  @if (menuOpen()) {
+    <button type="button" class="scrim" aria-label="Close navigation" (click)="closeMenu()"></button>
+  }
+
+  <div class="workspace">
+    <div class="topbar">
+      <p class="breadcrumb">
+        <span>Club desk</span>
+        <span class="breadcrumb__sep" aria-hidden="true">/</span>
+        <span class="breadcrumb__current">{{ pageLabel() }}</span>
+      </p>
+      <span class="topbar__date">{{ today }}</span>
+    </div>
+
+    <div class="sheet">
+      <main id="main-content" tabindex="-1">
+        <router-outlet />
+      </main>
+
+      <footer class="site-footer">
+        <p>Football Club OS <span aria-hidden="true">·</span> Internal club management</p>
+      </footer>
     </div>
   </div>
-</header>
-
-<main id="main-content" tabindex="-1">
-  <router-outlet />
-</main>
-
-<footer class="site-footer">
-  <p>Football Club OS · Internal club management</p>
-</footer>
+</div>
+}

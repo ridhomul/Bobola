@@ -12,7 +12,6 @@ import { ClubStatus, DominantFoot, PlayerInput, PlayerPosition } from './player.
   selector: 'app-player-form-page',
   imports: [ReactiveFormsModule, RouterLink, ErrorState, LoadingState],
   templateUrl: './player-form-page.html',
-  styleUrl: './player-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayerFormPage implements OnInit {

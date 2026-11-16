@@ -13,6 +13,8 @@ import {
   PerformanceList,
   PerformanceSummary,
 } from './performance.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
+import { PlayerNameService } from '../players/player-name.service';
 
 type ViewMode = 'records' | 'summary' | 'form';
 
@@ -20,12 +22,13 @@ type ViewMode = 'records' | 'summary' | 'form';
   selector: 'app-performances-page',
   imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState],
   templateUrl: './performances-page.html',
-  styleUrl: './performances-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PerformancesPage implements OnInit {
+  readonly missingValue = MISSING_VALUE;
   private readonly performanceApi = inject(PerformanceApi);
   readonly permissions = inject(PermissionsService);
+  private readonly playerNames = inject(PlayerNameService);
 
   readonly viewMode = signal<ViewMode>('records');
   readonly loading = signal(false);
@@ -131,6 +134,7 @@ export class PerformancesPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.playerNames.load();
     this.loadList();
   }
 
@@ -294,6 +298,14 @@ export class PerformancesPage implements OnInit {
           );
         },
       });
+  }
+
+  shortId(value: string): string {
+    return `${value.slice(0, 8)}…${value.slice(-4)}`;
+  }
+
+  playerName(playerId: string): string {
+    return this.playerNames.nameFor(playerId) ?? this.shortId(playerId);
   }
 
   errorMessage(field: string): string | null {

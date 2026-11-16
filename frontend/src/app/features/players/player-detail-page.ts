@@ -15,6 +15,7 @@ import { LoadingState } from '../../shared/ui/loading-state/loading-state';
 import { StatusBadge, StatusTone } from '../../shared/ui/status-badge/status-badge';
 import { PlayerApi } from './player-api';
 import { ClubStatus, Player } from './player.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
 
 @Component({
   selector: 'app-player-detail-page',
@@ -24,6 +25,7 @@ import { ClubStatus, Player } from './player.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayerDetailPage implements OnInit, OnDestroy {
+  readonly missingValue = MISSING_VALUE;
   private readonly route = inject(ActivatedRoute);
   private readonly playerApi = inject(PlayerApi);
   readonly permissions = inject(PermissionsService);
@@ -169,12 +171,29 @@ export class PlayerDetailPage implements OnInit, OnDestroy {
     }
   }
 
+  initials(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('');
+  }
+
   formatDate(value: string): string {
-    return new Date(`${value}T00:00:00Z`).toLocaleDateString();
+    return new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${value}T00:00:00Z`));
   }
 
   formatDateTime(value: string): string {
-    return new Date(value).toLocaleString();
+    return new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 
   private loadPhoto(player: Player): void {

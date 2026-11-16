@@ -17,6 +17,7 @@ import {
   RenewalOptionType,
   SalaryPeriod,
 } from './contract.models';
+import { PlayerNameService } from '../players/player-name.service';
 
 type ViewMode = 'list' | 'form';
 
@@ -24,12 +25,12 @@ type ViewMode = 'list' | 'form';
   selector: 'app-contracts-page',
   imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './contracts-page.html',
-  styleUrl: './contracts-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContractsPage implements OnInit {
   private readonly contractApi = inject(ContractApi);
   readonly permissions = inject(PermissionsService);
+  private readonly playerNames = inject(PlayerNameService);
 
   canReadFull(): boolean {
     return this.permissions.canReadContractFull();
@@ -108,6 +109,7 @@ export class ContractsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.playerNames.load();
     this.loadList();
   }
 
@@ -179,6 +181,12 @@ export class ContractsPage implements OnInit {
 
   viewDetail(c: Contract): void {
     this.selectedContract.set(c);
+    this.contractApi.get(c.id).subscribe({
+      next: (full) => this.selectedContract.set(full),
+      error: () => {
+        // Keep the list data; the list request is already audited.
+      },
+    });
   }
 
   closeDetail(): void {
@@ -340,6 +348,14 @@ export class ContractsPage implements OnInit {
       default:
         return 'None';
     }
+  }
+
+  shortId(value: string): string {
+    return `${value.slice(0, 8)}…${value.slice(-4)}`;
+  }
+
+  playerName(playerId: string): string {
+    return this.playerNames.nameFor(playerId) ?? this.shortId(playerId);
   }
 
   errorMessage(field: string): string | null {

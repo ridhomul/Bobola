@@ -20,6 +20,9 @@ coverage.out
 # Local deployment secrets
 deploy/.env
 
+# Design review working files
+.taste-skill/
+
 # Editors and OS files
 .DS_Store
 .idea/

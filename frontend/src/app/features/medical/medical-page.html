@@ -1,45 +1,44 @@
 <section class="page" aria-labelledby="medical-title">
   <div class="page__header">
     <div>
-      <p class="eyebrow">Medical &amp; Fitness</p>
-      <h1 id="medical-title">Medical records</h1>
-      <p class="lede">Manage injury history, recovery progress, and player availability.</p>
+      <h1 id="medical-title">Medical</h1>
+      <p class="lede">Injury history, recovery progress, and player availability.</p>
     </div>
-    <div class="header__tabs" role="tablist" aria-label="Medical navigation">
+  </div>
+
+  <div class="tabs" role="group" aria-label="Medical views">
+    <button
+      type="button"
+      role="tab"
+      class="tab-button"
+      [class.tab-button--active]="viewMode() === 'list'"
+      [attr.aria-pressed]="viewMode() === 'list'"
+      (click)="setView('list')"
+    >
+      Injury history
+    </button>
+    @if (permissions.can('medical:write')) {
       <button
         type="button"
-        role="tab"
         class="tab-button"
-        [class.tab-button--active]="viewMode() === 'list'"
-        [attr.aria-selected]="viewMode() === 'list'"
-        (click)="setView('list')"
+        [class.tab-button--active]="viewMode() === 'form'"
+        [attr.aria-pressed]="viewMode() === 'form'"
+        (click)="startCreate()"
       >
-        Injury History
+        Record injury
       </button>
-      @if (permissions.can('medical:write')) {
-        <button
-          type="button"
-          role="tab"
-          class="tab-button"
-          [class.tab-button--active]="viewMode() === 'form'"
-          [attr.aria-selected]="viewMode() === 'form'"
-          (click)="startCreate()"
-        >
-          + Record Injury
-        </button>
-      }
-    </div>
+    }
   </div>
 
   @if (viewMode() === 'list') {
     <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
       <label>
-        <span>Player ID</span>
+        <span>Player</span>
         <input
           type="text"
           formControlName="player_id"
           name="player_id"
-          placeholder="UUID"
+          placeholder="Player UUID"
           autocomplete="off"
         />
       </label>
@@ -77,22 +76,22 @@
       </label>
 
       <label>
-        <span>From Date</span>
+        <span>From</span>
         <input type="date" formControlName="from" name="from" />
       </label>
 
       <label>
-        <span>To Date</span>
+        <span>To</span>
         <input type="date" formControlName="to" name="to" />
       </label>
 
       <label>
         <span>Sort</span>
         <select formControlName="sort" name="sort">
-          <option value="-injury_date">Injury Date (Newest first)</option>
-          <option value="injury_date">Injury Date (Oldest first)</option>
-          <option value="-created_at">Created (Newest first)</option>
-          <option value="created_at">Created (Oldest first)</option>
+          <option value="-injury_date">Newest injury</option>
+          <option value="injury_date">Oldest injury</option>
+          <option value="-created_at">Recently created</option>
+          <option value="created_at">Oldest created</option>
         </select>
       </label>
 
@@ -106,7 +105,7 @@
       <div class="detail-card">
         <div class="detail-card__header">
           <div>
-            <h3>Medical Record Details</h3>
+            <h2>Medical Record Details</h2>
             <p class="meta">Record UUID: {{ sel.id }}</p>
           </div>
           <div class="detail-card__actions">
@@ -117,7 +116,7 @@
           </div>
         </div>
 
-        <div class="stats-grid">
+        <div class="stats-grid stats-grid--three">
           <div class="stat-box">
             <span class="label">Player UUID</span>
             <span class="val mono">{{ sel.player_id }}</span>
@@ -146,7 +145,7 @@
               <span class="label">Rehabilitation Status</span>
               <span class="val">
                 <app-status-badge
-                  [label]="formatStatus(sel.rehabilitation_status ?? '—')"
+                  [label]="formatStatus(sel.rehabilitation_status ?? missingValue)"
                   [tone]="rehabTone(sel.rehabilitation_status ?? 'not_required')"
                 />
               </span>
@@ -190,11 +189,15 @@
           }
         </app-empty-state>
       } @else {
+        <p class="list-meta">
+          <span>{{ res.total }} {{ res.total === 1 ? 'record' : 'records' }}</span>
+          <span>Newest first</span>
+        </p>
         <div class="table-wrap">
           <table aria-label="Medical records">
             <thead>
               <tr>
-                <th scope="col">Player ID</th>
+                <th scope="col">Player</th>
                 @if (canReadFull()) {
                   <th scope="col">Injury</th>
                   <th scope="col">Date</th>
@@ -211,7 +214,8 @@
               @for (item of res.items; track item.id) {
                 <tr>
                   <td>
-                    <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
+                    <span class="identity">{{ playerName(item.player_id) }}</span>
+                    <span class="meta mono">{{ shortId(item.player_id) }}</span>
                   </td>
                   @if (canReadFull()) {
                     <td>
@@ -228,7 +232,7 @@
                   @if (canReadFull()) {
                     <td>
                       <app-status-badge
-                        [label]="formatStatus(item.rehabilitation_status ?? '—')"
+                        [label]="formatStatus(item.rehabilitation_status ?? missingValue)"
                         [tone]="rehabTone(item.rehabilitation_status ?? 'not_required')"
                       />
                     </td>
@@ -287,7 +291,7 @@
         <div class="form-grid">
           @if (!isEdit) {
             <label>
-              <span>Player ID *</span>
+              <span>Player *</span>
               <input
                 type="text"
                 formControlName="player_id"
