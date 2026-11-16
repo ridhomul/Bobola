@@ -13,7 +13,6 @@ import { HomeAway, MatchInput, MatchStatus } from './match.models';
   selector: 'app-match-form-page',
   imports: [ReactiveFormsModule, RouterLink, ErrorState, LoadingState],
   templateUrl: './match-form-page.html',
-  styleUrl: './match-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchFormPage implements OnInit {

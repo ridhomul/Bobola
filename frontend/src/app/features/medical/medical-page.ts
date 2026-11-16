@@ -17,6 +17,7 @@ import {
   RecoveryStatus,
   RehabilitationStatus,
 } from './medical.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
 
 type ViewMode = 'list' | 'form';
 
@@ -24,10 +25,10 @@ type ViewMode = 'list' | 'form';
   selector: 'app-medical-page',
   imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './medical-page.html',
-  styleUrl: './medical-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MedicalPage implements OnInit {
+  readonly missingValue = MISSING_VALUE;
   private readonly medicalApi = inject(MedicalApi);
   readonly permissions = inject(PermissionsService);
 
@@ -180,6 +181,12 @@ export class MedicalPage implements OnInit {
 
   viewDetail(rec: MedicalRecord): void {
     this.selectedRecord.set(rec);
+    this.medicalApi.get(rec.id).subscribe({
+      next: (full) => this.selectedRecord.set(full),
+      error: () => {
+        // Keep the list data; the list request is already audited.
+      },
+    });
   }
 
   closeDetail(): void {
@@ -332,6 +339,10 @@ export class MedicalPage implements OnInit {
 
   formatStatus(st: string): string {
     return st.replaceAll('_', ' ');
+  }
+
+  shortId(value: string): string {
+    return `${value.slice(0, 8)}…${value.slice(-4)}`;
   }
 
   errorMessage(field: string): string | null {

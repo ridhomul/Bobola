@@ -13,6 +13,7 @@ import {
   PerformanceList,
   PerformanceSummary,
 } from './performance.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
 
 type ViewMode = 'records' | 'summary' | 'form';
 
@@ -20,10 +21,10 @@ type ViewMode = 'records' | 'summary' | 'form';
   selector: 'app-performances-page',
   imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState],
   templateUrl: './performances-page.html',
-  styleUrl: './performances-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PerformancesPage implements OnInit {
+  readonly missingValue = MISSING_VALUE;
   private readonly performanceApi = inject(PerformanceApi);
   readonly permissions = inject(PermissionsService);
 
@@ -294,6 +295,10 @@ export class PerformancesPage implements OnInit {
           );
         },
       });
+  }
+
+  shortId(value: string): string {
+    return `${value.slice(0, 8)}…${value.slice(-4)}`;
   }
 
   errorMessage(field: string): string | null {

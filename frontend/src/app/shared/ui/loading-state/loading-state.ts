@@ -3,46 +3,50 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-loading-state',
   template: `
-    <div class="state" role="status" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <p>{{ message() }}</p>
+    <div class="loading" role="status" aria-live="polite" [attr.aria-label]="message()">
+      <span class="loading__bar loading__bar--title" aria-hidden="true"></span>
+      <span class="loading__bar" aria-hidden="true"></span>
+      <span class="loading__bar loading__bar--short" aria-hidden="true"></span>
+      <span class="visually-hidden">{{ message() }}</span>
     </div>
   `,
   styles: `
-    .state {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      padding: var(--space-4);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
-      color: var(--color-muted);
+    .loading {
+      display: grid;
+      gap: 0.625rem;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      background: var(--surface);
     }
 
-    .state p {
-      margin: 0;
+    .loading__bar {
+      display: block;
+      width: 100%;
+      height: 0.75rem;
+      border-radius: 0.25rem;
+      background: var(--raised);
     }
 
-    .spinner {
-      width: 1rem;
+    .loading__bar--title {
+      width: 32%;
       height: 1rem;
-      border: 2px solid var(--color-border);
-      border-top-color: var(--color-accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
     }
 
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+    .loading__bar--short {
+      width: 62%;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .spinner {
-        animation: none;
-      }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

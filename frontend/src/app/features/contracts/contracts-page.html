@@ -1,45 +1,44 @@
 <section class="page" aria-labelledby="contracts-title">
   <div class="page__header">
     <div>
-      <p class="eyebrow">Contracts</p>
-      <h1 id="contracts-title">Player contracts</h1>
-      <p class="lede">Manage player contracts, duration, renewals, and expiration history.</p>
+      <h1 id="contracts-title">Contracts</h1>
+      <p class="lede">Contract terms, renewals, and expiration history.</p>
     </div>
-    <div class="header__tabs" role="tablist" aria-label="Contracts navigation">
+  </div>
+
+  <div class="tabs" role="group" aria-label="Contract views">
+    <button
+      type="button"
+      role="tab"
+      class="tab-button"
+      [class.tab-button--active]="viewMode() === 'list'"
+      [attr.aria-pressed]="viewMode() === 'list'"
+      (click)="setView('list')"
+    >
+      Contract history
+    </button>
+    @if (permissions.can('contract:write')) {
       <button
         type="button"
-        role="tab"
         class="tab-button"
-        [class.tab-button--active]="viewMode() === 'list'"
-        [attr.aria-selected]="viewMode() === 'list'"
-        (click)="setView('list')"
+        [class.tab-button--active]="viewMode() === 'form'"
+        [attr.aria-pressed]="viewMode() === 'form'"
+        (click)="startCreate()"
       >
-        Contract History
+        Record contract
       </button>
-      @if (permissions.can('contract:write')) {
-        <button
-          type="button"
-          role="tab"
-          class="tab-button"
-          [class.tab-button--active]="viewMode() === 'form'"
-          [attr.aria-selected]="viewMode() === 'form'"
-          (click)="startCreate()"
-        >
-          + Record Contract
-        </button>
-      }
-    </div>
+    }
   </div>
 
   @if (viewMode() === 'list') {
     <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
       <label>
-        <span>Player ID</span>
+        <span>Player</span>
         <input
           type="text"
           formControlName="player_id"
           name="player_id"
-          placeholder="UUID"
+          placeholder="Player UUID"
           autocomplete="off"
         />
       </label>
@@ -56,23 +55,23 @@
       </label>
 
       <label>
-        <span>From Date</span>
+        <span>From</span>
         <input type="date" formControlName="from" name="from" />
       </label>
 
       <label>
-        <span>To Date</span>
+        <span>To</span>
         <input type="date" formControlName="to" name="to" />
       </label>
 
       <label>
         <span>Sort</span>
         <select formControlName="sort" name="sort">
-          <option value="-start_date">Start Date (Newest first)</option>
-          <option value="start_date">Start Date (Oldest first)</option>
-          <option value="-end_date">End Date (Newest first)</option>
-          <option value="end_date">End Date (Oldest first)</option>
-          <option value="-created_at">Created (Newest first)</option>
+          <option value="-start_date">Newest start</option>
+          <option value="start_date">Oldest start</option>
+          <option value="-end_date">Latest end</option>
+          <option value="end_date">Earliest end</option>
+          <option value="-created_at">Recently created</option>
         </select>
       </label>
 
@@ -86,7 +85,7 @@
       <div class="detail-card">
         <div class="detail-card__header">
           <div>
-            <h3>Contract Details</h3>
+            <h2>Contract Details</h2>
             <p class="meta">Contract UUID: {{ sel.id }}</p>
           </div>
           <div class="detail-card__actions">
@@ -99,7 +98,7 @@
           </div>
         </div>
 
-        <div class="stats-grid">
+        <div class="stats-grid stats-grid--three">
           <div class="stat-box">
             <span class="label">Player UUID</span>
             <span class="val mono">{{ sel.player_id }}</span>
@@ -166,11 +165,15 @@
           }
         </app-empty-state>
       } @else {
+        <p class="list-meta">
+          <span>{{ res.total }} {{ res.total === 1 ? 'contract' : 'contracts' }}</span>
+          <span>Newest first</span>
+        </p>
         <div class="table-wrap">
           <table aria-label="Contracts">
             <thead>
               <tr>
-                <th scope="col">Player ID</th>
+                <th scope="col">Player</th>
                 <th scope="col">Effective Period</th>
                 @if (canReadFull()) {
                   <th scope="col">Salary</th>
@@ -187,7 +190,7 @@
               @for (item of res.items; track item.id) {
                 <tr>
                   <td>
-                    <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
+                    <span class="mono">{{ shortId(item.player_id) }}</span>
                   </td>
                   <td>{{ item.start_date }} &rarr; {{ item.end_date }}</td>
                   @if (canReadFull() && item.salary; as salary) {
@@ -253,7 +256,7 @@
         <div class="form-grid">
           @if (!isEdit) {
             <label>
-              <span>Player ID *</span>
+              <span>Player *</span>
               <input
                 type="text"
                 formControlName="player_id"

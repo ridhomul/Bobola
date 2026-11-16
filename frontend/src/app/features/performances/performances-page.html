@@ -1,90 +1,89 @@
 <section class="page" aria-labelledby="performance-title">
   <div class="page__header">
     <div>
-      <p class="eyebrow">Performance</p>
-      <h1 id="performance-title">Player performance</h1>
+      <h1 id="performance-title">Performance</h1>
       <p class="lede">
-        Track match statistics, review metrics, and inspect player performance history.
+        Match statistics, player summaries, and performance records.
       </p>
     </div>
-    <div class="header__tabs" role="tablist" aria-label="Performance navigation">
+  </div>
+
+  <div class="tabs" role="group" aria-label="Performance views">
+    <button
+      type="button"
+      role="tab"
+      class="tab-button"
+      [class.tab-button--active]="viewMode() === 'records'"
+      [attr.aria-pressed]="viewMode() === 'records'"
+      (click)="setView('records')"
+    >
+      Records
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-button"
+      [class.tab-button--active]="viewMode() === 'summary'"
+      [attr.aria-pressed]="viewMode() === 'summary'"
+      (click)="setView('summary')"
+    >
+      Summary
+    </button>
+    @if (permissions.can('performance:create')) {
       <button
         type="button"
-        role="tab"
         class="tab-button"
-        [class.tab-button--active]="viewMode() === 'records'"
-        [attr.aria-selected]="viewMode() === 'records'"
-        (click)="setView('records')"
+        [class.tab-button--active]="viewMode() === 'form'"
+        [attr.aria-pressed]="viewMode() === 'form'"
+        (click)="setView('form')"
       >
-        Records
+        Record match
       </button>
-      <button
-        type="button"
-        role="tab"
-        class="tab-button"
-        [class.tab-button--active]="viewMode() === 'summary'"
-        [attr.aria-selected]="viewMode() === 'summary'"
-        (click)="setView('summary')"
-      >
-        Summary
-      </button>
-      @if (permissions.can('performance:create')) {
-        <button
-          type="button"
-          role="tab"
-          class="tab-button"
-          [class.tab-button--active]="viewMode() === 'form'"
-          [attr.aria-selected]="viewMode() === 'form'"
-          (click)="setView('form')"
-        >
-          + Record Match
-        </button>
-      }
-    </div>
+    }
   </div>
 
   @if (viewMode() === 'records') {
     <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
       <label>
-        <span>Player ID</span>
+        <span>Player</span>
         <input
           type="text"
           formControlName="player_id"
           name="player_id"
-          placeholder="UUID"
+          placeholder="Player UUID"
           autocomplete="off"
         />
       </label>
 
       <label>
-        <span>Match ID</span>
+        <span>Match</span>
         <input
           type="text"
           formControlName="match_id"
           name="match_id"
-          placeholder="UUID"
+          placeholder="Match UUID"
           autocomplete="off"
         />
       </label>
 
       <label>
-        <span>From Date</span>
+        <span>From</span>
         <input type="date" formControlName="from" name="from" />
       </label>
 
       <label>
-        <span>To Date</span>
+        <span>To</span>
         <input type="date" formControlName="to" name="to" />
       </label>
 
       <label>
         <span>Sort</span>
         <select formControlName="sort" name="sort">
-          <option value="-match_date">Match Date (Newest first)</option>
-          <option value="match_date">Match Date (Oldest first)</option>
-          <option value="-minutes_played">Minutes Played (High to Low)</option>
-          <option value="-goals">Goals (High to Low)</option>
-          <option value="-assists">Assists (High to Low)</option>
+          <option value="-match_date">Newest first</option>
+          <option value="match_date">Oldest first</option>
+          <option value="-minutes_played">Most minutes</option>
+          <option value="-goals">Most goals</option>
+          <option value="-assists">Most assists</option>
         </select>
       </label>
 
@@ -98,7 +97,7 @@
       <div class="detail-card">
         <div class="detail-card__header">
           <div>
-            <h3>Performance Details</h3>
+            <h2>Performance Details</h2>
             <p class="meta">Record: {{ sel.id }}</p>
           </div>
           <button type="button" class="button--quiet" (click)="closeDetail()">Close</button>
@@ -112,7 +111,7 @@
           </div>
           <div class="stat-box">
             <span class="label">Match Date</span
-            ><span class="val">{{ sel.match_date ?? '—' }}</span>
+            ><span class="val">{{ sel.match_date ?? missingValue }}</span>
           </div>
           <div class="stat-box">
             <span class="label">Minutes Played</span
@@ -160,17 +159,21 @@
           <button type="button" class="button" (click)="setView('form')">Record Match</button>
         </app-empty-state>
       } @else {
+        <p class="list-meta">
+          <span>{{ res.total }} {{ res.total === 1 ? 'record' : 'records' }}</span>
+          <span>Newest first</span>
+        </p>
         <div class="table-wrap">
           <table aria-label="Performances">
             <thead>
               <tr>
-                <th scope="col">Player ID</th>
+                <th scope="col">Player</th>
                 <th scope="col">Match Date</th>
-                <th scope="col">Mins</th>
-                <th scope="col">Goals</th>
-                <th scope="col">Assists</th>
-                <th scope="col">Passes</th>
-                <th scope="col">Defensive</th>
+                <th scope="col" class="num">Mins</th>
+                <th scope="col" class="num">Goals</th>
+                <th scope="col" class="num">Assists</th>
+                <th scope="col" class="num">Passes</th>
+                <th scope="col" class="num">Defensive</th>
                 <th scope="col">Cards</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
@@ -179,16 +182,18 @@
               @for (item of res.items; track item.id) {
                 <tr>
                   <td>
-                    <span class="mono">{{ item.player_id.slice(0, 8) }}…</span>
+                    <span class="mono">{{ shortId(item.player_id) }}</span>
                   </td>
-                  <td>{{ item.match_date ?? '—' }}</td>
-                  <td>{{ item.minutes_played }}'</td>
-                  <td>
+                  <td>{{ item.match_date ?? missingValue }}</td>
+                  <td class="num">{{ item.minutes_played }}'</td>
+                  <td class="num">
                     <strong>{{ item.goals }}</strong>
                   </td>
-                  <td>{{ item.assists }}</td>
-                  <td>{{ item.passes_completed }}/{{ item.passes_attempted }}</td>
-                  <td>{{ item.tackles }}T / {{ item.interceptions }}I / {{ item.clearances }}C</td>
+                  <td class="num">{{ item.assists }}</td>
+                  <td class="num">{{ item.passes_completed }}/{{ item.passes_attempted }}</td>
+                  <td class="num">
+                    {{ item.tackles }}T / {{ item.interceptions }}I / {{ item.clearances }}C
+                  </td>
                   <td>
                     @if (item.yellow_cards > 0) {
                       <span class="badge badge--yellow">{{ item.yellow_cards }}Y</span>
@@ -197,7 +202,7 @@
                       <span class="badge badge--red">{{ item.red_cards }}R</span>
                     }
                     @if (item.yellow_cards === 0 && item.red_cards === 0) {
-                      <span class="meta">—</span>
+                      <span class="meta">{{ missingValue }}</span>
                     }
                   </td>
                   <td class="actions">
@@ -235,7 +240,7 @@
     <div class="summary-section">
       <form class="filters" [formGroup]="summaryFilters" (ngSubmit)="loadSummary()">
         <label>
-          <span>Player ID *</span>
+          <span>Player *</span>
           <input
             type="text"
             formControlName="player_id"
@@ -246,12 +251,12 @@
         </label>
 
         <label>
-          <span>From Date</span>
+          <span>From</span>
           <input type="date" formControlName="from" name="from" />
         </label>
 
         <label>
-          <span>To Date</span>
+          <span>To</span>
           <input type="date" formControlName="to" name="to" />
         </label>
 
@@ -345,7 +350,7 @@
       <form class="performance-form" [formGroup]="createForm" (ngSubmit)="submitCreate()">
         <div class="form-grid">
           <label>
-            <span>Player ID *</span>
+            <span>Player *</span>
             <input
               type="text"
               formControlName="player_id"
@@ -358,7 +363,7 @@
           </label>
 
           <label>
-            <span>Match ID *</span>
+            <span>Match *</span>
             <input
               type="text"
               formControlName="match_id"

@@ -10,15 +10,16 @@ import { LoadingState } from '../../shared/ui/loading-state/loading-state';
 import { StatusBadge, StatusTone } from '../../shared/ui/status-badge/status-badge';
 import { PlayerApi } from './player-api';
 import { ClubStatus, PlayerList } from './player.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
 
 @Component({
   selector: 'app-players-page',
   imports: [ReactiveFormsModule, RouterLink, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './players-page.html',
-  styleUrl: './players-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayersPage implements OnInit {
+  readonly missingValue = MISSING_VALUE;
   private readonly playerApi = inject(PlayerApi);
   readonly permissions = inject(PermissionsService);
 

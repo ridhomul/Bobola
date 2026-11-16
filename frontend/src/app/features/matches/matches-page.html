@@ -1,8 +1,7 @@
 <section class="page" aria-labelledby="matches-title">
   <div class="page__header">
     <div>
-      <p class="eyebrow">Matches</p>
-      <h1 id="matches-title">Match management</h1>
+      <h1 id="matches-title">Matches</h1>
       <p class="lede">Review fixtures, results, and match history.</p>
     </div>
     @if (permissions.can('match:create')) {
@@ -75,6 +74,10 @@
         }
       </app-empty-state>
     } @else {
+      <p class="list-meta">
+        <span>{{ result.total }} {{ result.total === 1 ? 'match' : 'matches' }}</span>
+        <span>Newest first</span>
+      </p>
       <div class="table-wrap">
         <table aria-label="Matches">
           <thead>
@@ -85,29 +88,29 @@
               <th scope="col">Venue</th>
               <th scope="col">H/A</th>
               <th scope="col">Status</th>
-              <th scope="col">Score</th>
+              <th scope="col" class="num">Score</th>
               <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             @for (match of result.items; track match.id) {
               <tr>
-                <td>{{ formatDate(match.match_date) }}</td>
+                <td class="nowrap">{{ formatDate(match.match_date) }}</td>
                 <td>
                   <a [routerLink]="['/matches', match.id]">
                     {{ match.opponent }}
                   </a>
                 </td>
                 <td>{{ match.competition }}</td>
-                <td>{{ match.venue ?? '—' }}</td>
-                <td>{{ match.home_away }}</td>
+                <td>{{ match.venue ?? missingValue }}</td>
+                <td class="capitalize">{{ match.home_away }}</td>
                 <td>
                   <app-status-badge
                     [label]="statusLabel(match.match_status)"
                     [tone]="statusTone(match.match_status)"
                   />
                 </td>
-                <td class="score">{{ scoreLabel(match) }}</td>
+                <td class="score num">{{ scoreLabel(match) }}</td>
                 <td class="actions">
                   <a [routerLink]="['/matches', match.id]">View</a>
                 </td>

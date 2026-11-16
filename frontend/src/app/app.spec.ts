@@ -44,4 +44,27 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.nav-list a').length).toBe(6);
     expect(compiled.querySelector('.skip-link')?.getAttribute('href')).toBe('#main-content');
   });
+
+  it('shows a player account only the areas it can use', async () => {
+    const clerk = TestBed.inject(ClerkService) as unknown as FakeClerkService;
+    clerk.role.set('player');
+    clerk.playerId.set('player-1');
+
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const labels = Array.from(compiled.querySelectorAll('.nav-list a')).map((link) =>
+      link.textContent?.trim(),
+    );
+
+    expect(labels).toEqual([
+      'Overview',
+      'My profile',
+      'Matches',
+      'My performance',
+      'My medical',
+      'My contract',
+    ]);
+  });
 });

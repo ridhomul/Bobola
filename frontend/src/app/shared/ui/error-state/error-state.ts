@@ -1,82 +1,79 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ApiError } from '../../../core/api/api-error';
 
 @Component({
   selector: 'app-error-state',
   template: `
     <div class="state" role="alert">
-      <h2>{{ title() }}</h2>
-      <p>{{ message() }}</p>
+      <div class="state__body">
+        <h2>{{ title() }}</h2>
+        <p>{{ message() }}</p>
 
-      @if (error()?.requestId; as requestId) {
-        <p class="meta">Request ID: <code>{{ requestId }}</code></p>
-      }
+        @if (error()?.requestId; as requestId) {
+          <p class="meta">Request ID: <code>{{ requestId }}</code></p>
+        }
 
-      @if (details().length > 0) {
-        <ul>
-          @for (detail of details(); track detail.field + ':' + detail.reason) {
-            <li>
-              <strong>{{ detail.field }}</strong
-              >: {{ detail.reason }}
-            </li>
-          }
-        </ul>
-      }
+        @if (details().length > 0) {
+          <ul>
+            @for (detail of details(); track detail.field + ':' + detail.reason) {
+              <li><strong>{{ detail.field }}</strong>: {{ detail.reason }}</li>
+            }
+          </ul>
+        }
+      </div>
 
-      <button type="button" (click)="retry.emit()">Try again</button>
+      <button type="button" class="button button--quiet" (click)="retry.emit()">Try again</button>
     </div>
   `,
   styles: `
     .state {
-      padding: var(--space-4);
-      border: 1px solid var(--color-border);
-      border-left: 4px solid #b42318;
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.875rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      background: var(--surface);
+    }
+
+    .state__body {
+      min-width: 0;
     }
 
     h2 {
-      margin-bottom: var(--space-2);
-      font-size: 1.125rem;
+      margin-bottom: 0.125rem;
+      font-size: 0.875rem;
+      font-weight: 600;
     }
 
     p {
-      margin-bottom: var(--space-2);
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 0.8125rem;
     }
 
     .meta {
-      color: var(--color-muted);
-      font-size: 0.875rem;
+      margin-top: 0.25rem;
+      color: var(--faint);
+      font-size: 0.75rem;
     }
 
     code {
       overflow-wrap: anywhere;
+      font-family: var(--font-mono);
+      font-size: var(--fs-micro);
     }
 
     ul {
-      margin: 0 0 var(--space-4);
-      padding-left: var(--space-6);
+      margin: 0.375rem 0 0;
+      padding-left: 1rem;
+      color: var(--muted);
+      font-size: 0.75rem;
     }
 
     button {
-      padding: var(--space-2) var(--space-4);
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: var(--color-accent);
-      color: #ffffff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: var(--color-accent-strong);
+      flex: 0 0 auto;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,9 +105,7 @@ export class ErrorState {
     }
   });
 
-  readonly message = computed(
-    () => this.error()?.message ?? 'An unexpected error occurred.',
-  );
+  readonly message = computed(() => this.error()?.message ?? 'An unexpected error occurred.');
 
   readonly details = computed(() => this.error()?.details ?? []);
 }

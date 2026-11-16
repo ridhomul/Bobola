@@ -8,15 +8,16 @@ import { LoadingState } from '../../shared/ui/loading-state/loading-state';
 import { StatusBadge, StatusTone } from '../../shared/ui/status-badge/status-badge';
 import { MatchApi } from './match-api';
 import { Match, MatchStatus } from './match.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
 
 @Component({
   selector: 'app-match-detail-page',
   imports: [RouterLink, ErrorState, LoadingState, StatusBadge],
   templateUrl: './match-detail-page.html',
-  styleUrl: './match-detail-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchDetailPage implements OnInit {
+  readonly missingValue = MISSING_VALUE;
   private readonly route = inject(ActivatedRoute);
   private readonly matchApi = inject(MatchApi);
   readonly permissions = inject(PermissionsService);
@@ -78,10 +79,18 @@ export class MatchDetailPage implements OnInit {
   }
 
   formatDate(value: string): string {
-    return new Date(`${value}T00:00:00Z`).toLocaleDateString();
+    return new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${value}T00:00:00Z`));
   }
 
   formatDateTime(value: string): string {
-    return new Date(value).toLocaleString();
+    return new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 }

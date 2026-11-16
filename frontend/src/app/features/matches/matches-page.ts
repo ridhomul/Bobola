@@ -10,15 +10,16 @@ import { LoadingState } from '../../shared/ui/loading-state/loading-state';
 import { StatusBadge, StatusTone } from '../../shared/ui/status-badge/status-badge';
 import { MatchApi } from './match-api';
 import { Match, MatchList, MatchStatus } from './match.models';
+import { MISSING_VALUE } from '../../shared/ui/missing-value';
 
 @Component({
   selector: 'app-matches-page',
   imports: [ReactiveFormsModule, RouterLink, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './matches-page.html',
-  styleUrl: './matches-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchesPage implements OnInit {
+  readonly missingValue = MISSING_VALUE;
   private readonly matchApi = inject(MatchApi);
   readonly permissions = inject(PermissionsService);
 
@@ -122,12 +123,12 @@ export class MatchesPage implements OnInit {
 
   scoreLabel(match: Match): string {
     if (match.match_status !== 'completed') {
-      return '—';
+      return MISSING_VALUE;
     }
     return `${match.goals_for ?? 0}–${match.goals_against ?? 0}`;
   }
 
   formatDate(value: string): string {
-    return new Date(`${value}T00:00:00Z`).toLocaleDateString();
+    return value;
   }
 }

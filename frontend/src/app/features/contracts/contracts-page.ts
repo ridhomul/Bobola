@@ -24,7 +24,6 @@ type ViewMode = 'list' | 'form';
   selector: 'app-contracts-page',
   imports: [ReactiveFormsModule, EmptyState, ErrorState, LoadingState, StatusBadge],
   templateUrl: './contracts-page.html',
-  styleUrl: './contracts-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContractsPage implements OnInit {
@@ -179,6 +178,12 @@ export class ContractsPage implements OnInit {
 
   viewDetail(c: Contract): void {
     this.selectedContract.set(c);
+    this.contractApi.get(c.id).subscribe({
+      next: (full) => this.selectedContract.set(full),
+      error: () => {
+        // Keep the list data; the list request is already audited.
+      },
+    });
   }
 
   closeDetail(): void {
@@ -340,6 +345,10 @@ export class ContractsPage implements OnInit {
       default:
         return 'None';
     }
+  }
+
+  shortId(value: string): string {
+    return `${value.slice(0, 8)}…${value.slice(-4)}`;
   }
 
   errorMessage(field: string): string | null {

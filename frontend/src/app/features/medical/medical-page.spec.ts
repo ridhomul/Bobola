@@ -104,6 +104,8 @@ describe('MedicalPage', () => {
 
     // Trigger detail view
     fixture.componentInstance.viewDetail(mockRecord);
+    const detailRequest = httpMock.expectOne((r) => r.url === '/api/v1/medical/' + mockRecord.id);
+    detailRequest.flush(mockRecord);
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;

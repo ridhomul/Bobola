@@ -8,7 +8,6 @@
   } @else if (match(); as match) {
     <div class="page__header">
       <div>
-        <p class="eyebrow">Match</p>
         <h1 id="match-title">{{ match.opponent }}</h1>
         <div class="badges">
           <app-status-badge
@@ -35,11 +34,11 @@
       </div>
       <div>
         <dt>Venue</dt>
-        <dd>{{ match.venue ?? '—' }}</dd>
+        <dd>{{ match.venue ?? missingValue }}</dd>
       </div>
       <div>
         <dt>Home / away</dt>
-        <dd>{{ match.home_away }}</dd>
+        <dd class="capitalize">{{ match.home_away }}</dd>
       </div>
       <div>
         <dt>Score</dt>

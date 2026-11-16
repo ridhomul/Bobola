@@ -42,7 +42,51 @@ export class ClerkService {
       const ui = (window as ClerkWindow).__internal_ClerkUICtor;
       const { Clerk } = await import('@clerk/clerk-js');
       const clerk = new Clerk(publishableKey);
-      await clerk.load({ ui: { ClerkUI: ui } } as Parameters<Clerk['load']>[0]);
+      await clerk.load({
+        ui: { ClerkUI: ui },
+        appearance: {
+          variables: {
+            colorPrimary: '#141a15',
+            colorText: '#141a15',
+            colorTextSecondary: '#56605a',
+            colorBackground: '#ffffff',
+            colorInputBackground: '#ffffff',
+            colorInputText: '#141a15',
+            borderRadius: '0.375rem',
+            fontFamily: '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif',
+            fontSize: '0.875rem',
+          },
+          elements: {
+            card: {
+              boxShadow: 'none',
+              border: '1px solid #e3e8e0',
+              borderRadius: '0.5rem',
+            },
+            cardBox: {
+              boxShadow: 'none',
+              border: '1px solid #e3e8e0',
+              borderRadius: '0.5rem',
+            },
+            header: { display: 'none' },
+            footer: { background: 'transparent' },
+            // Clerk's default buttons carry a focus ring and a drop shadow. The
+            // house style wants a flat fill with no shadow on anything at rest,
+            // so the shadow is removed and the ring becomes a plain border.
+            formButtonPrimary: {
+              backgroundColor: '#141a15',
+              color: '#ffffff',
+              boxShadow: 'none',
+              border: '1px solid #141a15',
+            },
+            socialButtonsBlockButton: {
+              backgroundColor: '#ffffff',
+              color: '#141a15',
+              boxShadow: 'none',
+              border: '1px solid #e3e8e0',
+            },
+          },
+        },
+      } as Parameters<Clerk['load']>[0]);
 
       this.clerk = clerk;
       this.sync(clerk);

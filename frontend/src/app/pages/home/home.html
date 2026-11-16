@@ -1,16 +1,230 @@
-<section class="page" aria-labelledby="home-title">
-  <p class="eyebrow">Milestone 2 · Core application</p>
-  <h1 id="home-title">Football Club OS</h1>
-  <p class="lede">
-    A single place for player, performance, match, medical, and contract
-    operations.
-  </p>
+<section class="page home" aria-labelledby="home-title">
+  <div class="page-head">
+    <div>
+      <h1 id="home-title" class="page-head__title">Overview</h1>
+      <p class="page-head__lede">{{ summaryLine() }}</p>
+    </div>
 
-  <div class="status-panel" role="status">
-    <h2>Application shell</h2>
-    <p>
-      Player and Match schemas and internal reference endpoints are in place.
-      CRUD screens and the remaining domains are next.
-    </p>
+    <div class="page-head__actions">
+      @if (permissions.can('player:create')) {
+        <a class="button" routerLink="/players/new">Add player</a>
+      } @else if (permissions.can('match:create')) {
+        <a class="button" routerLink="/matches/new">Add match</a>
+      } @else if (permissions.can('player:own') && clerk.playerId()) {
+        <a class="button" [routerLink]="profilePath()">My profile</a>
+      }
+    </div>
+  </div>
+
+  <div class="home-grid">
+    <div class="home-main">
+      @if (loading()) {
+        <section class="panel skeleton-panel" aria-busy="true">
+          <div class="skeleton skeleton--label" aria-hidden="true"></div>
+          <div class="skeleton skeleton--title" aria-hidden="true"></div>
+          <div class="skeleton skeleton--line" aria-hidden="true"></div>
+          <span class="visually-hidden">Loading the next fixture</span>
+        </section>
+      } @else if (upcomingError(); as error) {
+        <section class="panel empty-panel">
+          <div class="empty-panel__head"><h2>Next fixture</h2></div>
+          <div class="empty-panel__body">
+            <p>{{ error.message }}</p>
+            <button type="button" class="button button--quiet" (click)="load()">Try again</button>
+          </div>
+        </section>
+      } @else if (nextMatch(); as match) {
+        <article class="panel fixture" aria-labelledby="next-fixture-title">
+          <div class="fixture__head">
+            <h2 id="next-fixture-title">Next fixture</h2>
+            <span class="fixture__countdown">{{ relativeDays(match.match_date) }}</span>
+          </div>
+
+          <div class="fixture__body">
+            <div class="fixture__date" aria-hidden="true">
+              <span class="fixture__day">{{ dayNumber(match.match_date) }}</span>
+              <span class="fixture__month">{{ monthLabel(match.match_date) }}</span>
+            </div>
+
+            <div class="fixture__details">
+              <p class="fixture__comp">
+                {{ match.competition }} <span aria-hidden="true">·</span> {{ homeAway(match) }}
+              </p>
+              <p class="fixture__opponent">{{ match.opponent }}</p>
+              <p class="fixture__venue">
+                {{ matchDate(match.match_date) }}
+                @if (match.venue) {
+                  <span aria-hidden="true">·</span> {{ match.venue }}
+                }
+              </p>
+            </div>
+
+            <a class="button button--quiet" [routerLink]="['/matches', match.id]">View match</a>
+          </div>
+        </article>
+      } @else {
+        <section class="panel empty-panel">
+          <div class="empty-panel__head"><h2>Next fixture</h2></div>
+          <div class="empty-panel__body">
+            <p>No fixture is scheduled.</p>
+            @if (permissions.can('match:create')) {
+              <a class="button button--quiet" routerLink="/matches/new">Add match</a>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="panel" aria-labelledby="recent-results-title">
+        <div class="panel__head">
+          <h2 id="recent-results-title">Recent results</h2>
+          @if (form().length > 0) {
+            <div class="form-strip" aria-label="Form, most recent first">
+              @for (result of form(); track $index) {
+                <span
+                  class="form-chip"
+                  [class.form-chip--win]="result.letter === 'W'"
+                  [class.form-chip--draw]="result.letter === 'D'"
+                  [class.form-chip--loss]="result.letter === 'L'"
+                >
+                  {{ result.letter }}
+                  <span class="visually-hidden">
+                    {{ result.label }} {{ result.score }} against {{ result.opponent }}
+                  </span>
+                </span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="panel__body panel__body--flush">
+          @if (loading()) {
+            <div class="skeleton-panel" aria-busy="true">
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <div class="skeleton skeleton--line" aria-hidden="true"></div>
+              <span class="visually-hidden">Loading recent results</span>
+            </div>
+          } @else if (recentError(); as error) {
+            <p class="panel-error">
+              {{ error.message }}
+              <button type="button" class="button--link" (click)="load()">Try again</button>
+            </p>
+          } @else if (recentResults().length === 0) {
+            <p class="panel-empty">No completed matches are recorded.</p>
+          } @else {
+            <ul class="result-list">
+              @for (match of recentResults(); track match.id) {
+                <li>
+                  <a class="result" [routerLink]="['/matches', match.id]">
+                    <span class="result__date">{{ shortDate(match.match_date) }}</span>
+                    <span class="result__opponent">
+                      {{ match.opponent }}
+                      <span class="result__meta">
+                        {{ homeAway(match) }} <span aria-hidden="true">·</span>
+                        {{ match.competition }}
+                      </span>
+                    </span>
+                    <span class="result__score">{{ score(match) }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+            <a class="panel-link" routerLink="/matches">All matches</a>
+          }
+        </div>
+      </section>
+    </div>
+
+    <aside class="home-rail" aria-label="Club summary">
+      @if (permissions.can('player:read')) {
+        <section class="panel" aria-labelledby="squad-summary-title">
+          <div class="panel__head">
+            <h2 id="squad-summary-title">Squad</h2>
+            <a class="panel-link panel-link--head" routerLink="/players">View all</a>
+          </div>
+          <div class="panel__body">
+            @if (loading()) {
+              <div class="skeleton-panel" aria-busy="true">
+                <div class="skeleton skeleton--kpi" aria-hidden="true"></div>
+                <div class="skeleton skeleton--line" aria-hidden="true"></div>
+                <div class="skeleton skeleton--line" aria-hidden="true"></div>
+                <span class="visually-hidden">Loading the squad summary</span>
+              </div>
+            } @else if (squadError(); as error) {
+              <p class="panel-error">
+                {{ error.message }}
+                <button type="button" class="button--link" (click)="load()">Try again</button>
+              </p>
+            } @else if (squad(); as summary) {
+              <div class="squad-total">
+                <span class="squad-total__value">{{ summary.total }}</span>
+                <span class="squad-total__label">registered players</span>
+              </div>
+              <ul class="position-list">
+                @for (position of summary.positions; track position.label) {
+                  <li>
+                    <span>{{ position.label }}</span>
+                    <span class="num">{{ position.count }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      } @else if (permissions.can('player:own') && clerk.playerId()) {
+        <section class="panel" aria-labelledby="my-profile-title">
+          <div class="panel__head">
+            <h2 id="my-profile-title">My profile</h2>
+          </div>
+          <div class="panel__body">
+            @if (loading()) {
+              <div class="skeleton-panel" aria-busy="true">
+                <div class="skeleton skeleton--title" aria-hidden="true"></div>
+                <div class="skeleton skeleton--line" aria-hidden="true"></div>
+                <span class="visually-hidden">Loading your profile</span>
+              </div>
+            } @else if (profileError(); as error) {
+              <p class="panel-error">
+                {{ error.message }}
+                <button type="button" class="button--link" (click)="load()">Try again</button>
+              </p>
+            } @else if (profile(); as player) {
+              <p class="profile-name">{{ player.full_name }}</p>
+              <p class="profile-meta">
+                #{{ player.jersey_number ?? missingValue }} <span aria-hidden="true">·</span>
+                {{ player.position }} <span aria-hidden="true">·</span>
+                {{ statusLabel(player.current_club_status) }}
+              </p>
+              <a class="panel-link" [routerLink]="['/players', player.id]">Open profile</a>
+            } @else {
+              <p class="panel-empty">No player record is linked to this account.</p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (areas().length > 0) {
+        <section class="panel" aria-labelledby="club-areas-title">
+          <div class="panel__head">
+            <h2 id="club-areas-title">Club areas</h2>
+          </div>
+          <div class="panel__body panel__body--flush">
+            <ul class="area-list">
+              @for (area of areas(); track area.path) {
+                <li>
+                  <a [routerLink]="area.path">
+                    <span>
+                      <span class="area-list__label">{{ area.label }}</span>
+                      <span class="area-list__desc">{{ area.description }}</span>
+                    </span>
+                    <span class="area-list__arrow" aria-hidden="true">›</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+    </aside>
   </div>
 </section>

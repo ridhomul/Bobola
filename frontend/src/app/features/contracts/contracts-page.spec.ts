@@ -111,6 +111,10 @@ describe('ContractsPage', () => {
     fixture.detectChanges();
 
     fixture.componentInstance.viewDetail(mockContract);
+    const detailRequest = httpMock.expectOne(
+      (r) => r.url === '/api/v1/contracts/' + mockContract.id,
+    );
+    detailRequest.flush(mockContract);
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;

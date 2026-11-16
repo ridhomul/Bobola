@@ -1,0 +1,7 @@
+# Vendored IBM Plex font files. The license text ships with upstream CRLF
+# line endings; keep them as published and do not report them as trailing
+# whitespace.
+frontend/public/fonts/ibm-plex/LICENSE.txt -text whitespace=-blank-at-eol
+
+# Font binaries are not text and must not be diffed or line-ending converted.
+frontend/public/fonts/ibm-plex/*.woff2 binary
