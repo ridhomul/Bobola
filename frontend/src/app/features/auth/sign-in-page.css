@@ -14,7 +14,6 @@
   background: var(--text);
   color: #ffffff;
 }
-
 .auth-brand__brand {
   display: inline-flex;
   align-items: center;
@@ -48,7 +47,6 @@
   grid-area: intro;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: var(--space-8);
 }
 
@@ -70,8 +68,7 @@
 
 .auth-brand__areas {
   grid-area: areas;
-  display: grid;
-  grid-template-rows: repeat(5, 1fr);
+  align-self: center;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -83,6 +80,7 @@
   gap: var(--space-3);
   align-content: center;
   align-items: baseline;
+  padding: 0.625rem 0;
   border-top: 1px solid rgb(255 255 255 / 12%);
 }
 
@@ -155,20 +153,23 @@
 
   .auth-brand__copy {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
+    grid-template-rows: auto auto;
     grid-template-areas:
       "intro"
-      "areas"
-      "meta";
+      "areas";
     gap: var(--space-5);
   }
 
-  .auth-brand__areas {
-    align-self: start;
+  .auth-brand__intro {
+    gap: var(--space-4);
   }
 
-  .auth-brand__meta {
-    padding-top: var(--space-4);
+  .auth-brand__areas {
+    grid-template-rows: none;
+  }
+
+  .auth-brand__areas li {
+    padding: 0.5rem 0;
   }
 
   .auth-brand {
