@@ -38,16 +38,18 @@
 .auth-brand__copy {
   display: grid;
   grid-template-columns: minmax(16rem, 22rem) minmax(18rem, 26rem);
-  grid-template-areas:
-    "intro areas"
-    "meta meta";
-  gap: var(--space-8) var(--space-10);
-  align-content: center;
+  grid-template-rows: 1fr;
+  grid-template-areas: "intro areas";
+  gap: var(--space-10);
   margin: auto 0;
 }
 
 .auth-brand__intro {
   grid-area: intro;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
 }
 
 .auth-brand__title {
@@ -68,7 +70,8 @@
 
 .auth-brand__areas {
   grid-area: areas;
-  align-self: end;
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -78,8 +81,8 @@
   display: grid;
   grid-template-columns: 8rem minmax(0, 1fr);
   gap: var(--space-3);
+  align-content: center;
   align-items: baseline;
-  padding: 0.625rem 0;
   border-top: 1px solid rgb(255 255 255 / 12%);
 }
 
@@ -94,8 +97,9 @@
 }
 
 .auth-brand__meta {
-  grid-area: meta;
   margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid rgb(255 255 255 / 12%);
   color: rgb(255 255 255 / 45%);
   font-size: var(--fs-small);
 }
@@ -151,6 +155,7 @@
 
   .auth-brand__copy {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
     grid-template-areas:
       "intro"
       "areas"
@@ -160,6 +165,10 @@
 
   .auth-brand__areas {
     align-self: start;
+  }
+
+  .auth-brand__meta {
+    padding-top: var(--space-4);
   }
 
   .auth-brand {
