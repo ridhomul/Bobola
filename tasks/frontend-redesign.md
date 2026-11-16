@@ -74,6 +74,9 @@ the ones the repository already runs; the design gate is the
 - [x] Browser-verified on 8091 as the synthetic Scout account: navigation,
       data loading, and the correct access-denied handling on Contracts and
       Medical.
+- [x] Browser-verified on 8091 as the synthetic Director account, which is
+      denied neither module: all six destinations are offered, and the six
+      screens measure with 0 FAIL at 1440 and 390.
 - [ ] Travis PR build green.
 
 ## Notes
