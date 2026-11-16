@@ -56,13 +56,14 @@ if [ -n "$network" ]; then
 fi
 
 echo "==> passive baseline scan of $target"
-# The scan container runs as the calling user so it can write the reports into
-# the release directory, and the baseline script already runs with /zap/wrk as
-# its working directory, so the report paths are relative to it.
+# The scan image runs as its own account and needs to write its own working
+# files, so it is not overridden to the calling user. The report directory is
+# made writable for the container's account instead. It holds only scan
+# output, which is not sensitive.
+chmod 0777 "$outdir"
+
 docker run --rm \
-  --user "$(id -u):$(id -g)" \
   "${network_args[@]}" \
-  -e HOME=/tmp \
   -v "$outdir:/zap/wrk:rw" \
   "$image" \
   zap-baseline.py \
