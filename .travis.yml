@@ -11,6 +11,7 @@ stages:
   - verify
   - security
   - images
+  - deploy
 
 jobs:
   include:
@@ -174,4 +175,17 @@ jobs:
               export PUBLISH=0
             fi
             tools/ci/images.sh
+          )
+
+    - stage: deploy
+      name: Deploy staging
+      language: minimal
+      # Only a push to main deploys. A pull request never reaches the host, and
+      # a release tag does not deploy staging.
+      if: type = push AND branch = main
+      script:
+        - |
+          (
+            set -eu
+            tools/ci/deploy-stage.sh
           )
