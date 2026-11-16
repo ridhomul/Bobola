@@ -52,8 +52,9 @@ the command or manual check has actually been run.
 ## M5-4 — Deploy access and CI wiring
 
 - [x] A `deploy` account exists on the host and is in `AllowUsers`.
-- [x] The CI key is restricted to one forced command. A key stolen from a
-      build log can only run the deploy wrapper, and only as `deploy <sha>`.
+- [x] The CI key is restricted to two forced commands. A key stolen from a
+      build log can only run `deploy <sha>` or `reports <sha>` through the
+      deploy wrapper.
 - [x] The host holds a GHCR credential with package read access.
 - [x] The Travis deploy stage deploys staging on a push to `main`.
 - [ ] A release tag deploys production after a recorded approval.

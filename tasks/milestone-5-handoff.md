@@ -41,8 +41,9 @@ Full details are in
 file is not committed yet: it is one of the uncommitted `docs/operations/`
 changes the owner was working on.
 
-The host currently runs the `fcos` Compose project with the six published
-images for `e58c0a5`, every container healthy, and the smoke checks passing.
+The host currently runs the `fcos` Compose project with the six published,
+signed images for the current `main` SHA, every container healthy, and the
+smoke checks passing.
 
 ## What is done and verified
 

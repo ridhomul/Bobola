@@ -51,7 +51,8 @@ the SHA, the image digests, and the smoke result.
 Both are listed in `AllowUsers`. The `deploy` account runs the deploy script
 and holds the registry credential. Membership in the `docker` group is
 root-equivalent on the host, so a compromised deploy key can reach the host.
-The key is restricted to one forced command to limit the damage.
+The key is restricted to two forced commands (`deploy` and `reports`) to limit
+the damage.
 
 ## The CI key
 
@@ -86,6 +87,27 @@ temporary file with mode 600 and removes it on exit.
 
 The host holds its own GHCR credential, so CI never carries a registry
 secret.
+
+## Reaching staging in a browser
+
+Staging is published on loopback only, so a browser reaches it through an SSH
+tunnel:
+
+```bash
+ssh -i ~/Downloads/bobola-dev.pem -L 8091:127.0.0.1:8091 bobola@70.153.141.126
+```
+
+Then open <http://127.0.0.1:8091>.
+
+**The local port must be 8091.** The browser's origin becomes the `azp` claim
+on the Clerk session token, and the services reject a token whose `azp` is not
+listed in `CLERK_AUTHORIZED_PARTIES`. That list holds
+`http://127.0.0.1:8091` and `http://localhost:8091` and nothing else.
+
+A tunnel on any other local port loads the sign-in page and then fails every
+request with `authorized party is not allowed`. The tunnel command looks
+symmetrical, so the port is easy to change by accident. If a different local
+port is needed, add it to `CLERK_AUTHORIZED_PARTIES` on the host first.
 
 ## Checking the running stack
 
@@ -166,7 +188,8 @@ service.
 
 - The deploy stage runs on every push to `main` and has no separate approval
   step. Production requires a recorded owner approval.
-- The frontend is published on loopback only. Reaching it from a browser
-  needs a tunnel or a reverse proxy; the exposure decision is still open.
+- The frontend is published on loopback only. A browser reaches it through the
+  SSH tunnel described above; how to expose it beyond a tunnel is a post-M5
+  decision (Cloudflare, `staging.bobola.tech`).
 - Backups are not yet configured on the host. The 29 GB root disk is tight for
   images, PostgreSQL data, and retained backups.

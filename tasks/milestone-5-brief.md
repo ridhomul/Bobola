@@ -18,17 +18,25 @@ need to know to start on day one.
 
 Do not read the whole repository. Those five files carry the decisions.
 
-## The two pull requests you inherit
+## What you inherit
 
-| PR | Branch | What it holds |
+Two pull requests are already merged into `main`:
+
+| PR | Merge | What it holds |
 | --- | --- | --- |
-| #27 | `feat/frontend-redesign` | The frontend redesign and the 8091 origin fix |
-| #29 | `feat/m5-deployment` | This milestone |
+| #27 | `0ef092d` | The frontend redesign and the 8091 origin fix |
+| #29 | `776ec00` | This milestone |
 
-**Merge #27 first.** #29 is based on it. Both were merged with the documented
-administrator bypass because person B's review was unavailable at the time.
-When you pick them up, review them properly rather than assuming they are
-correct.
+Both were merged with the documented administrator bypass because person B's
+review was unavailable at the time. **Review them properly rather than
+assuming they are correct.** The code is the record of what was built without
+a second pair of eyes, and the security work especially deserves one.
+
+The commit history on `main` is the place to start:
+
+```bash
+git log --oneline 74ea1f8..main
+```
 
 ## The host is ready
 
@@ -47,8 +55,9 @@ it.
 | Admin key | `~/Downloads/bobola-dev.pem` |
 | Deploy key | `~/.cache/fcos-ci/travis_deploy`, held only as a Travis secure variable |
 
-The host already runs the `fcos` Compose project with the six published
-images for `e58c0a5`. Every container is healthy and the smoke checks pass.
+The host already runs the `fcos` Compose project with the six published,
+signed images for the current `main` SHA. Every container is healthy and the
+smoke checks pass. Check which SHA is live with the command in job 1 below.
 
 ```bash
 ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126
@@ -66,45 +75,60 @@ Do not rebuild these. They are implemented and verified by hand:
   It fails closed.
 - **Release deploy.** `deploy/deploy.sh` verifies, pulls, starts the stack,
   waits for health, runs the smoke checks, and records the digests.
-- **Restricted host key.** The CI key runs one forced command, `deploy <sha>`.
-  Anything else is rejected.
+- **Restricted host key.** The CI key runs exactly two forced commands,
+  `deploy <sha>` and `reports <sha>`. Anything else is rejected.
 - **CI deploy stage.** `tools/ci/deploy-stage.sh` streams the release as a
-  `git archive` tar. The host needs no repository credentials.
+  `git archive` tar and fetches the scan reports over a second connection. The
+  host needs no repository credentials.
 - **Passive scan.** `tools/ci/zap-baseline.sh` runs the ZAP passive baseline
-  on the host against the frontend on the Compose edge network.
+  on the host against the frontend on the Compose edge network. The reports
+  come back as a binary archive; a failure to retrieve them is a warning, not
+  a failed deploy.
 
 ## Your first three jobs
 
-### 1. Merge #27, then #29
+### 1. Review what was merged
 
-Watch the `main` build. This is the first time the deploy stage runs from a
-`main` build, and the first time the images for the merged SHA exist.
+The deploy pipeline runs end to end: a push to `main` publishes the six
+images, the host verifies every signature, pulls the exact digests, brings
+the stack up healthy, runs the smoke checks, and runs the passive scan.
 
-Confirm:
-
-- the images job publishes all six images,
-- the deploy stage passes,
-- the staging stack on the host runs the new SHA:
+Confirm the staging stack on the host is running the current `main` SHA:
 
 ```bash
 ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
   'docker ps --format "{{.Names}}\t{{.Image}}"'
 ```
 
-Every application container must show `ghcr.io/ridhomul/bobola/<name>:<sha>`.
+Every application container must show `ghcr.io/ridhomul/bobola/<name>:<sha>`,
+where the SHA is the current `main` commit.
 
-### 2. Finish the scan report retrieval
+Then read the pipeline code and the runbook, and look for what a second pair
+of eyes would find.
 
-The scan runs on the host, finds no high-risk finding, and writes its three
-reports into the release directory. That part works.
+### 2. Reach staging in a browser
 
-What is left is the retrieval: the reports travel back over the same SSH
-channel as the deploy, because the CI key runs one forced command. The framing
-and the extraction were verified separately, but the two halves have not run
-together.
+Staging is on loopback only. Tunnel it:
 
-Run the deploy stage against a SHA that has published images and confirm the
-reports arrive in the CI working directory.
+```bash
+ssh -i ~/Downloads/bobola-dev.pem -L 8091:127.0.0.1:8091 bobola@70.153.141.126
+```
+
+Then open <http://127.0.0.1:8091>.
+
+**The local port must be 8091.** The browser's origin becomes the `azp` claim
+on the Clerk token, and the services only accept
+`http://127.0.0.1:8091` and `http://localhost:8091`. A tunnel on another
+local port loads the page and then fails every request with
+`authorized party is not allowed`.
+
+The smoke script resolves its own environment, so it runs on the host with no
+setup:
+
+```bash
+ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
+  'sudo -u deploy /opt/fcos/releases/<commit-sha>/deploy/smoke.sh'
+```
 
 ### 3. Build the production release path
 
@@ -124,12 +148,14 @@ requires this.
 
 - **Backups.** Run the procedure in `docs/operations/backup-restore.md` on
   the host and record the measured size against the 29 GB disk.
-- **The exposure decision.** Staging is not reachable from a browser yet. The
-  frontend binds to `127.0.0.1` and the firewall has 80 and 443 closed.
-  Decide how to expose it, then set `CLERK_AUTHORIZED_PARTIES` to the origin
-  the browser actually uses. If the origin does not match the claim the
-  backend validates, every request fails with
-  `authorized party is not allowed`. That mistake already cost us once.
+- **The exposure decision.** Staging is reachable from a browser through the
+  SSH tunnel in job 2, but the frontend still binds to `127.0.0.1` and the
+  firewall has 80 and 443 closed. How to expose it beyond a tunnel is a
+  post-M5 decision (Cloudflare, `staging.bobola.tech`). Whoever makes that
+  change must also set `CLERK_AUTHORIZED_PARTIES` to the origin the browser
+  actually uses. If the origin does not match the claim the backend
+  validates, every request fails with `authorized party is not allowed`. That
+  mistake already cost us once.
 
 ## The rule that matters most
 
