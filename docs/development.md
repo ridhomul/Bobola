@@ -18,6 +18,23 @@ version changes.
 | Kong | 3.9.4 | `kong:3.9.4` image |
 | Nginx | 1.30.6 | `nginx:1.30.6-alpine` image |
 
+### Base image patches
+
+A pinned image tag keeps a fixed version, but the packages inside it age as
+upstream publishes security updates. The Trivy gate blocks the build on `HIGH`
+and `CRITICAL` findings, so a base image can fail the pipeline without any
+code changing.
+
+When that happens, upgrade the affected package inside the image rather than
+lowering the gate:
+
+```dockerfile
+FROM nginx:1.30.6-alpine
+RUN apk upgrade --no-cache libxslt
+```
+
+Remove the line once a pinned upstream tag ships the fixed package.
+
 ## Go
 
 Go is installed at `~/.local/go1.27.3`; `go` and `gofmt` are symlinked into
