@@ -31,6 +31,10 @@ max_minutes="${ZAP_MAX_MINUTES:-10}"
 
 outdir="${1:-$(pwd)}"
 mkdir -p "$outdir"
+# Docker needs an absolute path for a bind mount source. The scan runs with the
+# report directory as its working directory, so a relative path would mount the
+# wrong directory and the report would not be written.
+outdir="$(cd "$outdir" && pwd)"
 
 if [ -z "$target" ]; then
   echo "error: ZAP_TARGET is required" >&2
