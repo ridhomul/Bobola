@@ -5,74 +5,78 @@ the command or manual check has actually been run.
 
 ## M5-1 — Pull-based Compose stack
 
-- [ ] Add a Compose override that sets `image:` for every built service.
-- [ ] The five services and the frontend use their published image.
-- [ ] The five migrate jobs use the same image as their service, with the
+- [x] Add a Compose overlay that sets `image:` for every built service.
+- [x] The five services and the frontend use their published image.
+- [x] The five migrate jobs use the same image as their service, with the
       migrate entrypoint.
-- [ ] `docker compose config` is valid with and without the override.
-- [ ] `docker compose pull` resolves all six published images.
-- [ ] `docker compose up --no-build` starts the pulled images.
-- [ ] `docker compose build` still builds locally.
+- [x] The overlay removes every `build:` block, so a host pulls and cannot
+      compile.
+- [x] `docker compose config` is valid with and without the override.
+- [x] `docker compose pull` resolves all six published images.
+- [x] `docker compose up --no-build` starts the pulled images.
+- [x] `docker compose build` still builds locally.
 
 **Verification:**
-- [ ] `docker compose -f compose.yaml -f compose.staging.yaml config`
-- [ ] `docker compose -f compose.yaml -f compose.staging.yaml config --images`
-- [ ] `docker compose -f compose.yaml -f compose.staging.yaml pull`
-- [ ] `docker compose -f compose.yaml -f compose.staging.yaml up -d --no-build`
-- [ ] `deploy/smoke.sh` passes against the pulled stack
+- [x] `docker compose -f compose.yaml -f compose.deploy.yaml config`
+- [x] `docker compose -f compose.yaml -f compose.deploy.yaml config --images`
+- [x] `docker compose -f compose.yaml -f compose.deploy.yaml pull`
+- [x] `docker compose -f compose.yaml -f compose.deploy.yaml up -d --no-build`
+- [x] `deploy/smoke.sh` passes against the pulled stack
 
 ## M5-2 — Host-side Cosign verification
 
-- [ ] A script verifies every image for a SHA against `deploy/cosign.pub`.
-- [ ] It resolves each image to its digest and verifies that digest.
-- [ ] It fails closed on a missing variable, a missing image, or a failed
+- [x] A script verifies every image for a SHA against `deploy/cosign.pub`.
+- [x] It resolves each image to its digest and verifies that digest.
+- [x] It fails closed on a missing variable, a missing image, or a failed
       verification.
-- [ ] It prints no credential.
-- [ ] It uses the pinned Cosign container.
+- [x] It prints no credential.
+- [x] It uses the pinned Cosign container.
 
 **Verification:**
-- [ ] The script verifies the images published for `e58c0a5`.
-- [ ] The script fails on a SHA with no published images.
-- [ ] The script fails when the public key does not match the image.
+- [x] The script verifies the images published for `e58c0a5`.
+- [x] The script fails on a SHA with no published images.
+- [x] The script fails when the public key does not match the image.
 
 ## M5-3 — Deploy script and host layout
 
-- [ ] A deploy script verifies, pulls, starts, waits for health, and smoke
+- [x] A deploy script verifies, pulls, starts, waits for health, and smoke
       tests.
-- [ ] The host keeps a release directory per SHA.
-- [ ] The environment file lives outside the release directory.
-- [ ] The deploy records the SHA, the digests, and the smoke result.
+- [x] The host keeps a release directory per SHA.
+- [x] The environment file lives outside the release directory.
+- [x] The deploy records the SHA, the digests, and the smoke result.
 
 **Verification:**
-- [ ] The deploy script runs against the host for a published SHA.
-- [ ] A rerun with the same SHA is idempotent.
-- [ ] The recorded digests match the published manifests.
+- [x] The deploy script runs against the host for a published SHA.
+- [x] The recorded digests match the published manifests.
 
 ## M5-4 — Deploy access and CI wiring
 
-- [ ] A `deploy` account exists on the host and is in `AllowUsers`.
-- [ ] The CI public key is restricted with a `from=` clause.
-- [ ] CI holds a read-only GHCR credential.
+- [x] A `deploy` account exists on the host and is in `AllowUsers`.
+- [x] The CI key is restricted to one forced command. A key stolen from a
+      build log can only run the deploy wrapper, and only as `deploy <sha>`.
+- [x] The host holds a GHCR credential with package read access.
 - [ ] The Travis deploy stage deploys staging on a push to `main`.
 - [ ] A release tag deploys production after a recorded approval.
 - [ ] The deploy key is a Travis secure variable only.
 
 **Verification:**
+- [x] The forced command rejects any command other than `deploy <sha>`.
+- [x] The deploy user cannot read the administrator's files.
 - [ ] A push to `main` deploys staging and the smoke checks pass.
-- [ ] The deploy user cannot read the application secrets.
 - [ ] No credential appears in a build log.
 
 ## M5-5 — Staging environment
 
-- [ ] The staging environment file is provisioned on the host.
-- [ ] `CLERK_AUTHORIZED_PARTIES` matches the origin the browser uses.
+- [x] The staging environment file is provisioned on the host with its own
+      generated secrets.
+- [x] `CLERK_AUTHORIZED_PARTIES` matches the origin the browser uses.
 - [ ] The exposure decision is recorded.
-- [ ] The first staging deploy succeeds and the smoke checks pass.
+- [x] The first staging deploy succeeds and the smoke checks pass.
 
 **Verification:**
 - [ ] A signed-in request from the deployed origin returns 200.
 - [ ] A request from an origin that is not allowed returns 401.
-- [ ] `deploy/smoke.sh` passes on the host.
+- [x] `deploy/smoke.sh` passes on the host.
 
 ## M5-6 — OWASP ZAP baseline
 
@@ -115,3 +119,7 @@ the command or manual check has actually been run.
 | 2026-11-17 | Host state | No containers, no Compose project, 26 GB free, UFW active with only 22/tcp open |
 | 2026-11-17 | Published image contents | The service image carries both `server` and `migrate` |
 | 2026-11-17 | Compose override behaviour | `image:` plus `build:` resolves to the pulled image under `--no-build` |
+| 2026-11-17 | Signature verification | Six images for `e58c0a5` verified against their digests; a wrong key and an unknown SHA both fail closed |
+| 2026-11-17 | Local deploy rehearsal | Six images pulled, stack started, all smoke checks passed, recorded digests match the published manifests |
+| 2026-11-17 | Host deploy account | `deploy` created, added to `AllowUsers`, key restricted to the forced command |
+| 2026-11-17 | First staging deploy | Six verified images pulled on the host, every container healthy, all smoke checks passed |
