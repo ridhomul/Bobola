@@ -130,25 +130,26 @@ deploy stage runs against them.
 deploy stage passes, then confirm the staging stack on the host is running the
 new SHA.
 
-### The ZAP report does not come back from the host yet
+### The scan reports do not come back from the host yet
 
-The scan itself works on the host and finds no high-risk finding. Writing the
-reports into the release directory fails because the ZAP container runs as uid
-1000 and the deploy account is 1001.
+The scan itself works on the host and finds no high-risk finding, and it writes
+its three reports into the release directory. Two fixes were needed and both
+are in:
 
-The fix in `tools/ci/zap-baseline.sh` runs the container as the calling user,
-which works on the development machine. It has not yet been verified on the
-host, where the ZAP entrypoint still reported a permission error on
-`zap.yaml`.
+- The report directory is resolved to an absolute path, because Docker needs an
+  absolute path for a bind-mount source.
+- The container runs as the image's own account rather than the calling user,
+  because it needs to write its own working files. The report directory is
+  made writable for it instead.
 
-Two things to check on the host:
+What is left is the retrieval half. The reports travel back over the same SSH
+channel as the deploy, because the CI key runs one forced command. The
+framing and the extraction were verified together against a sample, and the
+host writes the reports, but the two halves have not yet been exercised in one
+run.
 
-1. Whether the ZAP image's entrypoint does work that assumes its own uid.
-2. Whether running the container as the calling user, or making the scan
-   directory writable by uid 1000, is the right answer.
-
-The report retrieval over SSH is written but not yet exercised, because the
-report files are not produced on the host yet.
+To verify it end to end, run the deploy stage against a SHA that has published
+images.
 
 ### The production release path does not exist
 

@@ -93,22 +93,18 @@ ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
 
 Every application container must show `ghcr.io/ridhomul/bobola/<name>:<sha>`.
 
-### 2. Fix the ZAP report on the host
+### 2. Finish the scan report retrieval
 
-The scan runs and finds no high-risk finding, but it cannot write its reports
-on the host. The image runs as uid 1000 and the deploy account is 1001.
+The scan runs on the host, finds no high-risk finding, and writes its three
+reports into the release directory. That part works.
 
-Two things to check:
+What is left is the retrieval: the reports travel back over the same SSH
+channel as the deploy, because the CI key runs one forced command. The framing
+and the extraction were verified separately, but the two halves have not run
+together.
 
-- whether the ZAP image's entrypoint does work that assumes its own uid,
-- whether running the container as the calling user, or making the scan
-  directory writable by uid 1000, is the right answer.
-
-`tools/ci/zap-baseline.sh` already runs the container as the calling user,
-which works on the development machine. Verify it on the host.
-
-Then verify the report comes back over the SSH channel. The CI key runs one
-forced command, so the reports travel back in the same session.
+Run the deploy stage against a SHA that has published images and confirm the
+reports arrive in the CI working directory.
 
 ### 3. Build the production release path
 
