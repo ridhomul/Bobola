@@ -1,0 +1,63 @@
+# Pull-based deployment overlay.
+#
+# The base file in compose.yaml builds every image from source, which is what a
+# workstation wants. On a host this overlay replaces each build with the image
+# the pipeline published and signed, and removes the build block entirely so
+# Compose pulls rather than compiles. A host has no source tree, so a stray
+# build would fail loudly instead of silently producing a different image.
+#
+# Use it with:
+#   docker compose -f compose.yaml -f compose.deploy.yaml \
+#     --env-file .env.staging pull
+#   docker compose -f compose.yaml -f compose.deploy.yaml \
+#     --env-file .env.staging up -d
+#
+# IMAGE_REPOSITORY and IMAGE_TAG come from the environment file. IMAGE_TAG is
+# the full Git commit SHA of the release, never a mutable tag.
+
+name: ${COMPOSE_PROJECT_NAME:-fcos}
+
+services:
+  player-migrate:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/player:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  player:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/player:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  performance-migrate:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/performance:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  performance:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/performance:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  match-migrate:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/match:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  match:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/match:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  medical-migrate:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/medical:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  medical:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/medical:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  contract-migrate:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/contract:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  contract:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/contract:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
+
+  frontend:
+    image: ${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}/frontend:${IMAGE_TAG:?set IMAGE_TAG to the release commit SHA}
+    build: !reset null
