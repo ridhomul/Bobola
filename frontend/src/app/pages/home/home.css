@@ -63,7 +63,7 @@
 }
 
 .fixture__month {
-  font-size: var(--fs-micro);
+  font-size: var(--fs-small);
   font-weight: 500;
   line-height: 1;
 }
@@ -133,7 +133,7 @@
 .result__meta {
   display: block;
   color: var(--muted);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-small);
   font-weight: 400;
 }
 
@@ -211,7 +211,7 @@
   display: block;
   margin-top: 1px;
   color: var(--muted);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-small);
 }
 
 .area-list__arrow {

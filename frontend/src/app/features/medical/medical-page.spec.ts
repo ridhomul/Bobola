@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { ClerkService } from '../../core/auth/clerk.service';
 import { MedicalPage } from './medical-page';
 import { MedicalRecord } from './medical.models';
+import { PlayerNameService } from '../players/player-name.service';
+import { FakePlayerNameService } from '../players/player-name.service.stub';
 
 const mockRecord: MedicalRecord = {
   id: '4b0e2f9a-3c4d-4e5f-8a9b-0c1d2e3f4a5b',
@@ -31,6 +33,7 @@ describe('MedicalPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: PlayerNameService, useClass: FakePlayerNameService },
         {
           provide: ClerkService,
           useValue: { role: signal('admin'), playerId: signal(null) },

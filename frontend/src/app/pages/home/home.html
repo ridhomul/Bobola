@@ -78,18 +78,22 @@
         <div class="panel__head">
           <h2 id="recent-results-title">Recent results</h2>
           @if (form().length > 0) {
-            <div class="form-strip" aria-label="Form, most recent first">
+            <div class="form-strip">
+              <span class="visually-hidden">
+                Form, most recent first:
+                @for (result of form(); track $index; let last = $last) {
+                  {{ result.label }} {{ result.score }} against {{ result.opponent }}{{ last ? '' : ', ' }}
+                }
+              </span>
               @for (result of form(); track $index) {
                 <span
                   class="form-chip"
                   [class.form-chip--win]="result.letter === 'W'"
                   [class.form-chip--draw]="result.letter === 'D'"
                   [class.form-chip--loss]="result.letter === 'L'"
+                  aria-hidden="true"
                 >
                   {{ result.letter }}
-                  <span class="visually-hidden">
-                    {{ result.label }} {{ result.score }} against {{ result.opponent }}
-                  </span>
                 </span>
               }
             </div>

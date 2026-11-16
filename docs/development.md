@@ -88,6 +88,19 @@ command is needed. Tests run through Vitest with jsdom.
   CSS custom properties, a 13px type floor with a 12px micro step, and flat
   surfaces separated by a tone step. Feature styles are in the component
   stylesheets; page-level styles were folded into the shared foundation.
+- The application shell is a tinted sidebar plus a white work sheet. The
+  sidebar lists only the areas the signed-in role can use, and the overview
+  (`src/app/pages/home/`) loads fixtures, results, and the squad summary from
+  the endpoints that role may read.
+- `src/app/shared/ui/missing-value.ts` holds the single mark used for a
+  missing or not-applicable value, so a blank cell is never read as a zero.
+- `src/app/features/players/player-name.service.ts` resolves the player
+  names that Performance, Medical, and Contracts reference by ID. It only
+  reads the squad when the signed-in role may, and falls back to the
+  identifier otherwise.
+- Clerk injects its own stylesheet at runtime and replaces the mount node, so
+  the overrides that give its buttons a flat fill live in `src/styles.css`
+  rather than in the sign-in component stylesheet.
 
 ### OpenAPI contracts
 

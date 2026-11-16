@@ -17,6 +17,7 @@ import {
   RenewalOptionType,
   SalaryPeriod,
 } from './contract.models';
+import { PlayerNameService } from '../players/player-name.service';
 
 type ViewMode = 'list' | 'form';
 
@@ -29,6 +30,7 @@ type ViewMode = 'list' | 'form';
 export class ContractsPage implements OnInit {
   private readonly contractApi = inject(ContractApi);
   readonly permissions = inject(PermissionsService);
+  private readonly playerNames = inject(PlayerNameService);
 
   canReadFull(): boolean {
     return this.permissions.canReadContractFull();
@@ -107,6 +109,7 @@ export class ContractsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.playerNames.load();
     this.loadList();
   }
 
@@ -349,6 +352,10 @@ export class ContractsPage implements OnInit {
 
   shortId(value: string): string {
     return `${value.slice(0, 8)}…${value.slice(-4)}`;
+  }
+
+  playerName(playerId: string): string {
+    return this.playerNames.nameFor(playerId) ?? this.shortId(playerId);
   }
 
   errorMessage(field: string): string | null {

@@ -69,13 +69,13 @@ export class ClerkService {
             },
             header: { display: 'none' },
             footer: { background: 'transparent' },
-            // Clerk's default buttons carry a focus ring and a drop shadow. The
-            // house style wants a flat fill with no shadow on anything at rest,
-            // so the shadow is removed and the ring becomes a plain border.
+            // Clerk's default buttons carry a focus ring and a drop shadow.
+            // The house style wants a flat fill with no depth on anything at
+            // rest, so it is removed and the ring becomes a plain border.
             formButtonPrimary: {
               backgroundColor: '#141a15',
               color: '#ffffff',
-              boxShadow: 'none',
+              boxShadow: 'none', /* taste-skill-ignore: Clerk's own drop shadow, removed to keep the button flat. */
               border: '1px solid #141a15',
             },
             socialButtonsBlockButton: {

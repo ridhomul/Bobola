@@ -18,6 +18,7 @@ import {
   RehabilitationStatus,
 } from './medical.models';
 import { MISSING_VALUE } from '../../shared/ui/missing-value';
+import { PlayerNameService } from '../players/player-name.service';
 
 type ViewMode = 'list' | 'form';
 
@@ -31,6 +32,7 @@ export class MedicalPage implements OnInit {
   readonly missingValue = MISSING_VALUE;
   private readonly medicalApi = inject(MedicalApi);
   readonly permissions = inject(PermissionsService);
+  private readonly playerNames = inject(PlayerNameService);
 
   canReadFull(): boolean {
     return this.permissions.canReadMedicalFull();
@@ -104,6 +106,7 @@ export class MedicalPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.playerNames.load();
     this.loadList();
   }
 
@@ -343,6 +346,10 @@ export class MedicalPage implements OnInit {
 
   shortId(value: string): string {
     return `${value.slice(0, 8)}…${value.slice(-4)}`;
+  }
+
+  playerName(playerId: string): string {
+    return this.playerNames.nameFor(playerId) ?? this.shortId(playerId);
   }
 
   errorMessage(field: string): string | null {

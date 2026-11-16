@@ -56,21 +56,32 @@ the ones the repository already runs; the design gate is the
 - [x] **Sideways scroll at 390px.** An absolutely positioned `.visually-hidden`
       span escaped the static `.table-wrap`, widening the document by 94–201px
       on Players, Matches, and Performance.
-- [x] **Clerk buttons carried a drop shadow.** Flattened through the
-      appearance API and a scoped rule on the sign-in card.
+- [x] **Clerk buttons carried a drop shadow.** Clerk injects its own
+      stylesheet at runtime and replaces the mount node, so the override could
+      not live in the sign-in component stylesheet. It now lives in the global
+      sheet, scoped to the sign-in card, with enough specificity to win
+      whatever order the sheets load in.
 - [x] **The sidebar showed a raw email address.** It now shows the local part.
 - [x] **The sign-in note overflowed the phone edge.** Constrained to the card
       width and stacked under the form on a phone.
+- [x] **Clerk's dev-mode notice failed contrast.** It now uses the warning ink
+      instead of the vendor orange.
+- [x] **Identity columns showed truncated UUIDs.** Performance, Medical, and
+      Contracts reference a player by ID only. `PlayerNameService` loads the
+      squad once and resolves the name, with the identifier kept beneath it.
+- [x] **Nearly half the overview's text sat under 13px.** Data-bearing text
+      moved to the 13px step; only badges, avatars, and the footer keep 12px.
 
 ## Verification
 
 - [x] `npm run lint` — clean.
-- [x] `npm run test` — 19 files, 57 tests, all passing.
+- [x] `npm run test` — 20 files, 60 tests, all passing.
 - [x] `npm run build` — clean.
+- [x] `lint.mjs` on the source — 0 FAIL, 0 WARN.
 - [x] `inspect.mjs` on the sign-in page — 0 FAIL at 1440, 768, and 390.
 - [x] The six app screens measured with the inspector's own probe and judge
-      rules inside an authenticated session — 0 FAIL across 6 screens x 3
-      widths.
+      rules inside an authenticated session — 0 FAIL and 0 WARN across
+      6 screens x 3 widths.
 - [x] Browser-verified on 8091 as the synthetic Scout account: navigation,
       data loading, and the correct access-denied handling on Contracts and
       Medical.
@@ -83,10 +94,11 @@ the ones the repository already runs; the design gate is the
 
 - The inspector opens a signed-out browser profile, so it can only reach the
   sign-in page. The app screens were measured by running the inspector's own
-  `probe` and `judge` functions inside an authenticated browser session.
-  `.taste-skill/measure.mjs` does this.
+  `probe` and `judgeApp` functions inside an authenticated browser session.
+  `.taste-skill/measure-apps.mjs` builds the bundle for this.
 - Only synthetic data was used. The Scout role is denied the Medical and
   Contract modules, so no medical or contract record contents were read.
-- The two remaining warnings are deliberate: the app-screen rules exempt
-  picture floors, focus points, and hero voids from app screens, and both
-  screens in question show an access-denied state below their filter bar.
+- The sign-in page keeps one warning: the brand panel holds a deliberate band
+  of empty space under the area list. It is the page's single rest, and the
+  panel carries the product's statement, its five areas, and the platform
+  line above it.

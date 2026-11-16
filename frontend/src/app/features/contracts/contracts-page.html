@@ -190,7 +190,8 @@
               @for (item of res.items; track item.id) {
                 <tr>
                   <td>
-                    <span class="mono">{{ shortId(item.player_id) }}</span>
+                    <span class="identity">{{ playerName(item.player_id) }}</span>
+                    <span class="meta mono">{{ shortId(item.player_id) }}</span>
                   </td>
                   <td>{{ item.start_date }} &rarr; {{ item.end_date }}</td>
                   @if (canReadFull() && item.salary; as salary) {

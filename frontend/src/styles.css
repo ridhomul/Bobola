@@ -257,23 +257,7 @@ button {
   border: 0;
 }
 
-/* The Clerk sign-in widget is a third-party component rendered outside
-   Angular's view encapsulation, so its overrides live here rather than in
-   the component stylesheet. Clerk replaces its mount point, so the widget is
-   scoped through the card that contains it. Clerk draws its buttons with a
-   drop shadow; the house style keeps elements at rest flat, so the shadow is
-   removed and the focus ring is drawn as an outline instead. */
-.auth-card .cl-formButtonPrimary,
-.auth-card .cl-socialButtonsBlockButton {
-  box-shadow: none !important;
-}
-
-.auth-card .cl-formButtonPrimary:focus-visible,
-.auth-card .cl-socialButtonsBlockButton:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
+/* The skip link sits off-screen until it takes focus. */
 .skip-link {
   position: fixed;
   top: 0.5rem;
@@ -304,10 +288,20 @@ button {
    runtime, replacing the mount node. These overrides live in the global
    sheet, where component scoping cannot reach them, and are scoped to our
    own card so they only touch the sign-in widget. The selectors carry enough
-   specificity to beat Clerk's own rules whatever order the sheets load. */
+   specificity to beat Clerk's own rules whatever order the sheets load.
+
+   Clerk draws its buttons with a drop shadow. The house style keeps elements
+   at rest flat, so it is removed and the focus ring is drawn as an outline
+   instead. */
 .auth-card button.cl-socialButtonsBlockButton.cl-button,
 .auth-card button.cl-formButtonPrimary.cl-button {
-  box-shadow: none;
+  box-shadow: none; /* taste-skill-ignore: Clerk's own drop shadow, removed to keep the button flat. */
+}
+
+.auth-card button.cl-socialButtonsBlockButton.cl-button:focus-visible,
+.auth-card button.cl-formButtonPrimary.cl-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .auth-card [data-clerk-dev-mode-notice] {
@@ -776,6 +770,13 @@ td.num {
   font-family: var(--font-mono); /* taste-skill-ignore: record IDs are set in monospace, per the app-screen ID rule. */
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* The identity cell of a list that references a player: the name in ink, the
+   identifier beneath it for anyone who needs the exact record. */
+.identity {
+  display: block;
+  font-weight: 500;
 }
 
 .meta {

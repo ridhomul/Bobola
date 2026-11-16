@@ -147,7 +147,7 @@
 
 .account__name {
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,7 +155,7 @@
 
 .account__role {
   color: var(--muted);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-small);
 }
 
 .sign-out {
@@ -169,7 +169,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   cursor: pointer;
 }
 

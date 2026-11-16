@@ -182,7 +182,8 @@
               @for (item of res.items; track item.id) {
                 <tr>
                   <td>
-                    <span class="mono">{{ shortId(item.player_id) }}</span>
+                    <span class="identity">{{ playerName(item.player_id) }}</span>
+                    <span class="meta mono">{{ shortId(item.player_id) }}</span>
                   </td>
                   <td>{{ item.match_date ?? missingValue }}</td>
                   <td class="num">{{ item.minutes_played }}'</td>
