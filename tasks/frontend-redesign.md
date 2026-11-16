@@ -88,7 +88,16 @@ the ones the repository already runs; the design gate is the
 - [x] Browser-verified on 8091 as the synthetic Director account, which is
       denied neither module: all six destinations are offered, and the six
       screens measure with 0 FAIL at 1440 and 390.
-- [ ] Travis PR build green.
+- [x] Player names resolve in the Performance, Medical, and Contracts lists,
+      with the record identifier kept beneath the name.
+- [x] Travis PR build green.
+
+## Related pull request
+
+PR #28 (`fix/nginx-libxslt-cve`) fixes three HIGH CVEs in `libxslt` that
+arrived inside the pinned `nginx:1.30.6-alpine` base image and failed the
+Trivy gate. The fix is merged into this branch as well, so either pull request
+can land first.
 
 ## Notes
 
