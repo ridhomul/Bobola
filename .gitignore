@@ -32,3 +32,6 @@ deploy/.env
 .ci/
 cosign.key
 cosign.key.b64
+
+# Deployment records written on the host
+deploy/last-deployment.txt
