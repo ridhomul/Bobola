@@ -52,10 +52,13 @@ if [ -n "$network" ]; then
 fi
 
 echo "==> passive baseline scan of $target"
-# The baseline script runs with /zap/wrk as its working directory, so the
-# report paths are relative to it.
+# The scan container runs as the calling user so it can write the reports into
+# the release directory, and the baseline script already runs with /zap/wrk as
+# its working directory, so the report paths are relative to it.
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   "${network_args[@]}" \
+  -e HOME=/tmp \
   -v "$outdir:/zap/wrk:rw" \
   "$image" \
   zap-baseline.py \
