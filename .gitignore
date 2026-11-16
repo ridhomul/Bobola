@@ -35,3 +35,6 @@ cosign.key.b64
 
 # Deployment records written on the host
 deploy/last-deployment.txt
+
+# Scan reports retrieved by the deploy stage
+scan/

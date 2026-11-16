@@ -71,33 +71,29 @@ git archive --format=tar "$sha" |
   ssh "${ssh_options[@]}" "$user@$host" "deploy $sha" |
   tee "$workdir/deploy.out"
 
-# The host returns the scan reports over the same channel. Extract them so they
-# can be kept as build artifacts.
-mkdir -p scan
-python3 - "$workdir/deploy.out" scan <<'PY'
-import base64
-import pathlib
-import sys
-
-log = pathlib.Path(sys.argv[1]).read_text(errors="replace")
-outdir = pathlib.Path(sys.argv[2])
-
-begin = "[fcos-deploy] report-begin "
-end = "[fcos-deploy] report-end "
-
-for line in log.splitlines():
-    if line.startswith(begin):
-        name = line[len(begin):].strip()
-        continue
-    if line.startswith(end):
-        name = None
-        continue
-    if name:
-        (outdir / name).write_bytes(base64.b64decode(line))
-
-written = sorted(p.name for p in outdir.iterdir())
-if written:
-    print(f"==> retrieved {', '.join(written)}")
-PY
+# The host writes the scan reports into the release directory. They are
+# fetched over a second connection so the build log stays readable and the
+# reports travel as a binary archive rather than as base64 in the log.
+#
+# A failure here is a reporting problem, not a deployment problem. The deploy
+# already passed its own health and smoke checks, so a missing report is
+# reported as a warning and does not fail the build.
+echo "==> retrieving the scan reports"
+if ssh "${ssh_options[@]}" "$user@$host" "reports $sha" > "$workdir/reports.tar.gz" 2>"$workdir/reports.err"; then
+  mkdir -p scan
+  if tar -xf "$workdir/reports.tar.gz" -C scan 2>/dev/null; then
+    found="$(find scan -type f -printf '%f ' 2>/dev/null | tr -s ' ')"
+    if [ -n "$found" ]; then
+      echo "==> retrieved $found"
+    else
+      echo "warning: the report archive held no files" >&2
+    fi
+  else
+    echo "warning: the scan reports could not be extracted" >&2
+  fi
+else
+  echo "warning: the scan reports could not be retrieved" >&2
+  sed -n '1,5p' "$workdir/reports.err" >&2 2>/dev/null || true
+fi
 
 echo "==> deployed $sha"

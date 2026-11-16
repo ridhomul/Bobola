@@ -1,13 +1,46 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verifies the local Compose baseline. Run from any directory:
+# Verifies the Compose stack. Run from any directory:
 #   deploy/smoke.sh
 #
 # It never prints passwords or environment values. It exits non-zero on the
 # first summary with one or more failures.
+#
+# The environment file is resolved so the script works unchanged on a
+# workstation and on the deployment host:
+#   1. COMPOSE_ENV_FILE, when set
+#   2. the .env next to this script, which is the local one
+#   3. /opt/fcos/env/staging.env, which is the one on the host
+#
+# The checks address the running containers by service name, so they work
+# against a locally built stack and against one pulled from the registry.
 
-cd "$(dirname "$0")"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+cd "$script_dir"
+
+env_file="${COMPOSE_ENV_FILE:-}"
+if [ -z "$env_file" ]; then
+  for candidate in "$script_dir/.env" /opt/fcos/env/staging.env; do
+    if [ -f "$candidate" ]; then
+      env_file="$candidate"
+      break
+    fi
+  done
+fi
+
+# The base file is enough to address the running containers by service name.
+# The deployment overlay only changes the image tags, and it needs IMAGE_TAG,
+# so it is not used here.
+compose_args=()
+if [ -n "$env_file" ]; then
+  compose_args=(--env-file "$env_file")
+fi
+export COMPOSE_FILE="compose.yaml"
+
+compose() {
+  docker compose "${compose_args[@]}" "$@"
+}
 
 services=(player performance match medical contract)
 containers=(postgres player performance match medical contract kong frontend)
@@ -18,7 +51,7 @@ fail() { printf 'FAIL %s\n' "$*" >&2; failures=$((failures + 1)); }
 skip() { printf 'skip %s\n' "$*"; }
 
 container_id() {
-  docker compose ps -q "$1" 2>/dev/null | head -n 1
+  compose ps -q "$1" 2>/dev/null | head -n 1
 }
 
 # 1. Every container exists and is healthy.
@@ -38,7 +71,7 @@ for name in "${containers[@]}"; do
 done
 
 # 2. The frontend is published on loopback and serves the Angular shell.
-mapping=$(docker compose port frontend 8080 2>/dev/null | head -n 1 || true)
+mapping=$(compose port frontend 8080 2>/dev/null | head -n 1 || true)
 case "$mapping" in
   127.0.0.1:*)
     pass "frontend published on $mapping"
@@ -102,7 +135,7 @@ fi
 
 # 5. Readiness inside every service container.
 for service in "${services[@]}"; do
-  body=$(docker compose exec -T "$service" wget -qO- http://127.0.0.1:8080/readyz 2>/dev/null || true)
+  body=$(compose exec -T "$service" wget -qO- http://127.0.0.1:8080/readyz 2>/dev/null || true)
   if grep -q '"status":"ready"' <<<"$body"; then
     pass "$service readiness"
   else

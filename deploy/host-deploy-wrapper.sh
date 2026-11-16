@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Forced command for the CI deploy key on the deployment host.
 #
-# The CI key may run exactly one thing: deploy a release. Everything else is
-# rejected. The release arrives as a tar stream on standard input, produced by
+# The CI key may run exactly two things: deploy a release, and fetch the scan
+# reports that a deploy produced. Everything else is rejected.
+#
+# A release arrives as a tar stream on standard input, produced by
 # `git archive` in CI, so the files on the host are exactly the ones committed
 # with the images. The host needs no repository credentials of its own.
 #
 # Usage over SSH:
 #   git archive --format=tar <commit-sha> | ssh deploy@host deploy <commit-sha>
+#   ssh deploy@host reports <commit-sha> > reports.tar.gz
 
 set -euo pipefail
 
@@ -19,15 +22,16 @@ log() { printf '[fcos-deploy] %s\n' "$*"; }
 fail() { printf '[fcos-deploy] error: %s\n' "$*" >&2; exit 1; }
 
 if [ "${SSH_ORIGINAL_COMMAND:-}" = "" ]; then
-  fail "no command given. Use: deploy <commit-sha>"
+  fail "no command given. Use: deploy <commit-sha> or reports <commit-sha>"
 fi
 
 read -r -a args <<<"$SSH_ORIGINAL_COMMAND"
-if [ "${args[0]:-}" != "deploy" ]; then
-  fail "only the 'deploy' command is permitted"
+command="${args[0]:-}"
+if [ "$command" != "deploy" ] && [ "$command" != "reports" ]; then
+  fail "only the 'deploy' and 'reports' commands are permitted"
 fi
 if [ "${#args[@]}" -ne 2 ]; then
-  fail "usage: deploy <commit-sha>"
+  fail "usage: $command <commit-sha>"
 fi
 
 sha="${args[1]}"
@@ -40,9 +44,21 @@ if [ "${#sha}" -lt 40 ]; then
   fail "the commit SHA looks incomplete"
 fi
 
+release_dir="$RELEASES/$sha"
+
+# Fetching the reports is read-only and needs no release on disk beyond the
+# one the deploy left behind.
+if [ "$command" = "reports" ]; then
+  scan_dir="$release_dir/scan"
+  [ -d "$scan_dir" ] || fail "no scan reports for $sha"
+  if ! tar -cf - -C "$scan_dir" .; then
+    fail "the scan reports could not be read"
+  fi
+  exit 0
+fi
+
 [ -f "$STAGING_ENV" ] || fail "the environment file $STAGING_ENV is missing"
 
-release_dir="$RELEASES/$sha"
 mkdir -p "$release_dir"
 
 # The stream carries the whole repository tree, so the release directory holds
@@ -89,16 +105,6 @@ if [ "${SKIP_SCAN:-0}" != "1" ]; then
     echo "error: the passive scan found a high-risk finding" >&2
     exit 1
   fi
-
-  # The CI key runs one forced command, so the reports travel back over the
-  # same channel rather than through a second session.
-  for report in zap-report.html zap-report.md zap-report.json; do
-    if [ -f "$scan_dir/$report" ]; then
-      printf '[fcos-deploy] report-begin %s\n' "$report"
-      base64 -w 0 "$scan_dir/$report"
-      printf '\n[fcos-deploy] report-end %s\n' "$report"
-    fi
-  done
 fi
 
-log "done"
+log "done (staging)"
