@@ -2,8 +2,8 @@
 
 - **Date:** 2026-11-17
 - **Owner:** now person B (Hafidz)
-- **Branch:** `feat/m5-deployment`
-- **Pull request:** #29
+- **Status:** merged into `main` (#27 as `0ef092d`, #29 as `776ec00`)
+- **Remaining work:** production release path, backups, read-only host token
 - **Plan:** [tasks/milestone-5/plan.md](milestone-5/plan.md)
 - **Checklist:** [tasks/milestone-5/todo.md](milestone-5/todo.md)
 - **Runbook:** [docs/operations/deployment-runbook.md](../docs/operations/deployment-runbook.md)
@@ -13,8 +13,9 @@ work below that is not done is listed with the reason.
 
 ## Where the milestone stands
 
-Milestones 1 to 4 are merged. Milestone 5 is partly built on
-`feat/m5-deployment`, which is open as pull request #29.
+Milestones 1 to 4 are merged. Milestone 5 was built on `feat/m5-deployment`
+and merged into `main` as pull request #29. The staging path is built and runs
+end to end; the work that remains is listed below.
 
 The plan follows the PRD Milestone 5 scope: Ubuntu deployment setup, Docker
 Compose deployment, staging environment, pull-based deployment, Cosign
@@ -80,13 +81,13 @@ The recorded digests match the published manifests.
 ### Host access
 
 - A `deploy` account exists with Docker access and no sudo.
-- The CI key in `/home/deploy/.ssh/authorized_keys` is limited to one forced
-  command that accepts only `deploy <sha>`. Port forwarding, agent forwarding,
-  and PTY allocation are all refused.
+- The CI key in `/home/deploy/.ssh/authorized_keys` is limited to two forced
+  commands, `deploy <sha>` and `reports <sha>`. Port forwarding, agent
+  forwarding, and PTY allocation are all refused.
 - The application secrets live in `/opt/fcos/env/staging.env`, mode 600,
   outside the release directory, with their own generated values.
-- The host holds its own GHCR credential with package read access, so CI
-  carries no registry secret.
+- The host holds its own GHCR credential, so CI carries no registry secret. It
+  is not read-only yet; see the outstanding item below.
 
 Verified: the forced command rejects `id` and `rm -rf /`.
 
@@ -115,13 +116,6 @@ whose name contains `production`, and it fails on a high-risk finding.
 The reports travel over their own SSH connection as a binary archive, not
 through the build log. A failure to retrieve them is a warning, not a failed
 build, because a reporting problem is not a deployment problem.
-
-
-
-`tools/ci/zap-baseline.sh` runs the OWASP ZAP passive baseline on the host
-against the frontend on the Compose edge network, so no port is published and
-the scan cannot reach production. It refuses a target whose name contains
-`production`, and it fails on a high-risk finding.
 
 `deploy/host-deploy-wrapper.sh` is the installed forced command, version
 controlled in the repository so the host copy and the repository copy can be
@@ -160,12 +154,12 @@ data, and retained backups. Measure before enabling.
 
 These are recorded rather than guessed, per `AGENTS.md` §16.
 
-1. **How the frontend is exposed.** The Compose file binds it to `127.0.0.1`
-   and the firewall has 80 and 443 closed. A browser cannot reach staging
-   yet. Whether staging serves plain HTTP on a published port or sits behind a
-   reverse proxy with TLS is the owner's decision. The origin that results
-   must be reflected in `CLERK_AUTHORIZED_PARTIES`, or every request fails
-   with `authorized party is not allowed`.
+1. **How the frontend is exposed beyond the tunnel.** The Compose file binds
+   it to `127.0.0.1` and the firewall has 80 and 443 closed. A browser reaches
+   staging today through the 8091 SSH tunnel described in the brief. Serving it
+   publicly is a post-M5 decision (Cloudflare, `staging.bobola.tech`). The
+   origin that results must be reflected in `CLERK_AUTHORIZED_PARTIES`, or
+   every request fails with `authorized party is not allowed`.
 2. **The Azure NSG.** Port 22 is allowed from anywhere. Restricting it to a
    stable administrator source is an open item.
 3. **The deploy account.** The plan proposes the dedicated `deploy` account
@@ -175,21 +169,18 @@ These are recorded rather than guessed, per `AGENTS.md` §16.
 5. **Numeric targets.** CPU, memory, availability, and latency stay
    `[VERIFY]` until load testing, per `AGENTS.md` §13.
 
-## Where the frontend port fix landed
+## The merged pull requests
 
-The 8091 origin fix is in pull request #27 (`feat/frontend-redesign`) and was
-cherry-picked onto `feat/m5-deployment` as `021af7d`. Pull request #27 should
-merge first, because #29 is based on it.
-
-## The two other open pull requests
-
-| Pull request | Branch | What it holds |
+| Pull request | Merge | What it holds |
 | --- | --- | --- |
-| #27 | `feat/frontend-redesign` | The frontend redesign and the 8091 origin fix |
-| #29 | `feat/m5-deployment` | This milestone |
+| #27 | `0ef092d` | The frontend redesign and the 8091 origin fix |
+| #29 | `776ec00` | This milestone |
 
-Both are green on their last build, and both were merged with the documented
-administrator bypass, because person B's review was unavailable at the time.
+The 8091 origin fix was cherry-picked onto `feat/m5-deployment` as `021af7d`
+before the merge. Both pull requests were green on their last build and were
+merged with the documented administrator bypass, because person B's review was
+unavailable at the time. Review them properly now rather than assuming they
+are correct.
 
 ## Useful commands
 
@@ -197,17 +188,20 @@ administrator bypass, because person B's review was unavailable at the time.
 # Verify a release by hand
 IMAGE_TAG=<sha> tools/ci/verify-images.sh
 
-# Deploy by hand
+# Deploy by hand (the deploy key, not the admin key)
 git archive --format=tar <sha> |
-  ssh -i ~/Downloads/bobola-dev.pem deploy@70.153.141.126 "deploy <sha>"
+  ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "deploy <sha>"
 
-# Watch the staging stack
-ssh -i ~/Downloads/bobola-dev.pem deploy@70.153.141.126 \
-  'docker compose -f /opt/fcos/releases/<sha>/deploy/compose.yaml ps'
+# Fetch the scan reports
+ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "reports <sha>" > reports.tar.gz
+
+# Watch the staging stack (resolves its own environment)
+ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
+  'sudo -u deploy /opt/fcos/releases/<sha>/deploy/smoke.sh'
 
 # Roll back
 git archive --format=tar <previous-sha> |
-  ssh -i ~/Downloads/bobola-dev.pem deploy@70.153.141.126 "deploy <previous-sha>"
+  ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "deploy <previous-sha>"
 ```
 
 ## The rule that matters most
