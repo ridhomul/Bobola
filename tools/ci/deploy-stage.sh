@@ -68,6 +68,36 @@ ssh_options=(
 
 echo "==> deploying $sha to $user@$host"
 git archive --format=tar "$sha" |
-  ssh "${ssh_options[@]}" "$user@$host" "deploy $sha"
+  ssh "${ssh_options[@]}" "$user@$host" "deploy $sha" |
+  tee "$workdir/deploy.out"
+
+# The host returns the scan reports over the same channel. Extract them so they
+# can be kept as build artifacts.
+mkdir -p scan
+python3 - "$workdir/deploy.out" scan <<'PY'
+import base64
+import pathlib
+import sys
+
+log = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+outdir = pathlib.Path(sys.argv[2])
+
+begin = "[fcos-deploy] report-begin "
+end = "[fcos-deploy] report-end "
+
+for line in log.splitlines():
+    if line.startswith(begin):
+        name = line[len(begin):].strip()
+        continue
+    if line.startswith(end):
+        name = None
+        continue
+    if name:
+        (outdir / name).write_bytes(base64.b64decode(line))
+
+written = sorted(p.name for p in outdir.iterdir())
+if written:
+    print(f"==> retrieved {', '.join(written)}")
+PY
 
 echo "==> deployed $sha"
