@@ -127,4 +127,5 @@ the command or manual check has actually been run.
 | 2026-11-17 | Host deploy account | `deploy` created, added to `AllowUsers`, key restricted to the forced command |
 | 2026-11-17 | First staging deploy | Six verified images pulled on the host, every container healthy, all smoke checks passed |
 | 2026-11-17 | Travis main build | Published the six images, verified every signature on the host, deployed, and ran the passive scan with no high-risk finding |
-| 2026-11-17 | Scan report retrieval | The reports came back over their own SSH channel and were extracted intact: valid SPDX-free ZAP JSON, 7 findings, no high risk |
+| 2026-11-17 | Scan report retrieval | The reports came back over their own SSH channel and were extracted intact: valid ZAP JSON with 7 findings, no high risk |
+| 2026-11-17 | Green `main` pipeline | Builds #124 and #128 passed every job; the host runs the current `main` SHA with all six containers healthy, the smoke checks passing, and the reports retrieved |
