@@ -148,6 +148,44 @@ request with `authorized party is not allowed`. The tunnel command looks
 symmetrical, so the port is easy to change by accident. If a different local
 port is needed, add it to `CLERK_AUTHORIZED_PARTIES` on the host first.
 
+## Reaching staging at the edge
+
+`staging.bobola.tech` is served through Cloudflare. The browser talks to
+Cloudflare, Cloudflare talks to nginx on the host over TLS with a Cloudflare
+Origin CA certificate, and nginx forwards to the Compose frontend on
+`127.0.0.1:8091`. The frontend is never published publicly.
+
+Three layers must all allow the traffic. A failure at any layer produces a
+different symptom, which is the fastest way to locate the problem:
+
+| Layer | Rule | Symptom when it blocks |
+| --- | --- | --- |
+| Azure NSG | inbound TCP 443 allowed | Cloudflare returns **522**; no SYN reaches the host |
+| UFW | 443/tcp from Cloudflare ranges only, 80/tcp denied | Cloudflare returns **522**; UFW logs a block |
+| nginx | `staging.bobola.tech` only, everything else rejected at the handshake | TLS failure, **525** |
+
+The NSG is deliberately open rather than listing Cloudflare ranges. UFW already
+drops everything outside those ranges, and duplicating the list in Azure would
+mean regenerating it in two places whenever Cloudflare publishes a change.
+
+The Cloudflare ranges are generated, never hand-copied:
+
+```bash
+tools/cloudflare-ranges.sh --nginx | sudo tee /etc/nginx/snippets/fcos-cloudflare-realip.conf
+tools/cloudflare-ranges.sh --ufw | sudo sh
+```
+
+The origin address must stay unreachable directly:
+
+```bash
+curl -k --max-time 5 https://70.153.141.126/    # must time out
+```
+
+`CLERK_AUTHORIZED_PARTIES` must include the public origin alongside the loopback
+origins, or every API call from that hostname fails with
+`authorized party is not allowed`. The value lives in the environment file, so
+a change takes effect when the service containers are recreated.
+
 ## Checking the running stack
 
 The smoke script resolves its own environment, so it runs on the host from
