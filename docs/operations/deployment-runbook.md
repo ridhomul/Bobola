@@ -1,12 +1,12 @@
 # Deployment runbook
 
-- **Status:** Implemented for staging
+- **Status:** Implemented for staging and production
 - **Owner:** project owner
 - **Applies to:** Milestone 5
 
-This runbook covers the staging deployment on the Ubuntu host. The production
-release workflow follows
-[release-process.md](release-process.md) and is not yet implemented.
+This runbook covers the staging deployment and the production promotion on the
+Ubuntu host. The production policy is
+[release-process.md](release-process.md).
 
 ## How a release reaches the host
 
@@ -21,6 +21,15 @@ push to main
                    host verifies every signature
                    host pulls the exact tags
                    host starts the stack, waits for health, runs the smoke checks
+
+annotated release tag with "Approved-by:"
+    |
+    +--> production: promote the same commit SHA
+                   |
+                   host refuses a SHA staging never deployed
+                   host verifies and pulls the same digests
+                   host compares the promoted digests against staging's record
+                   host starts the production stack, waits for health, runs the smoke checks
 ```
 
 Nothing is rebuilt on the host. The release travels as a `git archive` stream,
@@ -29,17 +38,37 @@ credentials.
 
 ## Host layout
 
+Staging and production are separate Compose projects on the same host. They
+share the Docker daemon and the machine, and nothing else.
+
 ```text
 /opt/fcos/
-  releases/<commit-sha>/     the release tree for one commit
-  env/staging.env            the application secrets, mode 600
+  releases/<commit-sha>/                the staging release tree for one commit
+  env/staging.env                       staging secrets, mode 600
+  production/releases/<commit-sha>/     the production release tree for one commit
+  env/production.env                    production secrets, mode 600
+  backups/<environment>/<timestamp>/    encrypted backups, mode 700
 ```
 
-The environment file lives outside the release directory, so rolling back to an
-older SHA does not replace it.
+| | Staging | Production |
+| --- | --- | --- |
+| Compose project | `fcos` | `fcos-prod` |
+| Frontend origin | `127.0.0.1:8091` | `127.0.0.1:8092` |
+| Environment file | `/opt/fcos/env/staging.env` | `/opt/fcos/env/production.env` |
+| Release tree | `/opt/fcos/releases` | `/opt/fcos/production/releases` |
+| Volumes | `fcos_*` | `fcos-prod_*` |
+| Networks | `fcos_*` | `fcos-prod_*` |
 
-The deploy script writes `last-deployment.txt` into the release directory with
-the SHA, the image digests, and the smoke result.
+The environment files live outside the release directories, so rolling back to
+an older SHA does not replace them.
+
+`deploy.sh` refuses to run with `DEPLOY_ENV=production` while the Compose
+project is still `fcos`. That guard exists because `compose.yaml` names the
+project `fcos`, so a production deploy that kept the default name would attach
+to the staging volumes and databases.
+
+The deploy script writes `last-deployment.txt` into each release directory with
+the environment, the SHA, the image digests, and the smoke result.
 
 ## Host accounts
 
@@ -51,8 +80,8 @@ the SHA, the image digests, and the smoke result.
 Both are listed in `AllowUsers`. The `deploy` account runs the deploy script
 and holds the registry credential. Membership in the `docker` group is
 root-equivalent on the host, so a compromised deploy key can reach the host.
-The key is restricted to two forced commands (`deploy` and `reports`) to limit
-the damage.
+The key is restricted to three forced commands (`deploy`, `promote` and
+`reports`) to limit the damage.
 
 ## The CI key
 
@@ -63,17 +92,16 @@ these options:
 restrict,command="/usr/local/bin/fcos-deploy",no-agent-forwarding,no-X11-forwarding,no-port-forwarding,no-pty
 ```
 
-The forced command accepts exactly two forms:
+The forced command accepts exactly three forms:
 
 ```text
-deploy <commit-sha>
-reports <commit-sha>
+deploy <commit-sha>     deploy a release to staging
+promote <commit-sha>    promote a staging-tested release to production
+reports <commit-sha>    return the staging scan reports as a tar archive
 ```
 
-The first deploys a release; the second returns the scan reports that release
-produced as a tar archive. Any other command is rejected. The command also
-refuses a SHA that is not lowercase hexadecimal or that is too short to be a
-commit.
+Any other command is rejected. The command also refuses a SHA that is not
+lowercase hexadecimal or that is too short to be a commit.
 
 The private key lives only in the Travis secure variable
 `DEPLOY_SSH_KEY_B64`, base64 encoded. The deploy script writes it to a
@@ -157,16 +185,88 @@ IMAGE_TAG=<commit-sha> tools/ci/verify-images.sh
 The script resolves each image to its digest and checks the Cosign signature
 against `deploy/cosign.pub`.
 
+## Promoting to production
+
+A production release is an annotated tag on a commit that staging already
+deployed and that passed its smoke checks. The tag carries the owner approval:
+
+```bash
+git tag -a v1.0.0 -m "Release v1.0.0
+
+Approved-by: <owner>"
+git push origin v1.0.0
+```
+
+Tag creation is restricted to the owner by a GitHub tag protection rule, so the
+tag is both the approval record and the trigger. The `production` stage in
+`.travis.yml` then runs `tools/ci/deploy-prod.sh`, which:
+
+1. refuses a lightweight tag or a tag without an `Approved-by:` line,
+2. streams the tagged commit to the host as `promote <sha>`,
+3. lets the host refuse a SHA that staging never deployed or that failed its
+   staging smoke checks,
+4. compares every promoted image digest against the staging deployment record.
+
+To promote by hand:
+
+```bash
+git archive --format=tar <commit-sha> |
+  ssh -i <key> <user>@<host> "promote <commit-sha>"
+```
+
+The production frontend listens on `127.0.0.1:8092`. Its origin must appear in
+the production environment's `CLERK_AUTHORIZED_PARTIES`, which is separate from
+staging's list.
+
+## Backups
+
+Backups are encrypted with `age` before they are written. The private key never
+exists on the host, so the host can create a backup but cannot read one.
+
+On the host, as `deploy`:
+
+```bash
+sudo -u deploy env BACKUP_AGE_RECIPIENT=age1... \
+  /opt/fcos/releases/<commit-sha>/tools/backup.sh staging
+```
+
+Use `production` as the argument for the production databases. The script dumps
+the five databases, the PostgreSQL globals, and the profile-photo volume,
+encrypts each artifact, writes `SHA256SUMS` and a `manifest.txt` that records
+row counts, and prunes backups older than `BACKUP_KEEP_DAYS` (default 30). It
+refuses to run without a recipient, so an unencrypted backup cannot be created
+by accident.
+
+Restore verification runs where the private key is held, never against the
+running stack:
+
+```bash
+AGE_IDENTITY_FILE=fcos-backup.key tools/restore-verify.sh <backup-dir>
+```
+
+It verifies the checksums, decrypts, restores into a disposable PostgreSQL
+container, and compares the restored row counts with the manifest.
+
 ## Rolling back
+
+Staging:
 
 ```bash
 git archive --format=tar <previous-sha> |
   ssh -i <key> <user>@<host> "deploy <previous-sha>"
 ```
 
+Production:
+
+```bash
+git archive --format=tar <previous-sha> |
+  ssh -i <key> <user>@<host> "promote <previous-sha>"
+```
+
 The previous images are still in GHCR, so the rollback pulls the same digests
-that were tested. The environment file is unchanged, so the secrets and the
-database state stay as they are.
+that were tested. The environment file is unchanged, so the secrets stay as
+they are. A production rollback also requires the previous SHA to still have a
+staging deployment record, which it has if it was ever promoted.
 
 ## Troubleshooting
 
@@ -189,10 +289,21 @@ service.
 
 ## Known limitations
 
-- The deploy stage runs on every push to `main` and has no separate approval
-  step. Production requires a recorded owner approval.
+- Staging and production share one host, so they share one failure domain: a
+  reboot, a full disk, or a Docker daemon failure takes both down together.
+  This matches the single-host target in `AGENTS.md` §10, which excludes
+  high availability and multi-host orchestration.
+- Staging and production also share the `deploy` account, which is in the
+  `docker` group and therefore root-equivalent. The separation between the two
+  environments is logical, not a security boundary. A second host would be
+  required for real isolation.
+- Both environments currently use the same Clerk development instance, so a
+  role granted for staging is also a production role. A separate production
+  Clerk instance is required before the platform holds real club data.
 - The frontend is published on loopback only. A browser reaches it through the
   SSH tunnel described above; how to expose it beyond a tunnel is a post-M5
   decision (Cloudflare, `staging.bobola.tech`).
-- Backups are not yet configured on the host. The 29 GB root disk is tight for
-  images, PostgreSQL data, and retained backups.
+- The passive scan covers staging only. Production is never scanned.
+- The 29 GB root disk is tight for images, PostgreSQL data, and retained
+  backups. Backups are pruned after 30 days and their size is recorded at each
+  run; measure before raising retention.

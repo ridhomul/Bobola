@@ -19,8 +19,10 @@ set -euo pipefail
 #   DEPLOY_DIR           Directory holding compose.yaml, compose.deploy.yaml,
 #                        the seed SQL, the Kong config, and smoke.sh.
 #                        Default: the directory of this script.
+#   DEPLOY_ENV           staging or production. Default: staging.
 #   IMAGE_REPOSITORY     Default: ghcr.io/ridhomul/bobola
-#   COMPOSE_PROJECT      Default: fcos
+#   COMPOSE_PROJECT      Default: fcos for staging. Production must set its
+#                        own project name and must never use fcos.
 #   ENV_FILE             Default: $DEPLOY_DIR/.env
 #   DOCKER_CONFIG_DIR    Default: $HOME/.docker
 #   WAIT_SECONDS         Default: 180
@@ -31,11 +33,29 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 deploy_dir="${DEPLOY_DIR:-$script_dir}"
+deploy_env="${DEPLOY_ENV:-staging}"
 repository="${IMAGE_REPOSITORY:-ghcr.io/ridhomul/bobola}"
 project="${COMPOSE_PROJECT:-fcos}"
 env_file="${ENV_FILE:-$deploy_dir/.env}"
 wait_seconds="${WAIT_SECONDS:-180}"
 verify_script="${VERIFY_SCRIPT:-$script_dir/../tools/ci/verify-images.sh}"
+
+case "$deploy_env" in
+  staging) ;;
+  production)
+    # A production deploy that kept the staging project name would attach to
+    # the staging volumes and databases in compose.yaml, which names the
+    # project fcos. Refuse rather than risk the two environments sharing data.
+    if [ "$project" = "fcos" ]; then
+      echo "error: production must use its own COMPOSE_PROJECT, not 'fcos'" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "error: DEPLOY_ENV must be 'staging' or 'production'" >&2
+    exit 1
+    ;;
+esac
 
 if [ -z "${IMAGE_TAG:-}" ]; then
   echo "error: IMAGE_TAG is required and must be the release commit SHA" >&2
@@ -65,8 +85,12 @@ cd "$deploy_dir"
 
 # The overlay is applied through the environment so that every compose call in
 # this script, and the smoke script it runs, resolve the same services.
+# COMPOSE_ENV_FILE matters: smoke.sh resolves its own environment, and without
+# this a production deploy would smoke-test against the staging environment
+# file that it falls back to on the host.
 export COMPOSE_FILE="compose.yaml:compose.deploy.yaml"
 export COMPOSE_PROJECT_NAME="$project"
+export COMPOSE_ENV_FILE="$env_file"
 
 compose() {
   docker compose --env-file "$env_file" "$@"
@@ -123,6 +147,7 @@ smoke_status=0
 echo "==> recording the deployment"
 {
   echo "sha=$IMAGE_TAG"
+  echo "environment=$deploy_env"
   echo "repository=$repository"
   echo "project=$project"
   echo "deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"

@@ -13,8 +13,16 @@ only.
 ## Approval
 
 The project owner approves each production release and records the approval in
-the GitHub release or the release commit. There is no second approver in the
-initial single-owner setup.
+an annotated release tag:
+
+```text
+Approved-by: <owner>
+```
+
+Tag creation for `v*` is restricted to the owner by a GitHub tag protection
+rule, so the tag is both the approval record and the deployment trigger. The
+production stage refuses a lightweight tag or a tag without that line. There is
+no second approver in the initial single-owner setup.
 
 ## Required evidence
 
@@ -43,7 +51,10 @@ passed staging. Tag images with the Git commit SHA; do not rely on `latest`.
 1. Verify the Cosign signature before deployment.
 2. Deploy with Docker Compose using the production configuration.
 3. Run post-deployment health checks.
-4. Confirm New Relic is receiving metrics and logs.
+4. Confirm New Relic is receiving metrics and logs. **This step depends on
+   Milestone 6.** No New Relic integration exists yet, so it cannot be
+   satisfied by the Milestone 5 production path. It becomes a release
+   requirement once M6 lands.
 5. Record the deployed SHA and result.
 
 ## Rollback

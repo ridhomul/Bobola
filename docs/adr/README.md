@@ -20,3 +20,4 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0013](0013-profile-photo-storage.md) | Accepted | Player-owned profile photo upload with local JPEG storage |
 | [0014](0014-m3-identity-claims.md) | Accepted | Clerk `role`/`player_id` claims, JWKS validation, and service egress |
 | [0015](0015-m3-rbac-summaries.md) | Accepted | Own-contract summary, medical-summary fields, and own-record 403 behavior |
+| [0016](0016-m5-production-isolation.md) | Accepted | Staging and production as separate Compose projects on one host |

@@ -12,6 +12,7 @@ stages:
   - security
   - images
   - deploy
+  - production
 
 jobs:
   include:
@@ -188,4 +189,17 @@ jobs:
           (
             set -eu
             tools/ci/deploy-stage.sh
+          )
+
+    - stage: production
+      name: Promote to production
+      language: minimal
+      # Only an annotated release tag promotes. A branch push never reaches
+      # production, and the tag carries the recorded owner approval.
+      if: tag IS present
+      script:
+        - |
+          (
+            set -eu
+            tools/ci/deploy-prod.sh
           )
