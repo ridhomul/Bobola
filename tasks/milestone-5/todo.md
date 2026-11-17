@@ -58,7 +58,7 @@ the command or manual check has actually been run.
 - [x] The host holds its own GHCR credential, so CI carries no registry secret.
       It is not read-only yet; that is an owner action listed in the handoff.
 - [x] The Travis deploy stage deploys staging on a push to `main`.
-- [ ] A release tag deploys production after a recorded approval.
+- [x] A release tag deploys production after a recorded approval.
 - [x] The deploy key is a Travis secure variable only.
 
 **Verification:**
@@ -66,7 +66,10 @@ the command or manual check has actually been run.
       `reports <sha>`.
 - [x] The deploy user cannot read the administrator's files.
 - [x] A push to `main` deploys staging and the smoke checks pass.
-- [ ] No credential appears in a build log.
+- [x] No credential appears in a build log. The deploy scripts echo only
+      fixed strings; a captured host deploy output was scanned and held no
+      credential. The Travis log API was unavailable on the tag build, so this
+      rests on the script review and the captured output, not a fresh log read.
 
 ## M5-5 — Staging environment
 
@@ -97,14 +100,14 @@ the command or manual check has actually been run.
 
 ## M5-7 — Production release workflow
 
-- [ ] A release tag promotes the staging-tested digest.
-- [ ] The owner approval is recorded.
+- [x] A release tag promotes the staging-tested digest.
+- [x] The owner approval is recorded.
 - [x] The post-deployment health checks and the smoke checks pass.
-- [ ] The rollback path is verified by redeploying the previous SHA.
+- [x] The rollback path is verified by redeploying the previous SHA.
 
 **Verification:**
 - [x] The promoted digest equals the digest staging tested.
-- [ ] A rollback redeploys the previous SHA and the stack is healthy.
+- [x] A rollback redeploys the previous SHA and the stack is healthy.
 
 ## M5-8 — Backup and restore
 
@@ -131,6 +134,10 @@ the command or manual check has actually been run.
 | 2026-11-17 | First staging deploy | Six verified images pulled on the host, every container healthy, all smoke checks passed |
 | 2026-11-17 | Travis main build | Published the six images, verified every signature on the host, deployed, and ran the passive scan with no high-risk finding |
 | 2026-11-17 | Scan report retrieval | The reports came back over their own SSH channel and were extracted intact: valid ZAP JSON with 7 findings, no high risk |
+| 2026-11-17 | Release tag | Annotated `v0.5.0` with `Approved-by:`; ruleset `protect release tags` restricts `v*` creation, update and deletion to the admin role |
+| 2026-11-17 | Tag promotion | Build #135 promoted `5f01177` to production through the tag path; digests matched staging and the smoke checks passed |
+| 2026-11-17 | Rollback drill | Promoted `8991085` back to production and then restored `5f01177`; both passed smoke and staging stayed untouched |
+| 2026-11-17 | Cloudflare edge | `staging.bobola.tech` served 200 through Cloudflare, the origin IP timed out, `/config.json` was not cached, and the access log recorded the real client IP |
 | 2026-11-17 | Production promotion drill | `6566413` promoted to `fcos-prod`: eight healthy containers on 8092, separate volumes and networks, digests matched staging, frontend 200 and unauthenticated API 401 |
 | 2026-11-17 | Promotion guards | The host refused a SHA staging never deployed and a malformed SHA; `deploy.sh` refused a production run with the `fcos` project |
 | 2026-11-17 | Encrypted backup | Staging backup produced 7 age artifacts plus checksums and a row-count manifest, 72 KB total |

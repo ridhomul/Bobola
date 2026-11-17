@@ -4,7 +4,7 @@
 - **Owner:** now person B (Hafidz)
 - **Status:** merged into `main` (#27 as `0ef092d`, #29 as `776ec00`); the
   production promotion path and encrypted backups were added afterwards
-- **Remaining work:** the first approved release tag, the rollback drill, a
+- **Remaining work:** sign-in verification from the deployed origin, a
   production Clerk instance, and an off-host backup destination
 - **Plan:** [tasks/milestone-5/plan.md](milestone-5/plan.md)
 - **Checklist:** [tasks/milestone-5/todo.md](milestone-5/todo.md)
@@ -161,33 +161,46 @@ untouched and the scratch container was removed.
 `200` and a push attempt is denied with `403`. This closes the `AGENTS.md` §11
 requirement that the deployment host use read-only registry credentials.
 
+### Release tagging and promotion
+
+`v0.5.0` is an annotated tag carrying `Approved-by:`, and a repository ruleset
+(`protect release tags`) restricts `creation`, `update`, `deletion` and
+`non_fast_forward` on `refs/tags/v*` to the admin role. A contributor with
+write access can no longer create a release tag, so the approval gate is
+enforced by GitHub rather than by convention.
+
+Build #135 promoted `5f01177` to production through the tag path: the host
+refused nothing, the promoted digests matched the staging record, and the
+production smoke checks passed.
+
+### The rollback drill
+
+Production was rolled back to `8991085` and then restored to `5f01177`. Both
+promotions passed the smoke checks with matching digests, and staging was not
+touched. Note that the deploy logic travels with the release, so a rollback to
+a SHA older than the `DEPLOY_ENV` change would run that older script.
+
+### The Cloudflare edge
+
+`staging.bobola.tech` is served through Cloudflare with the Compose frontend
+still bound to loopback. Verified: the hostname returns `200` through the edge,
+`curl -k https://70.153.141.126` times out, `/config.json` is not cached, and
+the access log records the real client IP rather than a Cloudflare address.
+
+Three layers had to agree and each fails differently: the Azure NSG (522, no
+SYN at the host), UFW (522 with a UFW block logged), and nginx (TLS failure).
+The NSG stays open while UFW holds the Cloudflare ranges, because duplicating
+the generated range list in Azure would only add a second place to forget.
+
 ## What is not done, and why
 
-### The official release tag has not been created
+### Sign-in from the deployed origin is unverified
 
-The production path is built and was exercised by a drill, but the CI
-`production` stage has not run from a real tag. Creating the tag is the owner's
-approval act:
-
-```bash
-git tag -a v0.5.0 -m "Release v0.5.0
-
-Approved-by: <owner>"
-git push origin v0.5.0
-```
-
-Tag protection for `v*` is not configured in the repository settings yet. Until
-it is, the approval gate is procedural rather than enforced by GitHub: the
-`production` stage refuses a lightweight tag or a missing `Approved-by:` line,
-but only tag protection stops a non-owner from creating one.
-
-### The rollback drill is pending
-
-A production rollback redeploys a previous staging-tested SHA with
-`promote <previous-sha>`. The mechanism is the same code path as promotion, but
-it has not been exercised with a second release yet. Note that the deploy
-logic travels with the release, so a rollback to a SHA older than the
-`DEPLOY_ENV` change would run that older script.
+The two remaining checklist items need a real Clerk session: a signed-in
+request returning `200`, and a request from a disallowed origin returning
+`401`. The page loads and Clerk renders at the new origin, and the origin is in
+both `CLERK_AUTHORIZED_PARTIES` and the dev instance's allowed origins, but
+nobody has signed in from `https://staging.bobola.tech` yet.
 
 ### The production Clerk instance
 
@@ -205,12 +218,11 @@ with both stacks.
 
 These are recorded rather than guessed, per `AGENTS.md` §16.
 
-1. **How the frontend is exposed beyond the tunnel.** The Compose file binds
-   it to `127.0.0.1` and the firewall has 80 and 443 closed. A browser reaches
-   staging today through the 8091 SSH tunnel described in the brief. Serving it
-   publicly is a post-M5 decision (Cloudflare, `staging.bobola.tech`). The
-   origin that results must be reflected in `CLERK_AUTHORIZED_PARTIES`, or
-   every request fails with `authorized party is not allowed`.
+1. **How the frontend is exposed.** Decided and implemented: Cloudflare serves
+   `staging.bobola.tech`, nginx on the host forwards to the loopback frontend,
+   port 80 stays closed, and UFW allows 443 only from Cloudflare's ranges. The
+   8091 tunnel still works for a direct check against the origin. Production
+   has no public hostname yet and is reached on 8092 through a tunnel.
 2. **The Azure NSG.** Port 22 is allowed from anywhere. Restricting it to a
    stable administrator source is an open item.
 3. **The deploy account.** The plan proposes the dedicated `deploy` account

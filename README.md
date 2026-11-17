@@ -9,16 +9,23 @@ services, PostgreSQL, Kong, Nginx, and Docker Compose.
 
 ## Status
 
-The project is at **Milestone 1 — Project Foundation**. The repository
-skeleton, five Go service modules, Angular shell, PostgreSQL bootstrap, Kong
-routes, Nginx image, local Compose stack, smoke script, and Travis verification
-config exist. Final milestone validation is tracked in the
-[checklist](tasks/todo.md).
+The project is at **Milestone 5 — Deployment and DAST**. Milestones 1 to 4 are
+complete: the five domain modules, Clerk authentication with backend-enforced
+RBAC and audit logging, and the Travis pipeline with Gitleaks, Semgrep, Trivy,
+Syft and Cosign.
 
-Milestone 1 does not include domain tables, domain endpoints, authentication,
-RBAC, security scanning, deployment, or monitoring. See the
-[plan](tasks/plan.md) for the exact scope and the
-[Milestone 2 draft](tasks/milestone-2/plan.md) for what follows.
+Staging and production run as separate Compose projects on the single
+deployment host. A push to `main` deploys staging; an annotated `v*` release tag
+promotes the staging-tested image digests to production, and each promotion is
+checked against the staging deployment record. Database and photo backups are
+encrypted with `age` before they are written.
+
+Staging is published through Cloudflare at `staging.bobola.tech`. The Compose
+frontend stays bound to loopback and is reachable only from Cloudflare's
+published ranges.
+
+Milestone 6 covers New Relic and Falco, and Milestone 7 is final validation.
+The per-milestone plans, checklists and handovers are in [tasks/](tasks/).
 
 ## Repository layout
 
@@ -106,9 +113,10 @@ docker compose config
 - [Architecture decisions](docs/adr/README.md)
 - [Operations runbooks](docs/operations/README.md)
 - [Development guide](docs/development.md)
-- [Milestone 1 plan](tasks/plan.md)
-- [Milestone 1 checklist](tasks/todo.md)
-- [Milestone 2 draft plan](tasks/milestone-2/plan.md)
+- [Milestone 5 plan](tasks/milestone-5/plan.md)
+- [Milestone 5 checklist](tasks/milestone-5/todo.md)
+- [Milestone 5 handover](tasks/milestone-5-handoff.md)
+- [Deployment runbook](docs/operations/deployment-runbook.md)
 
 ## Working rules
 

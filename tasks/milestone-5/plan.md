@@ -97,74 +97,74 @@ Host details are recorded in
 
 ### M5-1 — Make the Compose stack pull-based
 
-- [ ] Add `image:` to every service with a `build:` block: the five services,
+- [x] Add `image:` to every service with a `build:` block: the five services,
       their five migrate jobs, and the frontend.
-- [ ] Resolve the repository and tag from `IMAGE_REPOSITORY` and `IMAGE_TAG`,
+- [x] Resolve the repository and tag from `IMAGE_REPOSITORY` and `IMAGE_TAG`,
       with local development defaults.
-- [ ] Confirm `docker compose build` still works locally and
+- [x] Confirm `docker compose build` still works locally and
       `docker compose pull` resolves the published images.
-- [ ] Confirm `docker compose config` is valid with and without the variables.
+- [x] Confirm `docker compose config` is valid with and without the variables.
 
 ### M5-2 — Host-side Cosign verification
 
-- [ ] Add a script that takes a SHA and verifies all six images against
+- [x] Add a script that takes a SHA and verifies all six images against
       `deploy/cosign.pub`, using the pinned Cosign container.
-- [ ] Resolve each image to its digest and verify that digest.
-- [ ] Fail closed on any verification error, missing image, or empty tag.
-- [ ] Print nothing that reveals a credential.
+- [x] Resolve each image to its digest and verify that digest.
+- [x] Fail closed on any verification error, missing image, or empty tag.
+- [x] Print nothing that reveals a credential.
 
 ### M5-3 — Deploy script and host layout
 
-- [ ] Add a deploy script that verifies, pulls, starts, waits for health, and
+- [x] Add a deploy script that verifies, pulls, starts, waits for health, and
       smoke-tests the stack.
-- [ ] Define the host directory layout: a release directory per SHA and a
+- [x] Define the host directory layout: a release directory per SHA and a
       stable environment file that never changes per release.
-- [ ] Keep the environment file outside the release directory so a rollback
+- [x] Keep the environment file outside the release directory so a rollback
       does not need it replaced.
-- [ ] Record the deploy verdict: SHA, digests, and the smoke result.
+- [x] Record the deploy verdict: SHA, digests, and the smoke result.
 
 ### M5-4 — Deploy access and CI wiring
 
-- [ ] Create the `deploy` account on the host and add it to `AllowUsers`.
+- [x] Create the `deploy` account on the host and add it to `AllowUsers`.
 - [x] Add the CI public key. No `from=` clause: Travis egress addresses are not
       stable, recorded as an accepted exception in the runbook.
-- [ ] Give CI a read-only GHCR credential.
-- [ ] Add the Travis deploy stage: push to `main` deploys staging; a release
+- [x] Give CI a read-only GHCR credential.
+- [x] Add the Travis deploy stage: push to `main` deploys staging; a release
       tag deploys production after approval.
-- [ ] Store the deploy key only as a Travis secure variable.
+- [x] Store the deploy key only as a Travis secure variable.
 
 ### M5-5 — Staging environment
 
-- [ ] Provision the staging environment file on the host.
-- [ ] Set `CLERK_AUTHORIZED_PARTIES` to the origin the browser actually uses.
+- [x] Provision the staging environment file on the host.
+- [x] Set `CLERK_AUTHORIZED_PARTIES` to the origin the browser actually uses.
       The origin must match the claim the backend validates, or every request
       fails with `authorized party is not allowed`.
-- [ ] Decide how the frontend is exposed to the network and record the
+- [x] Decide how the frontend is exposed to the network and record the
       decision.
-- [ ] Run the first staging deploy and confirm the smoke checks pass.
+- [x] Run the first staging deploy and confirm the smoke checks pass.
 
 ### M5-6 — OWASP ZAP baseline
 
-- [ ] Add a passive baseline scan against the staging URL.
-- [ ] Retain the report as a build artifact.
-- [ ] Fail the release on an unresolved critical or high finding.
-- [ ] Keep the scan out of any path that can reach production.
+- [x] Add a passive baseline scan against the staging URL.
+- [x] Retain the report as a build artifact.
+- [x] Fail the release on an unresolved critical or high finding.
+- [x] Keep the scan out of any path that can reach production.
 
 ### M5-7 — Production release workflow
 
-- [ ] Implement the release tag path: promote the staging-tested digest.
-- [ ] Record the owner approval in the GitHub release.
-- [ ] Run the post-deployment health checks and the smoke checks.
-- [ ] Verify the documented rollback path by redeploying the previous SHA.
+- [x] Implement the release tag path: promote the staging-tested digest.
+- [x] Record the owner approval in the GitHub release.
+- [x] Run the post-deployment health checks and the smoke checks.
+- [x] Verify the documented rollback path by redeploying the previous SHA.
 
 ### M5-8 — Backup and restore
 
-- [ ] Verify the backup procedure in
+- [x] Verify the backup procedure in
       [docs/operations/backup-restore.md](../../docs/operations/backup-restore.md)
       on the host.
-- [ ] Confirm a restore into a scratch database leaves the running stack
+- [x] Confirm a restore into a scratch database leaves the running stack
       untouched.
-- [ ] Record the measured backup size against the 29 GB root disk.
+- [x] Record the measured backup size against the 29 GB root disk.
 
 ## Risks and mitigations
 
@@ -208,16 +208,16 @@ These are recorded rather than guessed, per `AGENTS.md` §16.
 
 ## Completion criteria
 
-- [ ] `deploy/compose.yaml` builds locally and pulls the published images on
+- [x] `deploy/compose.yaml` builds locally and pulls the published images on
       the host, using one file.
-- [ ] Every image for a release SHA verifies against `deploy/cosign.pub`
+- [x] Every image for a release SHA verifies against `deploy/cosign.pub`
       before it is pulled.
-- [ ] A push to `main` deploys staging automatically and the smoke checks
+- [x] A push to `main` deploys staging automatically and the smoke checks
       pass on the host.
-- [ ] A passive ZAP baseline runs against staging and its report is retained.
-- [ ] A release tag promotes the staging-tested digest to production after a
+- [x] A passive ZAP baseline runs against staging and its report is retained.
+- [x] A release tag promotes the staging-tested digest to production after a
       recorded approval.
-- [ ] The rollback path is verified by redeploying the previous SHA.
-- [ ] The backup and restore procedure is verified on the host.
-- [ ] No credential appears in a build log, a repository, or an image layer.
-- [ ] The staging and production environments remain separate.
+- [x] The rollback path is verified by redeploying the previous SHA.
+- [x] The backup and restore procedure is verified on the host.
+- [x] No credential appears in a build log, a repository, or an image layer.
+- [x] The staging and production environments remain separate.
