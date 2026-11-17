@@ -130,32 +130,43 @@ ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
   'sudo -u deploy /opt/fcos/releases/<commit-sha>/deploy/smoke.sh'
 ```
 
-### 3. Build the production release path
+### 3. Create the first approved release tag
 
-`docs/operations/release-process.md` already defines it. Implement it:
+The production path is already built. A promotion needs an annotated tag on a
+commit staging has deployed and smoke-tested, and the tag carries the approval:
 
-- a release tag triggers the production deploy,
-- the owner approval is recorded in the GitHub release,
-- the staging-tested digest is promoted, never a rebuild,
-- the post-deployment health checks and the smoke checks run,
-- the rollback path is verified by redeploying the previous SHA.
+```bash
+git tag -a v0.5.0 -m "Release v0.5.0
 
-Staging and production must stay separate: separate directories, separate
-environment files, separate networks, separate volumes. `AGENTS.md` §10
-requires this.
+Approved-by: <owner>"
+git push origin v0.5.0
+```
+
+Add a GitHub tag protection rule for `v*` first, so only the owner can create
+one. The `production` stage refuses a lightweight tag or a missing
+`Approved-by:` line, and the host refuses a SHA staging never deployed.
+
+Then confirm the production stack on `127.0.0.1:8092` and, once a second
+release exists, redeploy the previous SHA to prove the rollback.
+
+Staging and production stay separate on the shared host: different Compose
+projects, release trees, environment files, networks, volumes and ports. See
+[ADR-0016](../../docs/adr/0016-m5-production-isolation.md).
 
 ## Then, in order
 
-- **Backups.** Run the procedure in `docs/operations/backup-restore.md` on
-  the host and record the measured size against the 29 GB disk.
-- **The exposure decision.** Staging is reachable from a browser through the
-  SSH tunnel in job 2, but the frontend still binds to `127.0.0.1` and the
-  firewall has 80 and 443 closed. How to expose it beyond a tunnel is a
-  post-M5 decision (Cloudflare, `staging.bobola.tech`). Whoever makes that
-  change must also set `CLERK_AUTHORIZED_PARTIES` to the origin the browser
-  actually uses. If the origin does not match the claim the backend
-  validates, every request fails with `authorized party is not allowed`. That
-  mistake already cost us once.
+- **Off-host backups.** Encryption is built and verified, but backups still
+  land on the host disk. Choose the off-host destination and the key storage,
+  then schedule the daily run.
+- **The exposure decision.** Staging is reachable through the 8091 tunnel, but
+  the frontend still binds to `127.0.0.1` and the firewall has 80 and 443
+  closed. Public exposure is the post-M5 Cloudflare edge
+  (`staging.bobola.tech`, origin locked to Cloudflare ranges). Whoever makes
+  that change must also set `CLERK_AUTHORIZED_PARTIES` to the origin the
+  browser actually uses, or every request fails with
+  `authorized party is not allowed`. That mistake already cost us once.
+- **A production Clerk instance.** Both environments currently share one
+  development instance, so a staging role is also a production role.
 
 ## The rule that matters most
 

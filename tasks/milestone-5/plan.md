@@ -126,7 +126,8 @@ Host details are recorded in
 ### M5-4 — Deploy access and CI wiring
 
 - [ ] Create the `deploy` account on the host and add it to `AllowUsers`.
-- [ ] Add the CI public key and restrict it with a `from=` clause.
+- [x] Add the CI public key. No `from=` clause: Travis egress addresses are not
+      stable, recorded as an accepted exception in the runbook.
 - [ ] Give CI a read-only GHCR credential.
 - [ ] Add the Travis deploy stage: push to `main` deploys staging; a release
       tag deploys production after approval.
@@ -182,15 +183,25 @@ Host details are recorded in
 
 These are recorded rather than guessed, per `AGENTS.md` §16.
 
-- **How the frontend is exposed.** The Compose file binds it to
-  `127.0.0.1`, and the host firewall has 80 and 443 closed. Whether staging
-  serves plain HTTP on a published port or sits behind a reverse proxy with
-  TLS is a decision for the project owner. The origin that results must be
-  reflected in `CLERK_AUTHORIZED_PARTIES`.
+- **How the frontend is exposed.** Decided. The Compose file keeps binding the
+  frontend to `127.0.0.1`, staging on 8091 and production on 8092, and the
+  host firewall keeps 80 and 443 closed. A browser reaches an environment
+  through an SSH tunnel; the local port must match the environment's
+  `CLERK_AUTHORIZED_PARTIES`. Public exposure is deferred to the post-M5
+  Cloudflare edge work (`staging.bobola.tech`, origin locked to Cloudflare
+  ranges), which is not part of Milestone 5. The resulting origin must be added
+  to `CLERK_AUTHORIZED_PARTIES` before it is used.
 - **The Azure NSG.** Port 22 is currently allowed from anywhere. Restricting it
   to a stable administrator source is an open item in the host baseline.
 - **The CI deploy account.** The baseline asks whether CI deploys as `bobola`
   or as a dedicated account. This plan proposes the dedicated account.
+- **Staging and production on one host.** Decided. Separate Compose projects on
+  the single host, with separate environment files, release trees, volumes,
+  networks and loopback ports. The shared failure domain and the shared
+  root-equivalent `deploy` account are recorded as limitations in
+  [ADR-0016](../../docs/adr/0016-m5-production-isolation.md).
+- **Backup encryption.** Decided: `age`, with the private key held off-host so
+  the deployment host can create a backup but cannot read one.
 - **Backup destination.** Off-host storage is `[VERIFY]`.
 - **Numeric targets.** CPU, memory, availability, and latency remain
   `[VERIFY]` until load testing, per `AGENTS.md` §13.

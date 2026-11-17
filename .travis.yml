@@ -194,9 +194,10 @@ jobs:
     - stage: production
       name: Promote to production
       language: minimal
-      # Only an annotated release tag promotes. A branch push never reaches
-      # production, and the tag carries the recorded owner approval.
-      if: tag IS present
+      # Only a release tag promotes. A branch push never reaches production,
+      # and the tag carries the recorded owner approval. The v prefix keeps a
+      # stray tag from deploying; tag protection limits v* to the owner.
+      if: tag =~ ^v
       script:
         - |
           (

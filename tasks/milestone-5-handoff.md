@@ -2,8 +2,10 @@
 
 - **Date:** 2026-11-17
 - **Owner:** now person B (Hafidz)
-- **Status:** merged into `main` (#27 as `0ef092d`, #29 as `776ec00`)
-- **Remaining work:** production release path, backups, read-only host token
+- **Status:** merged into `main` (#27 as `0ef092d`, #29 as `776ec00`); the
+  production promotion path and encrypted backups were added afterwards
+- **Remaining work:** the first approved release tag, the rollback drill, a
+  production Clerk instance, and an off-host backup destination
 - **Plan:** [tasks/milestone-5/plan.md](milestone-5/plan.md)
 - **Checklist:** [tasks/milestone-5/todo.md](milestone-5/todo.md)
 - **Runbook:** [docs/operations/deployment-runbook.md](../docs/operations/deployment-runbook.md)
@@ -14,8 +16,9 @@ work below that is not done is listed with the reason.
 ## Where the milestone stands
 
 Milestones 1 to 4 are merged. Milestone 5 was built on `feat/m5-deployment`
-and merged into `main` as pull request #29. The staging path is built and runs
-end to end; the work that remains is listed below.
+and merged into `main` as pull request #29. Both the staging path and the
+production promotion path are built and run end to end on the host; the work
+that remains is listed below and is small.
 
 The plan follows the PRD Milestone 5 scope: Ubuntu deployment setup, Docker
 Compose deployment, staging environment, pull-based deployment, Cosign
@@ -121,34 +124,82 @@ build, because a reporting problem is not a deployment problem.
 controlled in the repository so the host copy and the repository copy can be
 compared.
 
+### Production promotion
+
+`deploy/host-deploy-wrapper.sh` accepts a third verb, `promote <sha>`, which
+deploys a release to production. Production is a separate Compose project
+(`fcos-prod`) with its own environment file, release tree, volumes, networks
+and loopback port 8092. `deploy/deploy.sh` refuses to run a production deploy
+while the project is still `fcos`, because that would attach production to the
+staging volumes and databases.
+
+A promotion is refused unless staging already deployed that SHA and recorded
+`smoke=0`, and every promoted image digest is compared against the staging
+deployment record. The passive scan never runs for production and production
+has no `scan/` directory.
+
+Verified by a drill on `6566413`: production came up on 8092 with eight healthy
+containers, separate `fcos-prod_*` volumes and networks, matching digests, and
+a frontend that returned `200` and a `401` for an unauthenticated API call.
+The host refused a SHA staging never deployed and a malformed SHA.
+
+### Encrypted backups
+
+`tools/backup.sh` dumps the five databases, the PostgreSQL globals and the
+profile-photo volume, encrypts each artifact with `age`, writes checksums and a
+row-count manifest, and prunes after 30 days. `tools/restore-verify.sh`
+restores into a disposable container and compares the counts.
+
+Verified: a 72 KB encrypted backup of staging, and a restore that reproduced
+all five databases with matching row counts while the running stack stayed
+untouched and the scratch container was removed.
+
+### The host registry credential is read-only
+
+`/home/deploy/.docker/config.json` holds a token whose only scope is
+`read:packages`. Verified through the registry API: the manifest fetch returns
+`200` and a push attempt is denied with `403`. This closes the `AGENTS.md` §11
+requirement that the deployment host use read-only registry credentials.
+
 ## What is not done, and why
 
-### The production release path does not exist
+### The official release tag has not been created
 
-The release process document already defines it: a release tag, a recorded
-owner approval, promotion of the staging-tested digest, post-deployment
-checks, and a rollback to the previous SHA. Only the staging path is built.
+The production path is built and was exercised by a drill, but the CI
+`production` stage has not run from a real tag. Creating the tag is the owner's
+approval act:
 
-`tasks/milestone-5/todo.md` lists the tasks: M5-4 covers the CI wiring, M5-6
-the scan, M5-7 the production workflow, and M5-8 backup and restore.
+```bash
+git tag -a v0.5.0 -m "Release v0.5.0
 
-### The host registry credential is not read-only
+Approved-by: <owner>"
+git push origin v0.5.0
+```
 
-`AGENTS.md` §11 requires the deployment host to hold read-only GHCR
-credentials. The host currently holds a different token from the publishing
-token, but it is still a write-capable classic PAT with `write:packages`.
+Tag protection for `v*` is not configured in the repository settings yet. Until
+it is, the approval gate is procedural rather than enforced by GitHub: the
+`production` stage refuses a lightweight tag or a missing `Approved-by:` line,
+but only tag protection stops a non-owner from creating one.
 
-Replace it with a token that has only `read:packages`. Creating it needs a
-GitHub device-flow confirmation in a browser, so it is the owner's action. The
-host credential file is `/home/deploy/.docker/config.json`, and the token is
-installed with `docker login` rather than written by hand, because a
-hand-written file must be valid JSON for the Docker client to read it.
+### The rollback drill is pending
 
-### Backups are not configured
+A production rollback redeploys a previous staging-tested SHA with
+`promote <previous-sha>`. The mechanism is the same code path as promotion, but
+it has not been exercised with a second release yet. Note that the deploy
+logic travels with the release, so a rollback to a SHA older than the
+`DEPLOY_ENV` change would run that older script.
 
-`docs/operations/backup-restore.md` describes the procedure, but it has not
-been run on the host. The 29 GB root disk is tight for images, PostgreSQL
-data, and retained backups. Measure before enabling.
+### The production Clerk instance
+
+Both environments use the same Clerk development instance, so a role granted
+for staging is also a production role. A separate production instance is
+required before the platform holds real club data.
+
+### Off-host backups
+
+Encryption is in place, but the off-host destination is `[VERIFY]`. Backups
+stay on the host disk until one is chosen, and they share the 29 GB root disk
+with both stacks.
 
 ## The open decisions
 

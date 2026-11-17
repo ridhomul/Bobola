@@ -73,7 +73,9 @@ the command or manual check has actually been run.
 - [x] The staging environment file is provisioned on the host with its own
       generated secrets.
 - [x] `CLERK_AUTHORIZED_PARTIES` matches the origin the browser uses.
-- [ ] The exposure decision is recorded.
+- [x] The exposure decision is recorded: loopback only, reached through an SSH
+      tunnel, with public exposure deferred to the post-M5 Cloudflare edge
+      (plan.md open decisions, ADR-0016).
 - [x] The first staging deploy succeeds and the smoke checks pass.
 
 **Verification:**
@@ -97,22 +99,23 @@ the command or manual check has actually been run.
 
 - [ ] A release tag promotes the staging-tested digest.
 - [ ] The owner approval is recorded.
-- [ ] The post-deployment health checks and the smoke checks pass.
+- [x] The post-deployment health checks and the smoke checks pass.
 - [ ] The rollback path is verified by redeploying the previous SHA.
 
 **Verification:**
-- [ ] The promoted digest equals the digest staging tested.
+- [x] The promoted digest equals the digest staging tested.
 - [ ] A rollback redeploys the previous SHA and the stack is healthy.
 
 ## M5-8 — Backup and restore
 
-- [ ] The backup procedure is verified on the host.
-- [ ] A restore into a scratch database leaves the running stack untouched.
-- [ ] The measured backup size is recorded against the 29 GB root disk.
+- [x] The backup procedure is verified on the host.
+- [x] A restore into a scratch database leaves the running stack untouched.
+- [x] The measured backup size is recorded against the 29 GB root disk
+      (72 KB encrypted for staging's synthetic data; 20 GB free).
 
 **Verification:**
-- [ ] A backup completes and its size is recorded.
-- [ ] A restore succeeds into a scratch database.
+- [x] A backup completes and its size is recorded.
+- [x] A restore succeeds into a scratch database.
 
 ## Evidence log
 
@@ -128,4 +131,8 @@ the command or manual check has actually been run.
 | 2026-11-17 | First staging deploy | Six verified images pulled on the host, every container healthy, all smoke checks passed |
 | 2026-11-17 | Travis main build | Published the six images, verified every signature on the host, deployed, and ran the passive scan with no high-risk finding |
 | 2026-11-17 | Scan report retrieval | The reports came back over their own SSH channel and were extracted intact: valid ZAP JSON with 7 findings, no high risk |
+| 2026-11-17 | Production promotion drill | `6566413` promoted to `fcos-prod`: eight healthy containers on 8092, separate volumes and networks, digests matched staging, frontend 200 and unauthenticated API 401 |
+| 2026-11-17 | Promotion guards | The host refused a SHA staging never deployed and a malformed SHA; `deploy.sh` refused a production run with the `fcos` project |
+| 2026-11-17 | Encrypted backup | Staging backup produced 7 age artifacts plus checksums and a row-count manifest, 72 KB total |
+| 2026-11-17 | Restore verification | All five databases restored into a disposable container; recorded row counts matched and the running stack was untouched |
 | 2026-11-17 | Green `main` pipeline | Builds #124 and #128 passed every job; the host runs the current `main` SHA with all six containers healthy, the smoke checks passing, and the reports retrieved |

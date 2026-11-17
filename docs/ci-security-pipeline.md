@@ -1,14 +1,15 @@
 # CI and image security pipeline
 
-- **Status:** Implemented in Milestone 4
-- **Scope:** Pull-request verification, security gates, and image delivery to
-  GHCR
+- **Status:** Implemented through Milestone 5
+- **Scope:** Pull-request verification, security gates, image delivery to
+  GHCR, staging deployment, and production promotion
 - **Sources:** [PRD Milestone 4](PRD.md), `AGENTS.md` §11,
   [release process](operations/release-process.md)
 
-This document describes the pipeline that `.travis.yml` and
-`tools/ci/images.sh` implement. Deployment to staging and production, OWASP
-ZAP, and Cosign verification on the deployment host belong to Milestone 5.
+This document describes the pipeline that `.travis.yml`, `tools/ci/images.sh`,
+`tools/ci/deploy-stage.sh` and `tools/ci/deploy-prod.sh` implement. OWASP ZAP
+and Cosign verification run on the deployment host; see
+[the deployment runbook](operations/deployment-runbook.md).
 
 ## Stages
 
@@ -25,8 +26,9 @@ ZAP, and Cosign verification on the deployment host belong to Milestone 5.
 Pull-request builds run with `PUBLISH=0`. They do not receive the publishing
 secrets and cannot write to GHCR.
 
-Release tags do not deploy in Milestone 4. Production promotion is a
-Milestone 5 decision and must follow
+Release tags do not run the staging deploy stage. Milestone 5 adds a
+`production` stage that promotes a staging-tested release from an annotated
+`v*` tag carrying the owner approval; it never rebuilds an image. See
 [operations/release-process.md](operations/release-process.md).
 
 ## Pinned tools

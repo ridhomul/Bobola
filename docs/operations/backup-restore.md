@@ -48,9 +48,21 @@ files.
 6. Record a checksum and the backup timestamp.
 7. Verify the job completed and alert on failure.
 
-The encryption tool, off-host destination, and credential storage are
-`[VERIFY]` until the deployment host is provisioned. Keys must never be
+**Encryption tool: `age`.** Each artifact is encrypted with the owner's `age`
+public key before it is written. The private key never exists on the deployment
+host, so the host can create a backup but cannot read one. Keys must never be
 committed to the repository.
+
+The scripts are `tools/backup.sh` (runs on the host) and
+`tools/restore-verify.sh` (runs where the private key is held). The backup
+script refuses to run without a recipient, so an unencrypted backup cannot be
+created by accident, and it prunes backups older than `BACKUP_KEEP_DAYS`
+(default 30).
+
+**Off-host destination remains `[VERIFY]`.** Until one is chosen, backups stay
+on the host disk, where encryption protects them at rest but not against loss
+of the host. Credential storage for the private key is likewise `[VERIFY]`; an
+offline password manager is the intended shape.
 
 ## Restore procedure
 
