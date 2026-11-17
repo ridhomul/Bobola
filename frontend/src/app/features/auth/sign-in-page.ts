@@ -10,9 +10,11 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ClerkService } from '../../core/auth/clerk.service';
+import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 
 @Component({
   selector: 'app-sign-in-page',
+  imports: [BrandMark],
   templateUrl: './sign-in-page.html',
   styleUrl: './sign-in-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -11,27 +11,20 @@
   flex-direction: column;
   gap: var(--space-8);
   padding: var(--space-8);
-  background: var(--text);
+  background: var(--brand-deep);
   color: #ffffff;
 }
 .auth-brand__brand {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
-.auth-brand__brand svg {
-  width: 2rem;
-  height: 2rem;
-  color: var(--accent);
-}
-
-.auth-brand__brand > span > span {
-  color: rgb(255 255 255 / 60%);
-  font-weight: 400;
+.auth-brand__mark {
+  color: var(--accent-bright);
 }
 
 .auth-brand__copy {
@@ -53,9 +46,9 @@
 .auth-brand__title {
   margin: 0 0 var(--space-4);
   font-size: clamp(2.25rem, 3.4vw, 3.25rem);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .auth-brand__text {
@@ -98,7 +91,7 @@
   margin: 0;
   padding-top: var(--space-4);
   border-top: 1px solid rgb(255 255 255 / 12%);
-  color: rgb(255 255 255 / 45%);
+  color: rgb(255 255 255 / 62%);
   font-size: var(--fs-small);
 }
 
@@ -127,7 +120,7 @@
 .auth-panel__note {
   max-width: 24rem;
   margin: 0;
-  color: var(--faint);
+  color: var(--muted);
   font-size: var(--fs-small);
   text-align: center;
 }

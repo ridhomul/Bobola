@@ -194,7 +194,7 @@
           <span>Newest first</span>
         </p>
         <div class="table-wrap">
-          <table aria-label="Medical records">
+          <table aria-label="Medical records" [class.table--summary]="!canReadFull()">
             <thead>
               <tr>
                 <th scope="col">Player</th>

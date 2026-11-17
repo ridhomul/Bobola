@@ -207,25 +207,31 @@
         </section>
       }
 
-      @if (areas().length > 0) {
-        <section class="panel" aria-labelledby="club-areas-title">
+      @if (record().played > 0) {
+        <section class="panel" aria-labelledby="record-title">
           <div class="panel__head">
-            <h2 id="club-areas-title">Club areas</h2>
+            <h2 id="record-title">Record</h2>
           </div>
-          <div class="panel__body panel__body--flush">
-            <ul class="area-list">
-              @for (area of areas(); track area.path) {
-                <li>
-                  <a [routerLink]="area.path">
-                    <span>
-                      <span class="area-list__label">{{ area.label }}</span>
-                      <span class="area-list__desc">{{ area.description }}</span>
-                    </span>
-                    <span class="area-list__arrow" aria-hidden="true">›</span>
-                  </a>
-                </li>
-              }
-            </ul>
+          <div class="panel__body">
+            <div class="record">
+              <span class="record__cell record__cell--win">
+                <strong>{{ record().won }}</strong> W
+              </span>
+              <span class="record__cell record__cell--draw">
+                <strong>{{ record().drawn }}</strong> D
+              </span>
+              <span class="record__cell record__cell--loss">
+                <strong>{{ record().lost }}</strong> L
+              </span>
+            </div>
+            <p class="record__goals">
+              {{ record().goalsFor }} scored <span aria-hidden="true">·</span>
+              {{ record().goalsAgainst }} conceded
+            </p>
+            <p class="record__note">
+              from {{ record().played }} completed
+              {{ record().played === 1 ? 'match' : 'matches' }}
+            </p>
           </div>
         </section>
       }

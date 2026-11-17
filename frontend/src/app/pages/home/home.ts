@@ -20,12 +20,6 @@ interface SquadSummary {
   readonly positions: readonly PositionCount[];
 }
 
-interface AreaLink {
-  readonly label: string;
-  readonly description: string;
-  readonly path: string;
-}
-
 interface FormResult {
   readonly letter: 'W' | 'D' | 'L';
   readonly label: string;
@@ -56,7 +50,7 @@ export class Home implements OnInit {
 
   readonly loading = signal(true);
   readonly upcoming = signal<readonly Match[]>([]);
-  readonly recent = signal<readonly Match[]>([]);
+  readonly completed = signal<readonly Match[]>([]);
   readonly squad = signal<SquadSummary | null>(null);
   readonly profile = signal<Player | null>(null);
   readonly upcomingError = signal<ApiError | null>(null);
@@ -65,8 +59,8 @@ export class Home implements OnInit {
   readonly profileError = signal<ApiError | null>(null);
 
   readonly nextMatch = computed(() => this.upcoming()[0] ?? null);
-  readonly form = computed<readonly FormResult[]>(() => this.recent().slice(0, 5).map(toFormResult));
-  readonly recentResults = computed(() => this.recent().slice(0, 3));
+  readonly form = computed<readonly FormResult[]>(() => this.completed().slice(0, 5).map(toFormResult));
+  readonly recentResults = computed(() => this.completed().slice(0, 3));
 
   readonly summaryLine = computed(() => {
     const date = this.longDate();
@@ -80,48 +74,36 @@ export class Home implements OnInit {
     return `${date} · Next fixture ${this.relativeDays(next.match_date).toLowerCase()}`;
   });
 
-  readonly areas = computed<readonly AreaLink[]>(() => {
-    const areas: AreaLink[] = [];
-    const performanceRead = this.permissions.can('performance:read');
-    if (performanceRead || this.permissions.can('performance:own')) {
-      areas.push({
-        label: performanceRead ? 'Performance' : 'My performance',
-        description: performanceRead
-          ? 'Match statistics and player summaries.'
-          : 'Your match statistics and summaries.',
-        path: '/performances',
-      });
+  /** Won, drawn, and lost across every completed match on record. */
+  readonly record = computed(() => {
+    let won = 0;
+    let drawn = 0;
+    let lost = 0;
+    let goalsFor = 0;
+    let goalsAgainst = 0;
+
+    for (const match of this.completed()) {
+      const scored = match.goals_for ?? 0;
+      const conceded = match.goals_against ?? 0;
+      goalsFor += scored;
+      goalsAgainst += conceded;
+      if (scored > conceded) {
+        won++;
+      } else if (scored === conceded) {
+        drawn++;
+      } else {
+        lost++;
+      }
     }
 
-    if (this.permissions.canReadMedical()) {
-      const ownOnly =
-        this.permissions.can('medical:own') &&
-        !this.permissions.can('medical:read') &&
-        !this.permissions.can('medical:summary');
-      areas.push({
-        label: ownOnly ? 'My medical' : 'Medical',
-        description: ownOnly
-          ? 'Your availability and recovery record.'
-          : 'Injury history, recovery and availability.',
-        path: '/medical',
-      });
-    }
-
-    if (this.permissions.canReadContract()) {
-      const ownOnly =
-        this.permissions.can('contract:own') &&
-        !this.permissions.can('contract:read') &&
-        !this.permissions.can('contract:summary');
-      areas.push({
-        label: ownOnly ? 'My contract' : 'Contracts',
-        description: ownOnly
-          ? 'Your contract summary.'
-          : 'Terms, renewals and contract history.',
-        path: '/contracts',
-      });
-    }
-
-    return areas;
+    return {
+      won,
+      drawn,
+      lost,
+      played: this.completed().length,
+      goalsFor,
+      goalsAgainst,
+    };
   });
 
   readonly profilePath = computed(() => {
@@ -155,9 +137,9 @@ export class Home implements OnInit {
         }),
       );
 
-    const recent$: Observable<readonly Match[]> = this.matchApi
+    const completed$: Observable<readonly Match[]> = this.matchApi
       .list({
-        limit: 5,
+        limit: 200,
         sort: '-match_date',
         to: today,
         match_status: 'completed',
@@ -190,11 +172,11 @@ export class Home implements OnInit {
           )
         : of(null);
 
-    forkJoin({ upcoming$, recent$, squad$, profile$ })
+    forkJoin({ upcoming$, completed$, squad$, profile$ })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((data) => {
         this.upcoming.set(data.upcoming$);
-        this.recent.set(data.recent$);
+        this.completed.set(data.completed$);
         this.squad.set(data.squad$);
         this.profile.set(data.profile$);
       });

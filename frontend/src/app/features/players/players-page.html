@@ -88,7 +88,6 @@
               <th scope="col">Foot</th>
               <th scope="col" class="num">Jersey</th>
               <th scope="col">Status</th>
-              <th scope="col">Archive</th>
               <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
@@ -105,17 +104,15 @@
                 <td class="capitalize">{{ player.dominant_foot }}</td>
                 <td class="num">{{ player.jersey_number ?? missingValue }}</td>
                 <td>
-                  <app-status-badge
-                    [label]="statusLabel(player.current_club_status)"
-                    [tone]="statusTone(player.current_club_status)"
-                  />
-                </td>
-                <td>
-                  @if (player.archived_at) {
-                    <app-status-badge label="Archived" tone="neutral" />
-                  } @else {
-                    <span class="meta">{{ missingValue }}</span>
-                  }
+                  <span class="status-stack">
+                    <app-status-badge
+                      [label]="statusLabel(player.current_club_status)"
+                      [tone]="statusTone(player.current_club_status)"
+                    />
+                    @if (player.archived_at) {
+                      <app-status-badge label="Archived" tone="neutral" />
+                    }
+                  </span>
                 </td>
                 <td class="actions">
                   <a [routerLink]="['/players', player.id]">View</a>

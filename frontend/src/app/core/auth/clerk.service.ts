@@ -46,12 +46,12 @@ export class ClerkService {
         ui: { ClerkUI: ui },
         appearance: {
           variables: {
-            colorPrimary: '#141a15',
-            colorText: '#141a15',
-            colorTextSecondary: '#56605a',
+            colorPrimary: '#005d1f',
+            colorText: '#0b2a18',
+            colorTextSecondary: '#4f6357',
             colorBackground: '#ffffff',
             colorInputBackground: '#ffffff',
-            colorInputText: '#141a15',
+            colorInputText: '#0b2a18',
             borderRadius: '0.375rem',
             fontFamily: '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif',
             fontSize: '0.875rem',
@@ -73,14 +73,15 @@ export class ClerkService {
             // The house style wants a flat fill with no depth on anything at
             // rest, so it is removed and the ring becomes a plain border.
             formButtonPrimary: {
-              backgroundColor: '#141a15',
+              backgroundColor: '#005d1f',
               color: '#ffffff',
+              borderRadius: '999px',
               boxShadow: 'none', /* taste-skill-ignore: Clerk's own drop shadow, removed to keep the button flat. */
-              border: '1px solid #141a15',
+              border: '1px solid #005d1f',
             },
             socialButtonsBlockButton: {
               backgroundColor: '#ffffff',
-              color: '#141a15',
+              color: '#0b2a18',
               boxShadow: 'none',
               border: '1px solid #e3e8e0',
             },

@@ -11,8 +11,18 @@ the ones the repository already runs; the design gate is the
   with the work on a white sheet. Depth comes from one tone step, never a
   shadow.
 - **Seed:** 1393946146.
-- **Palette:** one ground, one ink, one accent. The accent is reserved for data
-  and one control; chrome stays neutral.
+- **Reference:** hrblock.com, studied in the browser rather than copied. What
+  was taken: the dark-green ink (`#0b2a18`) instead of black, the deep green
+  fill (`#005d1f`), one bright marker (`#00e95c`) used once per screen, fully
+  rounded buttons, and the tighter headline tracking. What was not taken: its
+  cream field, its eyebrow chips, its photography, and its marketing copy.
+- **Brand:** Bobola, marked with a football drawn from one pentagon and its
+  five seams. The mark lives in one component and takes its colour from the
+  surface it sits on — deep green on the frame, bright green on the dark
+  sign-in field.
+- **Palette:** one ground, one ink, one accent. The accent is reserved for the
+  one filled action and for data; chrome stays neutral. The bright marker is
+  spent on the next-fixture date only.
 - **Type:** IBM Plex Sans, with IBM Plex Mono for record IDs and scores only.
 - **Idea:** the club's own record — squad, fixtures, performance, medical, and
   contracts as one sheet — becomes the framed workspace, with the sidebar
@@ -21,7 +31,7 @@ the ones the repository already runs; the design gate is the
 ## Shell
 
 - [x] Role-aware sidebar replaces the placeholder header.
-- [x] Brand mark drawn for this product, not a letter in a box.
+- [x] Brand mark is a football, drawn once in `shared/ui/brand-mark`.
 - [x] One nav group filtered by the signed-in role's permissions.
 - [x] Account block shows the account, its role, and sign-out.
 - [x] Phone layout folds the sidebar into a drawer behind a menu button.
@@ -47,6 +57,15 @@ the ones the repository already runs; the design gate is the
 - [x] Contracts: filter bar, contract history, and detail view.
 - [x] Shared empty, error, loading, and badge states on the same foundation.
 - [x] Loading, empty, success, and authorization states handled on every screen.
+
+## Brand
+
+- [x] Product named Bobola in the shell, the sign-in page, the browser title,
+      the route titles, and the footer.
+- [x] Football mark component, coloured per surface.
+- [x] Reference palette applied: green-black ink, deep green fill, one bright
+      marker, fully rounded buttons.
+- [x] The next-fixture date is the screen's single bright marker.
 
 ## Bugs found and fixed
 

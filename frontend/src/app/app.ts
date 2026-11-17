@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { ClerkService } from './core/auth/clerk.service';
 import { PermissionsService } from './core/auth/permissions.service';
+import { BrandMark } from './shared/ui/brand-mark/brand-mark';
 import { NavIcon, NavIconName } from './shared/ui/nav-icon/nav-icon';
 
 interface NavItem {
@@ -24,7 +25,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, NavIcon],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, NavIcon, BrandMark],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

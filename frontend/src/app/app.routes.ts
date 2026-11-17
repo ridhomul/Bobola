@@ -7,7 +7,7 @@ export const routes: Routes = [
   {
     path: 'sign-in',
     loadComponent: () => import('./features/auth/sign-in-page').then((module) => module.SignInPage),
-    title: 'Sign in · Football Club OS',
+    title: 'Sign in · Bobola',
   },
   {
     path: '',
@@ -16,55 +16,55 @@ export const routes: Routes = [
       {
         path: '',
         component: Home,
-        title: 'Football Club OS',
+        title: 'Bobola',
       },
       {
         path: 'players',
         loadComponent: () =>
           import('./features/players/players-page').then((module) => module.PlayersPage),
-        title: 'Players · Football Club OS',
+        title: 'Players · Bobola',
       },
       {
         path: 'players/new',
         loadComponent: () =>
           import('./features/players/player-form-page').then((module) => module.PlayerFormPage),
-        title: 'New player · Football Club OS',
+        title: 'New player · Bobola',
       },
       {
         path: 'players/:id/edit',
         loadComponent: () =>
           import('./features/players/player-form-page').then((module) => module.PlayerFormPage),
-        title: 'Edit player · Football Club OS',
+        title: 'Edit player · Bobola',
       },
       {
         path: 'players/:id',
         loadComponent: () =>
           import('./features/players/player-detail-page').then((module) => module.PlayerDetailPage),
-        title: 'Player · Football Club OS',
+        title: 'Player · Bobola',
       },
       {
         path: 'matches',
         loadComponent: () =>
           import('./features/matches/matches-page').then((module) => module.MatchesPage),
-        title: 'Matches · Football Club OS',
+        title: 'Matches · Bobola',
       },
       {
         path: 'matches/new',
         loadComponent: () =>
           import('./features/matches/match-form-page').then((module) => module.MatchFormPage),
-        title: 'New match · Football Club OS',
+        title: 'New match · Bobola',
       },
       {
         path: 'matches/:id/edit',
         loadComponent: () =>
           import('./features/matches/match-form-page').then((module) => module.MatchFormPage),
-        title: 'Edit match · Football Club OS',
+        title: 'Edit match · Bobola',
       },
       {
         path: 'matches/:id',
         loadComponent: () =>
           import('./features/matches/match-detail-page').then((module) => module.MatchDetailPage),
-        title: 'Match · Football Club OS',
+        title: 'Match · Bobola',
       },
       {
         path: 'performances',
@@ -72,24 +72,24 @@ export const routes: Routes = [
           import('./features/performances/performances-page').then(
             (module) => module.PerformancesPage,
           ),
-        title: 'Performance · Football Club OS',
+        title: 'Performance · Bobola',
       },
       {
         path: 'medical',
         loadComponent: () =>
           import('./features/medical/medical-page').then((module) => module.MedicalPage),
-        title: 'Medical · Football Club OS',
+        title: 'Medical · Bobola',
       },
       {
         path: 'contracts',
         loadComponent: () =>
           import('./features/contracts/contracts-page').then((module) => module.ContractsPage),
-        title: 'Contracts · Football Club OS',
+        title: 'Contracts · Bobola',
       },
       {
         path: '**',
         component: NotFound,
-        title: 'Page not found · Football Club OS',
+        title: 'Page not found · Bobola',
       },
     ],
   },

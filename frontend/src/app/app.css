@@ -42,8 +42,6 @@
 }
 
 .brand__mark {
-  width: 1.75rem;
-  height: 1.75rem;
   flex: 0 0 auto;
   color: var(--accent);
 }
@@ -259,10 +257,17 @@ main:focus {
   }
 
   .mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     color: var(--text);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     text-decoration: none;
+  }
+
+  .mobile-brand app-brand-mark {
+    color: var(--accent);
   }
 
   .mobile-avatar {
