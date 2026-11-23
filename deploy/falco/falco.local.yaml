@@ -1,0 +1,36 @@
+# Falco configuration overrides for Football Club OS (Bobola)
+# Deployed as drop-in config under /etc/falco/config.d/falco.local.yaml
+# Uses modern eBPF probe with kernel BTF support on Ubuntu 24.04 LTS (kernel 7.0-azure).
+
+rules_files:
+  - /etc/falco/falco_rules.yaml
+  - /etc/falco/falco_rules.local.yaml
+
+# Logging outputs
+json_output: true
+json_include_output_property: true
+json_include_tags_property: true
+
+time_format_iso_8601: true
+
+# Enable stdout and structured file output
+stdout_output:
+  enabled: true
+
+file_output:
+  enabled: true
+  keep_alive: true
+  filename: /var/log/falco/events.json
+
+syslog_output:
+  enabled: false
+
+# Minimum severity to report: debug, info, notice, warning, error, critical, alert, emergency
+priority: notice
+
+# Buffering tuning
+buffered_outputs: false
+
+# Disable unneeded health webserver to enforce least-privilege attack surface
+webserver:
+  enabled: false

@@ -67,6 +67,21 @@ The Go services stay small because Milestone 1 only serves health endpoints.
 Domain handlers, migrations, and seed data will change these numbers; re-measure
 after Milestone 2.
 
+### Measured Observability and Runtime Security overhead — 2026-11-23
+
+- **Commit / Packages:** `falcosecurity/falco:0.45.2` (modern eBPF), `newrelic-infra` v2.1.1, `fluent-bit` v5.1.5
+- **Stack:** Falco runtime security container (`fcos-falco`), New Relic Infrastructure Agent, and Fluent Bit log forwarder with container log symlinks.
+- **Host:** Azure VM `70.153.141.126`, Ubuntu 24.04.5 LTS, kernel `7.0.0-1017-azure`, 2 vCPU, 7.7 GiB RAM.
+- **Method:** `docker stats --no-stream fcos-falco` and `ps -o pid,user,%cpu,%mem,vsz,rss,comm` during steady-state monitoring with 16 application containers (8 staging, 8 production) actively logging and health-checking.
+
+| Process / Container | Memory RSS (MiB) | Memory % | CPU | Net I/O | PIDs / Tasks | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| fcos-falco | 51.8 | 0.66% | 0.28%–1.00% | 0B / 0B | 11 | CPU briefly bursts to ~5.6% during rule load |
+| newrelic-infra | 44.3 | 0.56% | 0.90%–1.20% | Outbound HTTPS | 17 | Host & Docker metrics collector |
+| fluent-bit | 40.5 | 0.51% | 0.20%–0.40% | Outbound HTTPS | 2 | Tails 16 container logs + Falco events |
+| newrelic-infra-service | 4.8 | 0.06% | 0.00% | — | 1 | Supervisor process |
+| **Total Observability Overhead** | **~141.4** | **~1.79%** | **~1.5%–2.6%** | — | **31** | Well within 2 vCPU / 7.7 GiB host bounds |
+
 ### Database
 
 - Five service databases: `fcos_player`, `fcos_performance`, `fcos_match`,
@@ -93,7 +108,7 @@ after Milestone 2.
 ### What this does not decide
 
 - The allocation stays `[VERIFY]`.
-- New Relic, log shipping, and Falco were not running.
+- New Relic agent, log shipping, and Falco runtime security have been measured on 2026-11-23 above.
 - No load test has been run, so peak CPU, memory, and connection counts are
   unknown.
 - The deployment host is still undecided.

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-23
 - **Owner:** person B (Hafidz)
-- **Status:** not started
+- **Status:** complete and verified on deployment host (`70.153.141.126`)
 - **Plan:** [tasks/milestone-6/plan.md](plan.md)
 - **Checklist:** [tasks/milestone-6/todo.md](todo.md)
 - **Predecessor:** [tasks/milestone-5-handoff.md](../milestone-5-handoff.md)

@@ -1,0 +1,74 @@
+# Custom Falco Rules and Macro Overrides for Football Club OS (Bobola)
+# Targets: container runtime security, interactive shell execution, privilege escalation,
+# and anomalous file system modifications.
+
+# --- Built-in Rule Exclusions for known benign healthchecks ---
+- macro: user_known_read_sensitive_files_activities
+  condition: (proc.name in (pg_isready))
+
+- macro: user_shell_container_exclusions
+  condition: (container.image.repository in (kong) or proc.cmdline contains "resty" or proc.cmdline contains "pg_isready" or proc.cmdline contains "nginx.pid")
+
+# --- Custom Security Detection Rules ---
+
+- rule: Terminal Shell in Container
+  desc: A shell was spawned by an interactive session or process inside a container
+  condition: >
+    spawned_process and container
+    and (proc.name in (bash, sh, ash, zsh, ksh, csh))
+    and not proc.pname in (docker-entrypoint.sh, docker-entrypoint, init)
+    and not (proc.cmdline contains "pg_isready" or proc.cmdline contains "resty" or proc.cmdline contains "health" or proc.cmdline contains "nginx.pid" or container.image.repository in (kong))
+  output: >
+    Interactive shell spawned in container (user=%user.name user_loginuid=%user.loginuid
+    process=%proc.name parent=%proc.pname cmdline=%proc.cmdline container_id=%container.id
+    container_name=%container.name image=%container.image.repository:%container.image.tag)
+  priority: WARNING
+  tags: [container, shell, mitre_execution]
+
+- rule: Privilege Escalation via Sudo or Su in Container
+  desc: Detects attempts to run sudo or su inside an application container
+  condition: >
+    spawned_process and container
+    and proc.name in (sudo, su)
+  output: >
+    Privilege escalation command executed inside container (user=%user.name
+    command=%proc.cmdline container_id=%container.id container_name=%container.name
+    image=%container.image.repository)
+  priority: CRITICAL
+  tags: [container, privilege_escalation, mitre_privilege_escalation]
+
+- rule: Read Sensitive Shadow File in Container
+  desc: An attempt to read /etc/shadow or /etc/gshadow from within a container
+  condition: >
+    open_read and container
+    and fd.name in (/etc/shadow, /etc/gshadow, /etc/security/opasswd)
+    and not proc.name in (pg_isready)
+  output: >
+    Sensitive shadow file opened for reading in container (user=%user.name
+    command=%proc.cmdline file=%fd.name container_id=%container.id container_name=%container.name)
+  priority: CRITICAL
+  tags: [container, sensitive_file, mitre_credential_access]
+
+- rule: Write Below System Binary Dir in Container
+  desc: An attempt to write files into system binary directories within a container
+  condition: >
+    open_write and container
+    and (fd.name startswith /bin/ or fd.name startswith /sbin/ or fd.name startswith /usr/bin/ or fd.name startswith /usr/sbin/)
+  output: >
+    File created or modified in system binary directory (user=%user.name
+    command=%proc.cmdline file=%fd.name container_id=%container.id container_name=%container.name)
+  priority: ERROR
+  tags: [container, file_modification, mitre_persistence]
+
+- rule: Private Key File Access in Container
+  desc: An attempt to access private cryptographic keys inside a container
+  condition: >
+    open_read and container
+    and (fd.name endswith .pem or fd.name endswith .key or fd.name endswith id_rsa or fd.name endswith id_ed25519)
+    and not fd.name startswith /etc/ssl/
+    and not proc.name in (kong, nginx)
+  output: >
+    Private cryptographic key accessed in container (user=%user.name
+    command=%proc.cmdline file=%fd.name container_id=%container.id container_name=%container.name)
+  priority: WARNING
+  tags: [container, crypto, credential_access]
