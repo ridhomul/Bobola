@@ -14,14 +14,12 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:1.30.6-alpine
+FROM nginx:1.30.7-alpine
 
-# The pinned nginx image predates the Alpine security update for libxslt
-# (CVE-2026-125350, CVE-2026-87636, CVE-2026-9947). No published nginx tag
-# carries the fixed package yet, so the one affected package is upgraded here.
-# Trivy blocks the build on HIGH and CRITICAL findings, so this stays until a
-# pinned nginx tag ships the fix.
-RUN apk upgrade --no-cache libxslt
+# Trivy blocks the build on HIGH and CRITICAL findings, so the Alpine packages
+# that carry known fixes are upgraded here rather than waiting for a newer
+# nginx tag to ship them.
+RUN apk upgrade --no-cache libxslt libxml2
 
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
