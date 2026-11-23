@@ -116,6 +116,9 @@ docker compose config
 - [Milestone 5 plan](tasks/milestone-5/plan.md)
 - [Milestone 5 checklist](tasks/milestone-5/todo.md)
 - [Milestone 5 handover](tasks/milestone-5-handoff.md)
+- [Milestone 6 plan](tasks/milestone-6/plan.md)
+- [Milestone 6 checklist](tasks/milestone-6/todo.md)
+- [Milestone 6 handover](tasks/milestone-6/handoff.md)
 - [Deployment runbook](docs/operations/deployment-runbook.md)
 
 ## Working rules

@@ -246,7 +246,6 @@ unavailable at the time. Review them properly now rather than assuming they
 are correct.
 
 ## Useful commands
-
 ```bash
 # Verify a release by hand
 IMAGE_TAG=<sha> tools/ci/verify-images.sh
@@ -271,3 +270,10 @@ git archive --format=tar <previous-sha> |
 
 Never rebuild an image on the host. The release process requires promoting the
 same digest that passed staging, and the signature check exists to prove it.
+
+## What comes next
+
+Milestone 6 — observability and runtime security — is handed over in
+[tasks/milestone-6/handoff.md](milestone-6/handoff.md). It records the two M5
+items left open (sign-in from the deployed origin, and off-host backups) along
+with the constraints that will shape the monitoring work.
