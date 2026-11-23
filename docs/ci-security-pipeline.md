@@ -6,12 +6,16 @@
 - **Sources:** [PRD Milestone 4](PRD.md), `AGENTS.md` §11,
   [release process](operations/release-process.md)
 
-This document describes the pipeline that `.travis.yml`, `tools/ci/images.sh`,
-`tools/ci/deploy-stage.sh` and `tools/ci/deploy-prod.sh` implement. OWASP ZAP
-and Cosign verification run on the deployment host; see
+This document describes the pipeline that `.github/workflows/ci.yml`,
+`tools/ci/images.sh`, `tools/ci/deploy-stage.sh` and `tools/ci/deploy-prod.sh`
+implement. OWASP ZAP and Cosign verification run on the deployment host; see
 [the deployment runbook](operations/deployment-runbook.md).
 
-## Stages
+The pipeline moved from Travis CI to GitHub Actions after the Travis
+subscription expired; see [ADR-0017](adr/0017-github-actions-ci.md). The job
+set, gates, and thresholds are unchanged.
+
+## Jobs
 
 | Stage | Job | Pull request | Push to `main` |
 | --- | --- | --- | --- |
@@ -23,12 +27,16 @@ and Cosign verification run on the deployment host; see
 | `images` | Build and scan | Build all six images, Trivy, Syft | Same |
 | `images` | Publish and sign | Never | Push, attach SBOM, sign, verify |
 
-Pull-request builds run with `PUBLISH=0`. They do not receive the publishing
-secrets and cannot write to GHCR.
+Pull-request runs build and scan with `PUBLISH=0`. They never push, never sign,
+and never reach the registry, so fork code cannot publish an image.
 
-Release tags do not run the staging deploy stage. Milestone 5 adds a
-`production` stage that promotes a staging-tested release from an annotated
-`v*` tag carrying the owner approval; it never rebuilds an image. See
+Publishing authenticates with the workflow's own `GITHUB_TOKEN`, scoped to this
+repository and expiring with the job, rather than a long-lived personal access
+token. See ADR-0017.
+
+A release tag never runs the staging deploy job. The `production` job promotes a
+staging-tested release from an annotated `v*` tag carrying the owner approval,
+and never rebuilds an image. See
 [operations/release-process.md](operations/release-process.md).
 
 ## Pinned tools

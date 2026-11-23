@@ -162,7 +162,7 @@ decision changes them.
   Source control          GitHub                  Monorepo and pull
                                                   requests
 
-  CI/CD                   Travis CI               Automated verification
+  CI/CD                   GitHub Actions          Automated verification
                                                   and delivery
 
   Container registry      GitHub Container        Container image storage
@@ -522,8 +522,9 @@ orchestration.
 
 ## 11. DevSecOps and CI/CD Rules
 
-The CI/CD platform is Travis CI, the source repository is GitHub, and
-the image registry is GHCR.
+The CI/CD platform is GitHub Actions, the source repository is GitHub, and
+the image registry is GHCR. ADR-0017 records the move from Travis CI after
+that platform's subscription expired.
 
 Follow the PRD's intended workflow:
 
@@ -806,7 +807,7 @@ change pass.
 | UI / frontend work | `frontend-ui-engineering`; use `design-taste-frontend` for visual direction |
 | Security-sensitive change | `security-and-hardening` |
 | Documentation / ADR | `documentation-and-adrs` |
-| CI/CD change | `ci-cd-and-automation` (Travis CI, GHCR, Docker Compose only) |
+| CI/CD change | `ci-cd-and-automation` (GitHub Actions, GHCR, Docker Compose only) |
 | Production launch | `shipping-and-launch` |
 | Observability | `observability-and-instrumentation` (New Relic) |
 | Performance work | `performance-optimization` (measure first) |
