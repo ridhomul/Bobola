@@ -24,15 +24,17 @@ approved; those stay `[VERIFY]`.
 
 ## Enforced CI security gates
 
-These gates fail the Travis pipeline; they are not advisory. Versions, thresholds,
+These gates fail the pipeline; they are not advisory. Versions, thresholds,
 and the PR-versus-`main` behavior are documented in
-[docs/ci-security-pipeline.md](docs/ci-security-pipeline.md).
+[docs/ci-security-pipeline.md](docs/ci-security-pipeline.md). The pipeline runs
+on GitHub Actions; see [ADR-0017](docs/adr/0017-github-actions-ci.md).
 
 | Gate | Rule | Checked by | Runs at |
 | ---- | ---- | ---------- | ------- |
-| Secrets | Any finding in the full Git history fails | Gitleaks `v8.30.1` | `security` stage |
-| SAST | Any Go, TypeScript, or OWASP Top Ten finding fails | Semgrep `1.183.0` | `security` stage |
-| Image vulnerabilities | Any fixable `HIGH` or `CRITICAL` vulnerability fails | Trivy `0.76.2` with `--ignore-unfixed --exit-code 1` | `images` stage |
+| Secrets | Any finding in the full Git history fails | Gitleaks `v8.30.1` | `security` job |
+| SAST | Any Go, TypeScript, or OWASP Top Ten finding fails | Semgrep `1.183.0` | `security` job |
+| Image vulnerabilities | Any fixable `HIGH` or `CRITICAL` vulnerability fails | Trivy `0.76.2` with `--ignore-unfixed --exit-code 1` | `images` job |
+| Workflow supply chain | Third-party actions are pinned to full commit SHAs, never to mutable tags | Semgrep `github-actions-mutable-action-tag` | `security` job |
 | Image signature | The pushed image must verify against the public key | Cosign `v3.1.4` | `images` stage on `main` |
 
 ## Enforced with numbers
@@ -60,9 +62,9 @@ forbids inventing numbers.
 | Angular build | `cd frontend && npm run build` | Available |
 | Compose configuration | `cd deploy && docker compose config` | Available |
 | Stack health | `cd deploy && ./smoke.sh` | Available on a running stack |
-| Secrets | `gitleaks git . --redact --no-banner` | Enforced in Travis (Milestone 4) |
-| SAST | Semgrep Go, TypeScript, and OWASP Top Ten rules | Enforced in Travis (Milestone 4) |
-| Dependencies and images | Trivy `HIGH,CRITICAL` with `--ignore-unfixed` | Enforced in Travis (Milestone 4) |
+| Secrets | `gitleaks git . --redact --no-banner` | Enforced in CI (Milestone 4) |
+| SAST | Semgrep Go, TypeScript, and OWASP Top Ten rules | Enforced in CI (Milestone 4) |
+| Dependencies and images | Trivy `HIGH,CRITICAL` with `--ignore-unfixed` | Enforced in CI (Milestone 4) |
 | Image signature | `cosign verify --key ... --insecure-ignore-tlog` | Enforced for published images (Milestone 4) |
 | Accessibility | axe-core or equivalent | `[VERIFY]` tool not selected |
 | Performance | Go benchmarks, Angular build budgets, browser traces | `[VERIFY]` targets set after capacity and load testing |
