@@ -132,6 +132,42 @@ Only staging is exposed through Cloudflare. Production is reached on
 `127.0.0.1:8092` through an SSH tunnel. Exposing production is a separate
 decision with its own hostname and certificate.
 
+## Blocking issue: Travis no longer builds
+
+Discovered on 2026-11-23. **Pushes and tags no longer trigger builds.**
+
+Evidence:
+
+- The last build was #136 on 2026-11-17 03:03.
+- `4d14023` (branding), `2272cdf`, and `3d7c7b1` produced no build, and neither
+  did the `v0.5.1` tag.
+- GitHub records the pushes: `pushed_at` is current and the commits exist.
+- **The repository has no webhooks at all**, and the commit status is `pending`
+  with zero statuses attached.
+- `api.travis-ci.com` responds `200`, so the service itself is reachable.
+
+Conclusion: the Travis GitHub integration is no longer delivering events to
+this repository. A build is never created, so nothing about the pipeline is
+being exercised — this is not a failing stage, it is a missing trigger.
+
+Implications until it is fixed:
+
+- Nothing verifies a push. Gitleaks, Semgrep, Trivy, Syft, Cosign, and tests
+  are not running.
+- Pushes to `main` no longer deploy staging automatically.
+- Tags no longer promote to production, so `v0.5.1` has not been promoted.
+- The branch protection rule still requires `Travis CI - Pull Request`, so
+  **pull requests cannot merge** until builds run again.
+
+The fix is owner-side: re-authorise the Travis CI GitHub App for
+`ridhomul/Bobola` (GitHub → Settings → Applications → Travis CI → Configure →
+grant the repository), then confirm a push produces a build. Do not work around
+it by deploying from a workstation: that skips every security gate the pipeline
+exists to enforce.
+
+Verify the trigger is back before starting M6, because M6 changes need the
+pipeline to validate them.
+
 ## Things that will bite you
 
 These cost time in earlier milestones. They are not hypothetical.
