@@ -103,19 +103,19 @@ reports <commit-sha>    return the staging scan reports as a tar archive
 Any other command is rejected. The command also refuses a SHA that is not
 lowercase hexadecimal or that is too short to be a commit.
 
-The private key lives only in the Travis secure variable
+The private key lives only in the GitHub Actions secret
 `DEPLOY_SSH_KEY_B64`, base64 encoded. The deploy script writes it to a
 temporary file with mode 600 and removes it on exit.
 
 **No `from=` clause, by decision.** The key is not restricted by source
-address. Travis runners do not use stable egress addresses, so an address
+address. GitHub-hosted runners do not use stable egress addresses, so an address
 restriction would break every build. The controls that limit the key are the
 forced command, the disabled agent forwarding, X11 forwarding, port forwarding
 and PTY, and the fact that the host pulls with its own read-only registry
 credential rather than a CI-held token. A fixed-egress CI runner would allow
 adding the clause later.
 
-## Required Travis variables
+## Required Actions secrets
 
 | Name | Purpose |
 | --- | --- |
@@ -245,7 +245,7 @@ git push origin v1.0.0
 
 Tag creation is restricted to the owner by a GitHub tag protection rule, so the
 tag is both the approval record and the trigger. The `production` stage in
-`.travis.yml` then runs `tools/ci/deploy-prod.sh`, which:
+`.github/workflows/ci.yml` then runs `tools/ci/deploy-prod.sh`, which:
 
 1. refuses a lightweight tag or a tag without an `Approved-by:` line,
 2. streams the tagged commit to the host as `promote <sha>`,

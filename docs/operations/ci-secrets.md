@@ -15,10 +15,10 @@ gh secret set NAME --body "$VALUE"
 
 | Name | Purpose | Where it comes from |
 | --- | --- | --- |
-| `DEPLOY_SSH_KEY_B64` | Base64 of the deploy private key | `base64 -w0 ~/.cache/fcos-ci/travis_deploy` |
+| `DEPLOY_SSH_KEY_B64` | Base64 of the deploy private key | `base64 -w0 ~/.config/fcos/deploy/travis_deploy` |
 | `DEPLOY_HOST` | Host address | `70.153.141.126` |
 | `DEPLOY_USER` | Host account | `deploy` |
-| `DEPLOY_KNOWN_HOSTS` | Pinned host keys, comma separated | `grep -v '^#' ~/.cache/fcos-ci/host_known_hosts \| tr '\n' ','` |
+| `DEPLOY_KNOWN_HOSTS` | Pinned host keys, comma separated | `grep -v '^#' ~/.config/fcos/deploy/host_known_hosts \| tr '\n' ','` |
 | `COSIGN_PRIVATE_KEY_B64` | Base64 of the Cosign signing key | `base64 -w0 <key>` |
 | `COSIGN_PASSWORD` | Passphrase for that key | the existing value |
 

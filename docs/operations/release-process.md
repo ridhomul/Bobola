@@ -26,7 +26,7 @@ no second approver in the initial single-owner setup.
 
 ## Required evidence
 
-- [ ] Travis CI is green on the release commit.
+- [ ] The CI pipeline is green on the release commit.
 - [ ] Gitleaks and Semgrep meet the configured blocking policy.
 - [ ] Go and Angular tests pass.
 - [ ] Frontend and all five service images build.
@@ -70,6 +70,6 @@ project owner. A failed security gate is not bypassed by editing the pipeline.
 
 ## Secrets
 
-Registry, SSH, signing, and New Relic credentials live in Travis secure
-variables or the approved secret store. They are never committed, logged, or
+Registry, SSH, signing, and New Relic credentials live in GitHub Actions
+secrets or the approved secret store. They are never committed, logged, or
 baked into an image.
