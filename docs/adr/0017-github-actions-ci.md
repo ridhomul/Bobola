@@ -87,6 +87,11 @@ carry over unchanged. This decision changes the runner, not the standard.
 - **Registry credentials narrow.** Publishing uses `GITHUB_TOKEN`, scoped to
   this repository and expiring with each job, instead of a long-lived classic
   PAT held as a secret.
+- **Third-party actions are pinned to commit SHAs**, not version tags. A tag
+  such as `v4` is mutable, so whoever controls the upstream action could change
+  what executes here, and the images job runs with `packages: write`. Semgrep
+  enforces this with `github-actions-mutable-action-tag`, and it blocked the
+  first Actions run on twelve unpinned uses before they were fixed.
 - **Production approval can be enforced at deploy time** by a protected
   environment with required reviewers, in addition to the tag rule.
 
