@@ -1,6 +1,6 @@
 {
-  "name": "FCOS \u2014 Application",
-  "description": "Request, latency and availability for the five Go services, derived from the structured 'http request' log lines. Health-check traffic is excluded so real requests are visible.",
+  "name": "FCOS — Application",
+  "description": "Request, latency and availability for the five Go services. These queries match against the raw container log line, because the New Relic agent has no JSON parser and packages the Docker envelope unparsed. See docs/observability/README.md for the trade-offs.",
   "permissions": "PUBLIC_READ_WRITE",
   "pages": [
     {
@@ -8,275 +8,148 @@
       "description": null,
       "widgets": [
         {
-          "title": "Requests per minute",
-          "layout": {
-            "column": 1,
-            "row": 1,
-            "width": 4,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.billboard"
-          },
+          "title": "HTTP requests per hour",
+          "layout": { "column": 1, "row": 1, "width": 4, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) AS 'Requests' WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' SINCE 1 hour ago"
+                "query": "FROM Log SELECT count(*) AS 'Requests' WHERE message LIKE '%\"msg\":\"http request\"%' AND message NOT LIKE '%/readyz%' AND message NOT LIKE '%/healthz%' SINCE 1 hour ago"
               }
             ]
           }
         },
         {
-          "title": "p95 latency",
-          "layout": {
-            "column": 5,
-            "row": 1,
-            "width": 4,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.billboard"
-          },
+          "title": "Log volume",
+          "layout": { "column": 5, "row": 1, "width": 4, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 95) AS 'p95 ms' WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' SINCE 1 hour ago"
+                "query": "FROM Log SELECT count(*) AS 'Records' WHERE environment = 'staging' SINCE 1 hour ago"
               }
             ]
           }
         },
         {
-          "title": "5xx error rate",
-          "layout": {
-            "column": 9,
-            "row": 1,
-            "width": 4,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.billboard"
-          },
+          "title": "5xx responses",
+          "layout": { "column": 9, "row": 1, "width": 4, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentage(count(*), WHERE status >= 500) AS '5xx %' WHERE msg = 'http request' SINCE 1 hour ago"
+                "query": "FROM Log SELECT count(*) AS '5xx' WHERE message LIKE '%\"status\":5%' SINCE 1 hour ago"
               }
             ],
             "thresholds": [
-              {
-                "alertSeverity": "WARNING",
-                "value": 1
-              },
-              {
-                "alertSeverity": "CRITICAL",
-                "value": 5
-              }
+              { "alertSeverity": "WARNING", "value": 1 },
+              { "alertSeverity": "CRITICAL", "value": 50 }
             ]
           }
         },
         {
-          "title": "Request rate by service",
-          "layout": {
-            "column": 1,
-            "row": 4,
-            "width": 12,
-            "height": 4
-          },
-          "visualization": {
-            "id": "viz.line"
-          },
+          "title": "Log volume by environment",
+          "layout": { "column": 1, "row": 4, "width": 12, "height": 4 },
+          "visualization": { "id": "viz.line" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) FACET environment TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
-            "legend": {
-              "enabled": true
-            }
+            "legend": { "enabled": true }
           }
         },
         {
-          "title": "Latency p50 / p95 / p99 by service",
-          "layout": {
-            "column": 1,
-            "row": 8,
-            "width": 12,
-            "height": 4
-          },
-          "visualization": {
-            "id": "viz.line"
-          },
+          "title": "HTTP requests by service",
+          "layout": { "column": 1, "row": 8, "width": 12, "height": 4 },
+          "visualization": { "id": "viz.line" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 50) AS 'p50', percentile(duration_ms, 95) AS 'p95', percentile(duration_ms, 99) AS 'p99' WHERE msg = 'http request' AND path != '/readyz' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) WHERE message LIKE '%\"msg\":\"http request\"%' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
-            "legend": {
-              "enabled": true
-            }
+            "legend": { "enabled": true }
           }
         },
         {
-          "title": "Status code distribution",
-          "layout": {
-            "column": 1,
-            "row": 12,
-            "width": 6,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.pie"
-          },
+          "title": "5xx responses by service",
+          "layout": { "column": 1, "row": 12, "width": 12, "height": 4 },
+          "visualization": { "id": "viz.line" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' FACET status SINCE 24 hours ago"
-              }
-            ]
-          }
-        },
-        {
-          "title": "Slowest endpoints (p95)",
-          "layout": {
-            "column": 7,
-            "row": 12,
-            "width": 6,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.table"
-          },
-          "rawConfiguration": {
-            "nrqlQueries": [
-              {
-                "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 95) AS 'p95 ms', count(*) AS 'Requests' WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' FACET path, service SINCE 24 hours ago LIMIT 20"
-              }
-            ]
-          }
-        },
-        {
-          "title": "Environment comparison: request rate",
-          "layout": {
-            "column": 1,
-            "row": 15,
-            "width": 12,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.line"
-          },
-          "rawConfiguration": {
-            "nrqlQueries": [
-              {
-                "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' FACET environment TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) WHERE message LIKE '%\"status\":5%' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
-            "legend": {
-              "enabled": true
-            }
+            "legend": { "enabled": true }
           }
         }
       ]
     },
     {
-      "name": "Availability",
+      "name": "Health",
       "description": null,
       "widgets": [
         {
-          "title": "Readiness probe success by service",
-          "layout": {
-            "column": 1,
-            "row": 1,
-            "width": 6,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.billboard"
-          },
+          "title": "Readiness failures",
+          "layout": { "column": 1, "row": 1, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentage(count(*), WHERE status = 200) AS 'Ready %' WHERE msg = 'http request' AND path = '/readyz' FACET service SINCE 30 minutes ago"
+                "query": "FROM Log SELECT count(*) AS 'Failures' WHERE message LIKE '%readiness check failed%' SINCE 1 hour ago"
               }
             ],
             "thresholds": [
+              { "alertSeverity": "WARNING", "value": 1 }
+            ]
+          }
+        },
+        {
+          "title": "Services reporting",
+          "layout": { "column": 7, "row": 1, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
+          "rawConfiguration": {
+            "nrqlQueries": [
               {
-                "alertSeverity": "CRITICAL",
-                "value": 95
+                "accountId": 0,
+                "query": "FROM Log SELECT uniqueCount(service) AS 'Services' SINCE 10 minutes ago"
               }
             ]
           }
         },
         {
-          "title": "Readiness failures",
-          "layout": {
-            "column": 7,
-            "row": 1,
-            "width": 6,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.line"
-          },
+          "title": "Log volume by service",
+          "layout": { "column": 1, "row": 4, "width": 12, "height": 4 },
+          "visualization": { "id": "viz.line" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' AND path = '/readyz' AND status != 200 FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) FACET service, environment TIMESERIES 5 minutes SINCE 6 hours ago LIMIT 20"
               }
             ],
-            "legend": {
-              "enabled": true
-            }
+            "legend": { "enabled": true }
           }
         },
         {
-          "title": "Readiness check failures (application error message)",
-          "layout": {
-            "column": 1,
-            "row": 4,
-            "width": 12,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.table"
-          },
+          "title": "Error and warning lines",
+          "layout": { "column": 1, "row": 8, "width": 12, "height": 4 },
+          "visualization": { "id": "viz.table" },
           "rawConfiguration": {
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) AS 'Failures', latest(error) AS 'Last error' WHERE msg = 'readiness check failed' FACET service, environment SINCE 24 hours ago"
-              }
-            ]
-          }
-        },
-        {
-          "title": "Services reporting (last 5 minutes)",
-          "layout": {
-            "column": 1,
-            "row": 7,
-            "width": 12,
-            "height": 3
-          },
-          "visualization": {
-            "id": "viz.table"
-          },
-          "rawConfiguration": {
-            "nrqlQueries": [
-              {
-                "accountId": 0,
-                "query": "FROM Log SELECT uniqueCount(service) AS 'Reporting services', latest(timestamp) AS 'Last seen' WHERE msg = 'http request' FACET environment SINCE 5 minutes ago"
+                "query": "FROM Log SELECT count(*) AS 'Lines', latest(message) AS 'Last' WHERE message LIKE '%\"level\":\"ERROR\"%' OR message LIKE '%\"level\":\"WARN\"%' FACET service, environment SINCE 24 hours ago LIMIT 20"
               }
             ]
           }

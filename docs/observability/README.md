@@ -57,47 +57,54 @@ Log forwarding uses the embedded Fluent Bit instance configured via `/etc/newrel
 - **Falco Security Events**: `/etc/newrelic-infra/logging.d/falco.yml` tails `/var/log/falco/events.json` with attributes `environment: host`, `service: falco`, and `logtype: falco`.
 - **Automatic Log Link Sync**: `/opt/fcos/bin/sync-container-logs.py` runs periodically via cron (`/etc/cron.d/fcos-log-sync`) to ensure symlinks point to active container JSON logs across redeployments and restarts.
 
-#### 2.2.1 JSON decoding is required
+#### 2.2.1 Log records are not decoded, and that limits what can be queried
 
 Docker's `json-file` driver wraps every line in its own envelope, and the
-application payload inside it is a JSON **string**, not an object:
+application payload inside it is a JSON **string**:
 
 ```json
-{"log":"{\"msg\":\"http request\",\"status\":200,\"duration_ms\":0}","stream":"stdout","time":"..."}
+{"log":"{\"msg\":\"http request\",\"status\":200}","stream":"stdout","time":"..."}
 ```
 
 The New Relic infrastructure agent ships only syslog parsers (`rfc5424`,
-`rfc3164`, `rfc3164-local`) and has no built-in `docker` or `json` parser. With
-a plain `file:` entry, the whole line arrives as one opaque string, and any
-query filtering on `msg`, `path`, `status`, `duration_ms` or `request_id`
-matches nothing.
+`rfc3164`, `rfc3164-local`). It has no built-in `docker` or `json` parser, and
+its `logging.d` YAML does not accept native Fluent Bit syntax.
 
-The fix is a two-stage Fluent Bit decode, version controlled in
-`deploy/newrelic/`:
+**Consequence:** `msg`, `path`, `status`, `duration_ms` and `request_id` are
+not attributes. They exist only inside the `message` string, so any query that
+filters or aggregates on them returns nothing, silently.
 
-| File | Installs to | Role |
-| --- | --- | --- |
-| `parsers-fcos.conf` | `/etc/newrelic-infra/logging.d/` | defines `fcos-envelope` and `fcos-app` JSON parsers |
-| `fluentbit-fcos.conf` | `/etc/newrelic-infra/logging.d/fcos-fluentbit.yml` | tails both environments, unwraps the envelope, decodes the payload, then adds `environment` and `service` |
+The dashboards in `deploy/newrelic/dashboards/` therefore match on substrings of
+`message`:
 
-Install with:
-
-```bash
-sudo install -m 0644 deploy/newrelic/parsers-fcos.conf \
-  /etc/newrelic-infra/logging.d/parsers-fcos.conf
-sudo install -m 0644 deploy/newrelic/fluentbit-fcos.conf \
-  /etc/newrelic-infra/logging.d/fcos-fluentbit.yml
-sudo systemctl restart newrelic-infra
+```sql
+WHERE message LIKE '%"msg":"http request"%'
+WHERE message LIKE '%"status":5%'
 ```
 
-The two-stage parser was verified against real container lines: both stages
-decode, and `msg`, `status`, `duration_ms`, `path` and `request_id` appear as
-fields with no parser errors.
+This works and needs no host change, but it has real costs:
 
-**Until this is installed, the alert conditions in
-[alerts.md](alerts.md) that filter on those fields cannot fire.** They evaluate
-against a missing attribute and return null rather than an error, which fails
-silently.
+- No numeric aggregation. `percentile(duration_ms, 95)` is impossible;
+  latency percentiles are unavailable.
+- Every query scans the full log volume, so it is slower and consumes more
+  query capacity than a parsed attribute would.
+- Substring matching is brittle: it depends on the exact JSON serialisation.
+
+**A decode was attempted and reverted.** A two-stage parser was written, passed
+`fluent-bit --dry-run`, and then failed under the agent with `exit status 255`.
+The agent reports that only as a process exit and does not log its invocation,
+so the cause was not identified. The attempt also exposed a rollback bug in the
+install script that left log forwarding down until it was restored by hand.
+
+Any future attempt should be developed on a disposable host, not the machine
+running staging and production, and the install script must restore the previous
+configuration on *every* failure path, not only a YAML parse error.
+
+**What this means for alerts:** the conditions in [alerts.md](alerts.md) that
+use `numeric(status)`, `numeric(duration_ms)` or `path =` **cannot work as
+written.** They must be rewritten to substring matches, or the decode must be
+made to work first. Leaving them as they are means they never fire and never
+report an error.
 
 ### 2.3 Application Metrics
 Following Design Decision D2 in `tasks/milestone-6/plan.md`, application metrics are parsed directly from access logs without invasive SDK dependencies in the domain services:
