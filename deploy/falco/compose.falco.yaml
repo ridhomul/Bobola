@@ -1,0 +1,31 @@
+# Docker Compose specification for Falco Runtime Security
+# Deploys Falco using modern eBPF with least-privilege container constraints.
+
+services:
+  falco:
+    image: falcosecurity/falco:0.45.2
+    container_name: fcos-falco
+    restart: always
+    read_only: true
+    network_mode: none
+    pid: host
+    security_opt:
+      - apparmor:unconfined
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_ADMIN
+      - SYS_RESOURCE
+      - SYS_PTRACE
+    volumes:
+      - /var/run/docker.sock:/host/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /etc:/host/etc:ro
+      - /sys/kernel/tracing:/sys/kernel/tracing:ro
+      - /sys/kernel/btf:/sys/kernel/btf:ro
+      - ./falco.local.yaml:/etc/falco/config.d/falco.local.yaml:ro
+      - ./falco_rules.local.yaml:/etc/falco/falco_rules.local.yaml:ro
+      - /var/log/falco:/var/log/falco:rw
+    tmpfs:
+      - /tmp
+      - /run
