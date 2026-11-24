@@ -252,10 +252,10 @@ IMAGE_TAG=<sha> tools/ci/verify-images.sh
 
 # Deploy by hand (the deploy key, not the admin key)
 git archive --format=tar <sha> |
-  ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "deploy <sha>"
+  ssh -i ~/.config/fcos/deploy/travis_deploy deploy@70.153.141.126 "deploy <sha>"
 
 # Fetch the scan reports
-ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "reports <sha>" > reports.tar.gz
+ssh -i ~/.config/fcos/deploy/travis_deploy deploy@70.153.141.126 "reports <sha>" > reports.tar.gz
 
 # Watch the staging stack (resolves its own environment)
 ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
@@ -263,7 +263,7 @@ ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
 
 # Roll back
 git archive --format=tar <previous-sha> |
-  ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "deploy <previous-sha>"
+  ssh -i ~/.config/fcos/deploy/travis_deploy deploy@70.153.141.126 "deploy <previous-sha>"
 ```
 
 ## The rule that matters most

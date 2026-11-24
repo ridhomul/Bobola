@@ -53,7 +53,7 @@ it.
 | SSH | Key-only. `PermitRootLogin no`, `AllowUsers bobola deploy` |
 | Firewall | UFW active, default deny incoming, only 22/tcp open |
 | Admin key | `~/Downloads/bobola-dev.pem` |
-| Deploy key | `~/.cache/fcos-ci/travis_deploy`, held only as a Travis secure variable |
+| Deploy key | `~/.config/fcos/deploy/travis_deploy`, held only as a Travis secure variable |
 
 The host already runs the `fcos` Compose project with the six published,
 signed images for the current `main` SHA. Every container is healthy and the
@@ -187,7 +187,7 @@ IMAGE_TAG=<sha> tools/ci/verify-images.sh
 
 # Deploy by hand
 git archive --format=tar <sha> |
-  ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "deploy <sha>"
+  ssh -i ~/.config/fcos/deploy/travis_deploy deploy@70.153.141.126 "deploy <sha>"
 
 # Watch the staging stack
 ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
@@ -195,7 +195,7 @@ ssh -i ~/Downloads/bobola-dev.pem bobola@70.153.141.126 \
 
 # Roll back
 git archive --format=tar <previous-sha> |
-  ssh -i ~/.cache/fcos-ci/travis_deploy deploy@70.153.141.126 "deploy <previous-sha>"
+  ssh -i ~/.config/fcos/deploy/travis_deploy deploy@70.153.141.126 "deploy <previous-sha>"
 ```
 
 ## What not to do
