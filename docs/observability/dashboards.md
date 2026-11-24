@@ -145,7 +145,7 @@ Tracks HTTP traffic volume, latency, error rates, service availability, and data
 - **Type**: Table (Log Stream)
 - **NRQL**:
   ```sql
-  SELECT timestamp, environment, service, request_id, method, path, status, duration_ms, msg
+  SELECT timestamp, environment, service, request_id, method, path, status, duration_ms, message
   FROM Log
   WHERE request_id IS NOT NULL
   LIMIT 50
@@ -208,6 +208,6 @@ Provides visibility into authentication failures, unauthorized access attempts, 
   ```sql
   SELECT count(*) AS 'Deployment Errors'
   FROM Log
-  WHERE msg LIKE '%deploy%failed%' OR msg LIKE '%verification failed%'
+  WHERE message LIKE '%deploy%failed%' OR message LIKE '%verification failed%'
   SINCE 1 day ago
   ```

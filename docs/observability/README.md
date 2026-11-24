@@ -65,7 +65,7 @@ attributes:
 
 | Attribute | Example | Used for |
 | --- | --- | --- |
-| `msg` | `http request` | selecting request records |
+| `message` | `http request` | selecting request records; New Relic maps the JSON `msg` key here |
 | `path` | `/api/v1/players` | endpoint breakdowns |
 | `status` | `200` | error-rate conditions |
 | `duration_ms` | `3` | latency percentiles |
