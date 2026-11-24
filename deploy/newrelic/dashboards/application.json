@@ -15,7 +15,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) AS 'Requests' WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' SINCE 1 hour ago"
+                "query": "FROM Log SELECT count(*) AS 'Requests' WHERE message = 'http request' AND path != '/readyz' AND path != '/healthz' SINCE 1 hour ago"
               }
             ]
           }
@@ -28,7 +28,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 95) AS 'p95 ms' WHERE msg = 'http request' AND path != '/readyz' SINCE 1 hour ago"
+                "query": "FROM Log SELECT percentile(duration_ms, 95) AS 'p95 ms' WHERE message = 'http request' AND path != '/readyz' SINCE 1 hour ago"
               }
             ]
           }
@@ -41,7 +41,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentage(count(*), WHERE status >= 500) AS '5xx %' WHERE msg = 'http request' SINCE 1 hour ago"
+                "query": "FROM Log SELECT percentage(count(*), WHERE status >= 500) AS '5xx %' WHERE message = 'http request' SINCE 1 hour ago"
               }
             ],
             "thresholds": [
@@ -58,7 +58,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) WHERE message = 'http request' AND path != '/readyz' AND path != '/healthz' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
             "legend": { "enabled": true }
@@ -72,7 +72,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 50) AS 'p50', percentile(duration_ms, 95) AS 'p95', percentile(duration_ms, 99) AS 'p99' WHERE msg = 'http request' AND path != '/readyz' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT percentile(duration_ms, 50) AS 'p50', percentile(duration_ms, 95) AS 'p95', percentile(duration_ms, 99) AS 'p99' WHERE message = 'http request' AND path != '/readyz' FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
             "legend": { "enabled": true }
@@ -86,7 +86,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' FACET status SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) WHERE message = 'http request' FACET status SINCE 24 hours ago"
               }
             ]
           }
@@ -99,7 +99,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 95) AS 'p95 ms', count(*) AS 'Requests' WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' FACET path, service SINCE 24 hours ago LIMIT 20"
+                "query": "FROM Log SELECT percentile(duration_ms, 95) AS 'p95 ms', count(*) AS 'Requests' WHERE message = 'http request' AND path != '/readyz' AND path != '/healthz' FACET path, service SINCE 24 hours ago LIMIT 20"
               }
             ]
           }
@@ -112,7 +112,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' AND path != '/readyz' AND path != '/healthz' FACET environment TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) WHERE message = 'http request' AND path != '/readyz' AND path != '/healthz' FACET environment TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
             "legend": { "enabled": true }
@@ -132,7 +132,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentage(count(*), WHERE status = 200) AS 'Ready %' WHERE msg = 'http request' AND path = '/readyz' FACET service, environment SINCE 30 minutes ago"
+                "query": "FROM Log SELECT percentage(count(*), WHERE status = 200) AS 'Ready %' WHERE message = 'http request' AND path = '/readyz' FACET service, environment SINCE 30 minutes ago"
               }
             ]
           }
@@ -145,7 +145,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) WHERE msg = 'http request' AND path = '/readyz' AND status != 200 FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) WHERE message = 'http request' AND path = '/readyz' AND status != 200 FACET service TIMESERIES 5 minutes SINCE 24 hours ago"
               }
             ],
             "legend": { "enabled": true }
@@ -159,7 +159,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT uniqueCount(service) AS 'Services' WHERE msg = 'http request' FACET environment SINCE 10 minutes ago"
+                "query": "FROM Log SELECT uniqueCount(service) AS 'Services' WHERE message = 'http request' FACET environment SINCE 10 minutes ago"
               }
             ]
           }
@@ -172,7 +172,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT count(*) AS 'Failures' WHERE msg = 'readiness check failed' FACET service, environment SINCE 24 hours ago"
+                "query": "FROM Log SELECT count(*) AS 'Failures' WHERE message = 'readiness check failed' FACET service, environment SINCE 24 hours ago"
               }
             ]
           }
@@ -185,7 +185,7 @@
             "nrqlQueries": [
               {
                 "accountId": 0,
-                "query": "FROM Log SELECT percentile(duration_ms, 95) WHERE msg = 'http request' AND path = '/readyz' FACET service TIMESERIES 5 minutes SINCE 6 hours ago"
+                "query": "FROM Log SELECT percentile(duration_ms, 95) WHERE message = 'http request' AND path = '/readyz' FACET service TIMESERIES 5 minutes SINCE 6 hours ago"
               }
             ],
             "legend": { "enabled": true }

@@ -25,20 +25,21 @@ In accordance with `AGENTS.md` §13, unmeasured numeric targets remain explicitl
 
 ## 3. Application Alert Policy
 
-The agent parses the services' structured JSON, so `msg`, `path`, `status`,
-`duration_ms`, `request_id`, `service` and `environment` are queryable
-attributes directly. No substring matching is needed.
+The agent parses the services' structured JSON. New Relic maps the JSON `msg`
+key onto its standard `message` attribute, so that is the field to filter on;
+`path`, `status`, `duration_ms`, `request_id`, `service` and `environment` keep
+their own names. No substring matching is needed.
 
 ### Policy Name: `fcos-application-alerts`
 
 | Alert Condition | Metric / NRQL | Threshold | Duration | Severity | Status |
 | --- | --- | --- | --- | --- | --- |
-| **Service Unavailability** | `SELECT count(*) FROM Log WHERE msg = 'http request' AND path = '/readyz' AND status != 200 FACET service, environment` | > 3 | 2 minutes | Critical | Measured (probes every 10s) |
-| **Readiness Check Failure** | `SELECT count(*) FROM Log WHERE msg = 'readiness check failed' FACET service, environment` | > 0 | 1 minute | Critical | Measured |
-| **Elevated HTTP 5xx Error Rate** | `SELECT percentage(count(*), WHERE status >= 500) FROM Log WHERE msg = 'http request'` | > 5% | 5 minutes | Warning | `[VERIFY]` |
-| **Critical HTTP 5xx Spikes** | `SELECT percentage(count(*), WHERE status >= 500) FROM Log WHERE msg = 'http request'` | > 15% | 2 minutes | Critical | `[VERIFY]` |
-| **High Response Latency (p95)** | `SELECT percentile(duration_ms, 95) FROM Log WHERE msg = 'http request' AND path != '/readyz'` | > 500 ms | 5 minutes | Warning | `[VERIFY]` |
-| **Database Pool Exhaustion** | `SELECT count(*) FROM Log WHERE msg LIKE '%connection pool%exhausted%' OR msg LIKE '%db connection error%'` | > 0 | 1 minute | Critical | Measured |
+| **Service Unavailability** | `SELECT count(*) FROM Log WHERE message = 'http request' AND path = '/readyz' AND status != 200 FACET service, environment` | > 3 | 2 minutes | Critical | Measured (probes every 10s) |
+| **Readiness Check Failure** | `SELECT count(*) FROM Log WHERE message = 'readiness check failed' FACET service, environment` | > 0 | 1 minute | Critical | Measured |
+| **Elevated HTTP 5xx Error Rate** | `SELECT percentage(count(*), WHERE status >= 500) FROM Log WHERE message = 'http request'` | > 5% | 5 minutes | Warning | `[VERIFY]` |
+| **Critical HTTP 5xx Spikes** | `SELECT percentage(count(*), WHERE status >= 500) FROM Log WHERE message = 'http request'` | > 15% | 2 minutes | Critical | `[VERIFY]` |
+| **High Response Latency (p95)** | `SELECT percentile(duration_ms, 95) FROM Log WHERE message = 'http request' AND path != '/readyz'` | > 500 ms | 5 minutes | Warning | `[VERIFY]` |
+| **Database Pool Exhaustion** | `SELECT count(*) FROM Log WHERE message LIKE '%connection pool%exhausted%' OR message LIKE '%db connection error%'` | > 0 | 1 minute | Critical | Measured |
 
 #### Latency exclusion
 
