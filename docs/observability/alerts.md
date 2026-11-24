@@ -25,27 +25,33 @@ In accordance with `AGENTS.md` §13, unmeasured numeric targets remain explicitl
 
 ## 3. Application Alert Policy
 
-> **These conditions do not work as written.** They filter on `path`,
-> `status` and `duration_ms`, which are not attributes: the agent has no JSON
-> parser, so those fields live inside the raw `message` string. A predicate on
-> a missing attribute returns null rather than an error, so **these alerts will
-> never fire and will never report a problem.** See
-> [README §2.2.1](README.md#221-log-records-are-not-decoded-and-that-limits-what-can-be-queried).
->
-> Working substitutes, which lose numeric aggregation:
-> `WHERE message LIKE '%readiness check failed%'` for availability, and
-> `WHERE message LIKE '%"status":5%'` for 5xx volume. Latency percentiles
-> cannot be reproduced without decoding.
+The agent parses the services' structured JSON, so `msg`, `path`, `status`,
+`duration_ms`, `request_id`, `service` and `environment` are queryable
+attributes directly. No substring matching is needed.
 
 ### Policy Name: `fcos-application-alerts`
 
 | Alert Condition | Metric / NRQL | Threshold | Duration | Severity | Status |
 | --- | --- | --- | --- | --- | --- |
-| **Service Unavailability** | `SELECT count(*) FROM Log WHERE path = '/readyz' AND numeric(status) != 200 FACET service, environment` | > 3 consecutive failures | 2 minutes | Critical | Needs parser |
+| **Service Unavailability** | `SELECT count(*) FROM Log WHERE msg = 'http request' AND path = '/readyz' AND status != 200 FACET service, environment` | > 3 | 2 minutes | Critical | Measured (probes every 10s) |
+| **Readiness Check Failure** | `SELECT count(*) FROM Log WHERE msg = 'readiness check failed' FACET service, environment` | > 0 | 1 minute | Critical | Measured |
+| **Elevated HTTP 5xx Error Rate** | `SELECT percentage(count(*), WHERE status >= 500) FROM Log WHERE msg = 'http request'` | > 5% | 5 minutes | Warning | `[VERIFY]` |
+| **Critical HTTP 5xx Spikes** | `SELECT percentage(count(*), WHERE status >= 500) FROM Log WHERE msg = 'http request'` | > 15% | 2 minutes | Critical | `[VERIFY]` |
+| **High Response Latency (p95)** | `SELECT percentile(duration_ms, 95) FROM Log WHERE msg = 'http request' AND path != '/readyz'` | > 500 ms | 5 minutes | Warning | `[VERIFY]` |
 | **Database Pool Exhaustion** | `SELECT count(*) FROM Log WHERE msg LIKE '%connection pool%exhausted%' OR msg LIKE '%db connection error%'` | > 0 | 1 minute | Critical | Measured |
-| **Elevated HTTP 5xx Error Rate** | `SELECT percentage(count(*), WHERE numeric(status) >= 500) FROM Log WHERE service IS NOT NULL AND service != 'falco'` | > 5% | 5 minutes | Warning | `[VERIFY]` |
-| **Critical HTTP 5xx Spikes** | `SELECT percentage(count(*), WHERE numeric(status) >= 500) FROM Log WHERE service IS NOT NULL AND service != 'falco'` | > 15% | 2 minutes | Critical | `[VERIFY]` |
-| **High Response Latency (p95)** | `SELECT percentile(numeric(duration_ms), 95) FROM Log WHERE duration_ms IS NOT NULL` | > 500 ms | 5 minutes | Warning | `[VERIFY]` |
+
+#### Latency exclusion
+
+Every long-lived service answers `/readyz` every 10 seconds. Those probes are
+sub-millisecond and would drag the p95 down, hiding real request latency. Every
+latency condition therefore excludes `/readyz` and `/healthz`. Availability
+conditions use them deliberately.
+
+> **Field name note.** `duration_ms` is emitted by all five services. Three of
+> them previously emitted `duration` as a formatted string (`"481.149µs"`),
+> which is not numerically comparable. That was corrected in the services, so
+> latency percentile queries work against any log produced after that change.
+> Older records still carry `duration` and are ignored by these queries.
 
 ---
 

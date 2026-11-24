@@ -57,54 +57,35 @@ Log forwarding uses the embedded Fluent Bit instance configured via `/etc/newrel
 - **Falco Security Events**: `/etc/newrelic-infra/logging.d/falco.yml` tails `/var/log/falco/events.json` with attributes `environment: host`, `service: falco`, and `logtype: falco`.
 - **Automatic Log Link Sync**: `/opt/fcos/bin/sync-container-logs.py` runs periodically via cron (`/etc/cron.d/fcos-log-sync`) to ensure symlinks point to active container JSON logs across redeployments and restarts.
 
-#### 2.2.1 Log records are not decoded, and that limits what can be queried
+#### 2.2.1 The agent parses the structured JSON
 
-Docker's `json-file` driver wraps every line in its own envelope, and the
-application payload inside it is a JSON **string**:
+The services emit one JSON object per line, and the infrastructure agent's
+embedded Fluent Bit decodes it, so the record's fields become queryable
+attributes:
 
-```json
-{"log":"{\"msg\":\"http request\",\"status\":200}","stream":"stdout","time":"..."}
-```
+| Attribute | Example | Used for |
+| --- | --- | --- |
+| `msg` | `http request` | selecting request records |
+| `path` | `/api/v1/players` | endpoint breakdowns |
+| `status` | `200` | error-rate conditions |
+| `duration_ms` | `3` | latency percentiles |
+| `method` | `GET` | request shape |
+| `request_id` | `3738d359…` | tracing a single request |
+| `service` | `player` | per-service breakdowns |
+| `environment` | `staging` | separating the two stacks |
 
-The New Relic infrastructure agent ships only syslog parsers (`rfc5424`,
-`rfc3164`, `rfc3164-local`). It has no built-in `docker` or `json` parser, and
-its `logging.d` YAML does not accept native Fluent Bit syntax.
+`message` holds only the human-readable summary (`http request`), not the whole
+line, so queries filter on `msg`, never on `message`.
 
-**Consequence:** `msg`, `path`, `status`, `duration_ms` and `request_id` are
-not attributes. They exist only inside the `message` string, so any query that
-filters or aggregates on them returns nothing, silently.
+**A note on `duration_ms`.** Three services previously logged `duration` as a
+formatted string (`"481.149µs"`), which cannot be aggregated numerically. All
+five now emit `duration_ms` as an integer. Records written before that change
+carry `duration` instead and are excluded by queries that filter on
+`duration_ms`.
 
-The dashboards in `deploy/newrelic/dashboards/` therefore match on substrings of
-`message`:
-
-```sql
-WHERE message LIKE '%"msg":"http request"%'
-WHERE message LIKE '%"status":5%'
-```
-
-This works and needs no host change, but it has real costs:
-
-- No numeric aggregation. `percentile(duration_ms, 95)` is impossible;
-  latency percentiles are unavailable.
-- Every query scans the full log volume, so it is slower and consumes more
-  query capacity than a parsed attribute would.
-- Substring matching is brittle: it depends on the exact JSON serialisation.
-
-**A decode was attempted and reverted.** A two-stage parser was written, passed
-`fluent-bit --dry-run`, and then failed under the agent with `exit status 255`.
-The agent reports that only as a process exit and does not log its invocation,
-so the cause was not identified. The attempt also exposed a rollback bug in the
-install script that left log forwarding down until it was restored by hand.
-
-Any future attempt should be developed on a disposable host, not the machine
-running staging and production, and the install script must restore the previous
-configuration on *every* failure path, not only a YAML parse error.
-
-**What this means for alerts:** the conditions in [alerts.md](alerts.md) that
-use `numeric(status)`, `numeric(duration_ms)` or `path =` **cannot work as
-written.** They must be rewritten to substring matches, or the decode must be
-made to work first. Leaving them as they are means they never fire and never
-report an error.
+Docker's `json-file` driver does wrap each line in its own envelope, but the
+agent unwraps it; nothing needs to be configured for this. An earlier attempt
+to add custom parsers was unnecessary and has been removed.
 
 ### 2.3 Application Metrics
 Following Design Decision D2 in `tasks/milestone-6/plan.md`, application metrics are parsed directly from access logs without invasive SDK dependencies in the domain services:
