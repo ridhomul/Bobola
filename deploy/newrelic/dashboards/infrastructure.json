@@ -1,0 +1,281 @@
+{
+  "name": "FCOS \u2014 Infrastructure",
+  "description": "Host and container health for the staging and production Compose stacks on the single deployment host. Metrics come from the New Relic infrastructure agent.",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Host",
+      "description": null,
+      "widgets": [
+        {
+          "title": "CPU utilisation",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM SystemSample SELECT average(cpuPercent) AS 'CPU %' SINCE 1 hour ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 70
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 90
+              }
+            ]
+          }
+        },
+        {
+          "title": "Memory used",
+          "layout": {
+            "column": 5,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM SystemSample SELECT average(memoryUsedPercent) AS 'Memory %' SINCE 1 hour ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 80
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 92
+              }
+            ]
+          }
+        },
+        {
+          "title": "Disk used",
+          "layout": {
+            "column": 9,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM SystemSample SELECT average(diskUsedPercent) AS 'Disk %' SINCE 1 hour ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 80
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 90
+              }
+            ]
+          }
+        },
+        {
+          "title": "CPU and memory over time",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM SystemSample SELECT average(cpuPercent) AS 'CPU %', average(memoryUsedPercent) AS 'Memory %' TIMESERIES 5 minutes SINCE 24 hours ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Network throughput",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM NetworkSample SELECT average(receiveBytesPerSecond) AS 'In B/s', average(transmitBytesPerSecond) AS 'Out B/s' TIMESERIES 5 minutes SINCE 24 hours ago"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Disk free over time",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 12,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM SystemSample SELECT average(diskFreeBytes) / 1000000000 AS 'Free GB' TIMESERIES 15 minutes SINCE 7 days ago"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Containers",
+      "description": null,
+      "widgets": [
+        {
+          "title": "Containers by environment",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM ContainerSample SELECT uniqueCount(containerId) AS 'Containers' FACET label.com.docker.compose.project SINCE 30 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Container state",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.pie"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM ContainerSample SELECT uniqueCount(containerId) FACET state SINCE 30 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Memory per container",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 12,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM ContainerSample SELECT average(memoryUsageBytes) / 1000000 AS 'MB' FACET containerName TIMESERIES 5 minutes SINCE 6 hours ago LIMIT 25"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "CPU per container",
+          "layout": {
+            "column": 1,
+            "row": 8,
+            "width": 12,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM ContainerSample SELECT average(cpuPercent) FACET containerName TIMESERIES 5 minutes SINCE 6 hours ago LIMIT 25"
+              }
+            ],
+            "legend": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "title": "Container restarts (restart policy events)",
+          "layout": {
+            "column": 1,
+            "row": 12,
+            "width": 12,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountId": 0,
+                "query": "FROM ContainerSample SELECT latest(state), latest(containerId) FACET containerName SINCE 30 minutes ago LIMIT 30"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

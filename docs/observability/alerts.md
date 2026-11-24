@@ -25,11 +25,20 @@ In accordance with `AGENTS.md` §13, unmeasured numeric targets remain explicitl
 
 ## 3. Application Alert Policy
 
+> **Prerequisite for every condition in this section.** These queries filter on
+> `path`, `status`, `duration_ms` and `msg`, which only exist once the
+> two-stage JSON decode described in
+> [README §2.2.1](README.md#221-json-decoding-is-required) is installed on the
+> host. The New Relic agent has no built-in JSON parser, so without it these
+> conditions evaluate against missing attributes and return null — **they will
+> not fire, and will not report an error.** Install the parser before creating
+> these alert conditions.
+
 ### Policy Name: `fcos-application-alerts`
 
 | Alert Condition | Metric / NRQL | Threshold | Duration | Severity | Status |
 | --- | --- | --- | --- | --- | --- |
-| **Service Unavailability** | `SELECT count(*) FROM Log WHERE path = '/readyz' AND numeric(status) != 200 FACET service, environment` | > 3 consecutive failures | 2 minutes | Critical | Measured (probes run every 10s) |
+| **Service Unavailability** | `SELECT count(*) FROM Log WHERE path = '/readyz' AND numeric(status) != 200 FACET service, environment` | > 3 consecutive failures | 2 minutes | Critical | Needs parser |
 | **Database Pool Exhaustion** | `SELECT count(*) FROM Log WHERE msg LIKE '%connection pool%exhausted%' OR msg LIKE '%db connection error%'` | > 0 | 1 minute | Critical | Measured |
 | **Elevated HTTP 5xx Error Rate** | `SELECT percentage(count(*), WHERE numeric(status) >= 500) FROM Log WHERE service IS NOT NULL AND service != 'falco'` | > 5% | 5 minutes | Warning | `[VERIFY]` |
 | **Critical HTTP 5xx Spikes** | `SELECT percentage(count(*), WHERE numeric(status) >= 500) FROM Log WHERE service IS NOT NULL AND service != 'falco'` | > 15% | 2 minutes | Critical | `[VERIFY]` |
