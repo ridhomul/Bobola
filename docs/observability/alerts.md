@@ -25,14 +25,17 @@ In accordance with `AGENTS.md` §13, unmeasured numeric targets remain explicitl
 
 ## 3. Application Alert Policy
 
-> **Prerequisite for every condition in this section.** These queries filter on
-> `path`, `status`, `duration_ms` and `msg`, which only exist once the
-> two-stage JSON decode described in
-> [README §2.2.1](README.md#221-json-decoding-is-required) is installed on the
-> host. The New Relic agent has no built-in JSON parser, so without it these
-> conditions evaluate against missing attributes and return null — **they will
-> not fire, and will not report an error.** Install the parser before creating
-> these alert conditions.
+> **These conditions do not work as written.** They filter on `path`,
+> `status` and `duration_ms`, which are not attributes: the agent has no JSON
+> parser, so those fields live inside the raw `message` string. A predicate on
+> a missing attribute returns null rather than an error, so **these alerts will
+> never fire and will never report a problem.** See
+> [README §2.2.1](README.md#221-log-records-are-not-decoded-and-that-limits-what-can-be-queried).
+>
+> Working substitutes, which lose numeric aggregation:
+> `WHERE message LIKE '%readiness check failed%'` for availability, and
+> `WHERE message LIKE '%"status":5%'` for 5xx volume. Latency percentiles
+> cannot be reproduced without decoding.
 
 ### Policy Name: `fcos-application-alerts`
 
