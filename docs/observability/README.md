@@ -57,6 +57,48 @@ Log forwarding uses the embedded Fluent Bit instance configured via `/etc/newrel
 - **Falco Security Events**: `/etc/newrelic-infra/logging.d/falco.yml` tails `/var/log/falco/events.json` with attributes `environment: host`, `service: falco`, and `logtype: falco`.
 - **Automatic Log Link Sync**: `/opt/fcos/bin/sync-container-logs.py` runs periodically via cron (`/etc/cron.d/fcos-log-sync`) to ensure symlinks point to active container JSON logs across redeployments and restarts.
 
+#### 2.2.1 JSON decoding is required
+
+Docker's `json-file` driver wraps every line in its own envelope, and the
+application payload inside it is a JSON **string**, not an object:
+
+```json
+{"log":"{\"msg\":\"http request\",\"status\":200,\"duration_ms\":0}","stream":"stdout","time":"..."}
+```
+
+The New Relic infrastructure agent ships only syslog parsers (`rfc5424`,
+`rfc3164`, `rfc3164-local`) and has no built-in `docker` or `json` parser. With
+a plain `file:` entry, the whole line arrives as one opaque string, and any
+query filtering on `msg`, `path`, `status`, `duration_ms` or `request_id`
+matches nothing.
+
+The fix is a two-stage Fluent Bit decode, version controlled in
+`deploy/newrelic/`:
+
+| File | Installs to | Role |
+| --- | --- | --- |
+| `parsers-fcos.conf` | `/etc/newrelic-infra/logging.d/` | defines `fcos-envelope` and `fcos-app` JSON parsers |
+| `fluentbit-fcos.conf` | `/etc/newrelic-infra/logging.d/fcos-fluentbit.yml` | tails both environments, unwraps the envelope, decodes the payload, then adds `environment` and `service` |
+
+Install with:
+
+```bash
+sudo install -m 0644 deploy/newrelic/parsers-fcos.conf \
+  /etc/newrelic-infra/logging.d/parsers-fcos.conf
+sudo install -m 0644 deploy/newrelic/fluentbit-fcos.conf \
+  /etc/newrelic-infra/logging.d/fcos-fluentbit.yml
+sudo systemctl restart newrelic-infra
+```
+
+The two-stage parser was verified against real container lines: both stages
+decode, and `msg`, `status`, `duration_ms`, `path` and `request_id` appear as
+fields with no parser errors.
+
+**Until this is installed, the alert conditions in
+[alerts.md](alerts.md) that filter on those fields cannot fire.** They evaluate
+against a missing attribute and return null rather than an error, which fails
+silently.
+
 ### 2.3 Application Metrics
 Following Design Decision D2 in `tasks/milestone-6/plan.md`, application metrics are parsed directly from access logs without invasive SDK dependencies in the domain services:
 - **Request Count**: Total HTTP requests parsed from Nginx, Kong, and service logs.
