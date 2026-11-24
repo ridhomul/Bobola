@@ -74,8 +74,9 @@ attributes:
 | `service` | `player` | per-service breakdowns |
 | `environment` | `staging` | separating the two stacks |
 
-`message` holds only the human-readable summary (`http request`), not the whole
-line, so queries filter on `msg`, never on `message`.
+`message` holds the human-readable summary (`http request`). New Relic maps the
+services' JSON `msg` key onto this standard attribute, so that is the field to
+filter on.
 
 **A note on `duration_ms`.** Three services previously logged `duration` as a
 formatted string (`"481.149µs"`), which cannot be aggregated numerically. All
