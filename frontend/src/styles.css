@@ -1,4 +1,4 @@
-/* Bobola — design foundation.
+/* Bobola: design foundation.
    Direction: framed sheet (tinted chrome, white work sheet, flat surfaces).
    The accent is reserved for data and one control; chrome stays neutral. */
 
@@ -176,6 +176,26 @@ button {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Every enabled control shows it can be used; a disabled one shows it cannot.
+   Set once in the base layer so no component has to remember it. */
+a[href],
+button:not(:disabled),
+select:not(:disabled),
+summary,
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="submit"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+a[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 ::selection {
@@ -1243,5 +1263,72 @@ td.num {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* On a phone nothing is smaller than a thumb. The visual size can stay, but
+   the hit area reaches 44px, which is the smallest reliable target. */
+@media (max-width: 48rem) {
+  .button,
+  .tab-button,
+  .pagination button,
+  .filters__actions button,
+  .form-actions button,
+  .sign-out,
+  .nav-list a,
+  .icon-button,
+  .auth-button {
+    min-height: 2.75rem;
+  }
+
+  .icon-button {
+    min-width: 2.75rem;
+  }
+
+  .nav-list a {
+    padding-inline: 0.75rem;
+  }
+
+  /* Filter and form controls carry their own height, so raise them here too. */
+  .filters input,
+  .filters select,
+  .field input,
+  .field select,
+  .field textarea,
+  .form-grid input,
+  .form-grid select,
+  .form-grid textarea {
+    min-height: 2.75rem;
+  }
+
+  /* A row action is a link, not a block, so its hit area grows around it
+     without turning the row into a stack of buttons. */
+  td .actions a,
+  td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+  }
+
+  /* The wordmark and the skip link are links too. */
+  .brand,
+  .mobile-brand,
+  .skip-link {
+    min-height: 2.75rem;
+  }
+
+  .brand {
+    align-items: center;
+  }
+
+  /* Inline text actions ("View", "View all", "All matches") keep their text
+     size and gain a thumb-sized hit area, so a row action never becomes a
+     stack of buttons. */
+  .button--link,
+  .panel-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 }
