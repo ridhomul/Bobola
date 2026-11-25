@@ -332,6 +332,11 @@ main:focus {
   .sidebar {
     width: 100vw;
   }
+
+  .nav-list a,
+  .sign-out {
+    min-height: 2.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
