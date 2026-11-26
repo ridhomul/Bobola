@@ -50,9 +50,8 @@
   width: 4rem;
   height: 4.25rem;
   place-items: center;
-  border-radius: var(--radius-control);
-  background: var(--accent-bright);
-  color: var(--brand-deep);
+  background: var(--surface);
+  color: var(--accent);
 }
 
 .fixture__day {
