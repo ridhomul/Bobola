@@ -46,26 +46,26 @@ export class ClerkService {
         ui: { ClerkUI: ui },
         appearance: {
           variables: {
-            colorPrimary: '#005d1f',
-            colorText: '#0b2a18',
-            colorTextSecondary: '#4f6357',
+            colorPrimary: '#0f62fe',
+            colorText: '#161616',
+            colorTextSecondary: '#525252',
             colorBackground: '#ffffff',
             colorInputBackground: '#ffffff',
-            colorInputText: '#0b2a18',
-            borderRadius: '0.375rem',
+            colorInputText: '#161616',
+            borderRadius: '0',
             fontFamily: '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif',
             fontSize: '0.875rem',
           },
           elements: {
             card: {
               boxShadow: 'none',
-              border: '1px solid #e3e8e0',
-              borderRadius: '0.5rem',
+              border: '1px solid #e0e0e0',
+              borderRadius: '0',
             },
             cardBox: {
               boxShadow: 'none',
-              border: '1px solid #e3e8e0',
-              borderRadius: '0.5rem',
+              border: '1px solid #e0e0e0',
+              borderRadius: '0',
             },
             header: { display: 'none' },
             footer: { background: 'transparent' },
@@ -73,17 +73,17 @@ export class ClerkService {
             // The house style wants a flat fill with no depth on anything at
             // rest, so it is removed and the ring becomes a plain border.
             formButtonPrimary: {
-              backgroundColor: '#005d1f',
+              backgroundColor: '#0f62fe',
               color: '#ffffff',
-              borderRadius: '999px',
+              borderRadius: '0',
               boxShadow: 'none', /* taste-skill-ignore: Clerk's own drop shadow, removed to keep the button flat. */
-              border: '1px solid #005d1f',
+              border: '1px solid #0f62fe',
             },
             socialButtonsBlockButton: {
               backgroundColor: '#ffffff',
-              color: '#0b2a18',
+              color: '#161616',
               boxShadow: 'none',
-              border: '1px solid #e3e8e0',
+              border: '1px solid #8d8d8d',
             },
           },
         },

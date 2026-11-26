@@ -1,6 +1,9 @@
-/* Bobola — design foundation.
-   Direction: framed sheet (tinted chrome, white work sheet, flat surfaces).
-   The accent is reserved for data and one control; chrome stays neutral. */
+/* Bobola: design foundation.
+
+   Direction: IBM Carbon / IBM Cloud. A neutral gray shell, white work
+   surfaces, square components, one blue accent reserved for the primary
+   action and for data. Values come from Carbon's own tokens; see
+   tasks/frontend-carbon-restyle.md for the role mapping. */
 
 @font-face {
   font-family: "IBM Plex Sans";
@@ -29,47 +32,50 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces */
-  --ground: #edf2ed;
-  --surface: #ffffff;
-  --raised: #f1f7f2;
-  --active: #e3ede5;
-  --border: #dfe8e1;
-  --rule: #ecf2ed;
-  --control: #c5d3c8;
+  /* Carbon White theme, copied from @carbon/themes@11 and @carbon/colors@11
+     rather than approximated. The app's role names are kept so every feature
+     stylesheet keeps working; only the values change. */
 
-  /* Ink. The "black" carries the brand's green the way the reference's does,
-     so every screen is tinted at the text level and no second hue is needed. */
-  --text: #0b2a18;
-  --muted: #4f6357;
-  --faint: #6b7c71;
+  /* Surfaces: Carbon layers alternate background and layer-01. */
+  --ground: #ffffff;
+  --surface: #f4f4f4;
+  --raised: #e8e8e8;
+  --active: #e0e0e0;
+  --border: #e0e0e0;
+  --rule: #e0e0e0;
+  --control: #8d8d8d;
 
-  /* Brand and signal */
-  --accent: #005d1f;
-  --accent-strong: #004618;
-  --accent-soft: #e3f2e7;
-  --accent-bright: #00e95c;
-  --brand-deep: #003512;
-  --focus: #0b2a18;
-  --positive: #247b50;
-  --negative: #b42318;
-  --warning: #8a4b00;
+  /* Ink. Carbon keeps running text neutral and reserves colour for actions. */
+  --text: #161616;
+  --muted: #525252;
+  --faint: #6f6f6f;
 
-  --pill-positive-bg: #dcfae5;
-  --pill-positive-ink: #04250e;
-  --pill-negative-bg: #ffedea;
-  --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fffbeb;
-  --pill-warning-ink: #92400e;
-  --pill-neutral-bg: #eef1ec;
-  --pill-neutral-ink: #353b36;
+  /* One accent: IBM Blue 60. */
+  --accent: #0f62fe;
+  --accent-strong: #0043ce;
+  --accent-soft: #edf5ff;
+  --brand-deep: #161616;
+  --focus: #0f62fe;
+  --focus-inset: #ffffff;
+  --positive: #24a148;
+  --negative: #da1e28;
+  --warning: #f1c21b;
 
-  /* Type */
+  --pill-positive-bg: #defbe6;
+  --pill-positive-ink: #0e6027;
+  --pill-negative-bg: #fff1f1;
+  --pill-negative-ink: #a2191f;
+  --pill-warning-bg: #fdf6dd;
+  --pill-warning-ink: #684e00;
+  --pill-neutral-bg: #e0e0e0;
+  --pill-neutral-ink: #161616;
+
+  /* Type: IBM Plex on Carbon's productive scale. */
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: /* taste-skill-ignore: monospace is used for record IDs and scores, per the app-screen ID rule. */ "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
-  --fs-title: 1.625rem;
-  --fs-section: 1rem;
-  --fs-kpi: 1.75rem;
+  --fs-title: 1.75rem;
+  --fs-section: 1.125rem;
+  --fs-kpi: 2rem;
   --fs-body: 0.875rem;
   /* 13px: labels, data and metadata read here. 12px is the floor for the
      quietest sublines; nothing on screen is set below that. */
@@ -88,12 +94,12 @@
   --gap: 1rem;
   --pad: 1.5rem;
 
-  /* Shape */
-  --radius-chip: 999px;
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
-  --radius-sheet: 1rem;
-  --sidebar-width: 14.5rem;
+  /* Shape. Carbon is square: no radius on panels, controls, tags or buttons. */
+  --radius-chip: 0;
+  --radius-control: 0;
+  --radius-card: 0;
+  --radius-sheet: 0;
+  --sidebar-width: 16rem;
   --content-width: 75rem;
 
   /* Compatibility aliases for existing feature styles. */
@@ -173,9 +179,31 @@ button {
   font: inherit;
 }
 
+/* Carbon's focus is a 2px blue outline drawn just inside the element, with a
+   white gap so it stays visible on a filled control as well as on the page. */
 :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+/* Every enabled control shows it can be used; a disabled one shows it cannot.
+   Set once in the base layer so no component has to remember it. */
+a[href],
+button:not(:disabled),
+select:not(:disabled),
+summary,
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="submit"]:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+a[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 ::selection {
@@ -307,8 +335,10 @@ button {
   outline-offset: 2px;
 }
 
+/* Carbon's warning colour is a fill for icons and borders; warning *text* is
+   the darkened yellow, which is the only one that passes on a light ground. */
 .auth-card [data-clerk-dev-mode-notice] {
-  color: var(--warning);
+  color: #684e00;
 }
 
 .panel-link {
@@ -350,7 +380,6 @@ button {
 .skeleton {
   display: block;
   height: 0.75rem;
-  border-radius: 0.25rem;
   background: var(--raised);
 }
 
@@ -383,7 +412,6 @@ button {
   width: 1.5rem;
   height: 1.5rem;
   place-items: center;
-  border-radius: 50%;
   font-size: var(--fs-micro);
   font-weight: 600;
 }
@@ -422,15 +450,18 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Carbon's UI shell header: one dark bar holding the breadcrumb, so the work
+   surface below it is uninterrupted white. */
 .topbar {
   display: flex;
-  height: 3rem;
+  min-height: 3rem;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0 1.25rem;
-  color: var(--muted);
-  font-size: 0.75rem;
+  padding: 0 1rem;
+  background: var(--brand-deep);
+  color: #c6c6c6;
+  font-size: var(--fs-micro);
 }
 
 .breadcrumb {
@@ -439,18 +470,23 @@ button {
   margin: 0;
 }
 
+.breadcrumb__sep {
+  color: #6f6f6f;
+}
+
 .breadcrumb__current {
-  color: var(--text);
-  font-weight: 500;
+  color: #ffffff;
+  font-weight: 400;
 }
 
 .topbar__date {
+  color: #c6c6c6;
   font-variant-numeric: tabular-nums;
 }
 
 .site-footer {
-  padding: 0.75rem 1.5rem;
-  border-top: 1px solid var(--rule);
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: var(--fs-micro);
 }
@@ -461,21 +497,22 @@ button {
 
 /* Buttons and controls */
 
-/* One filled action per screen, in the brand's deep green, cut as a full pill.
-   The quiet variant is a white pill with a hairline. */
+/* Carbon's primary button: a solid Blue 60 field, square, 40px tall, regular
+   weight. One per screen. The quiet variant is the tertiary button: a blue
+   hairline on the page ground that fills with Blue 10 on hover. */
 .button {
   display: inline-flex;
+  min-height: 2.5rem;
   align-items: center;
   justify-content: center;
-  min-height: 2.25rem;
   padding: 0 1rem;
   border: 1px solid var(--accent);
-  border-radius: var(--radius-chip);
   background: var(--accent);
   color: #ffffff;
   font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -484,24 +521,24 @@ button {
 
 .button:hover {
   background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #ffffff;
 }
 
+.button:active {
+  background: #002d9c;
+  border-color: #002d9c;
+}
+
 .button--quiet {
-  border-color: var(--control);
-  background: var(--surface);
-  color: var(--text);
+  background: transparent;
+  color: var(--accent);
 }
 
 .button--quiet:hover {
-  border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
-.button--quiet:hover {
-  background: var(--raised);
-  color: var(--text);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .button--danger {
@@ -1243,5 +1280,72 @@ td.num {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* On a phone nothing is smaller than a thumb. The visual size can stay, but
+   the hit area reaches 44px, which is the smallest reliable target. */
+@media (max-width: 48rem) {
+  .button,
+  .tab-button,
+  .pagination button,
+  .filters__actions button,
+  .form-actions button,
+  .sign-out,
+  .nav-list a,
+  .icon-button,
+  .auth-button {
+    min-height: 2.75rem;
+  }
+
+  .icon-button {
+    min-width: 2.75rem;
+  }
+
+  .nav-list a {
+    padding-inline: 0.75rem;
+  }
+
+  /* Filter and form controls carry their own height, so raise them here too. */
+  .filters input,
+  .filters select,
+  .field input,
+  .field select,
+  .field textarea,
+  .form-grid input,
+  .form-grid select,
+  .form-grid textarea {
+    min-height: 2.75rem;
+  }
+
+  /* A row action is a link, not a block, so its hit area grows around it
+     without turning the row into a stack of buttons. */
+  td .actions a,
+  td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+  }
+
+  /* The wordmark and the skip link are links too. */
+  .brand,
+  .mobile-brand,
+  .skip-link {
+    min-height: 2.75rem;
+  }
+
+  .brand {
+    align-items: center;
+  }
+
+  /* Inline text actions ("View", "View all", "All matches") keep their text
+     size and gain a thumb-sized hit area, so a row action never becomes a
+     stack of buttons. */
+  .button--link,
+  .panel-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 }

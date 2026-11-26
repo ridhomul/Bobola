@@ -45,6 +45,19 @@ describe('App', () => {
     expect(compiled.querySelector('.skip-link')?.getAttribute('href')).toBe('#main-content');
   });
 
+  it('closes the phone drawer with Escape', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const app = fixture.componentInstance;
+    app.toggleMenu();
+    expect(app.menuOpen()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(app.menuOpen()).toBe(false);
+  });
+
   it('shows a player account only the areas it can use', async () => {
     const clerk = TestBed.inject(ClerkService) as unknown as FakeClerkService;
     clerk.role.set('player');

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -155,6 +162,15 @@ export class App {
   }
 
   closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  /**
+   * On a phone the drawer covers the page, so Escape must close it the way it
+   * closes any other overlay. Clearing an already-closed drawer is a no-op.
+   */
+  @HostListener('document:keydown.escape')
+  closeMenuOnEscape(): void {
     this.menuOpen.set(false);
   }
 
