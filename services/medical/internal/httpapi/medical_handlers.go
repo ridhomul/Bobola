@@ -21,23 +21,25 @@ type medicalRequest struct {
 	PlayerID             string  `json:"player_id"`
 	InjuryType           string  `json:"injury_type"`
 	InjuryDate           string  `json:"injury_date"`
-	Diagnosis            string  `json:"diagnosis"`
+	Diagnosis            *string `json:"diagnosis"`
 	RehabilitationStatus string  `json:"rehabilitation_status"`
 	RecoveryStatus       string  `json:"recovery_status"`
 	AvailabilityStatus   string  `json:"availability_status"`
 	MedicalNotes         *string `json:"medical_notes,omitempty"`
+	Source               string  `json:"source,omitempty"`
 }
 
 type medicalResponse struct {
 	ID                   string  `json:"id"`
 	PlayerID             string  `json:"player_id"`
 	InjuryType           string  `json:"injury_type"`
-	InjuryDate           string  `json:"injury_date"`
-	Diagnosis            string  `json:"diagnosis"`
-	RehabilitationStatus string  `json:"rehabilitation_status"`
-	RecoveryStatus       string  `json:"recovery_status"`
+	InjuryDate           *string `json:"injury_date"`
+	Diagnosis            *string `json:"diagnosis"`
+	RehabilitationStatus *string `json:"rehabilitation_status"`
+	RecoveryStatus       *string `json:"recovery_status"`
 	AvailabilityStatus   string  `json:"availability_status"`
 	MedicalNotes         *string `json:"medical_notes,omitempty"`
+	Source               string  `json:"source"`
 	CreatedAt            string  `json:"created_at"`
 	UpdatedAt            string  `json:"updated_at"`
 }
@@ -50,27 +52,42 @@ type medicalListResponse struct {
 }
 
 func newMedicalResponse(m medical.MedicalRecord) medicalResponse {
-	return medicalResponse{
-		ID:                   m.ID.String(),
-		PlayerID:             m.PlayerID.String(),
-		InjuryType:           m.InjuryType,
-		InjuryDate:           m.InjuryDate.Format("2006-01-02"),
-		Diagnosis:            m.Diagnosis,
-		RehabilitationStatus: string(m.RehabilitationStatus),
-		RecoveryStatus:       string(m.RecoveryStatus),
-		AvailabilityStatus:   string(m.AvailabilityStatus),
-		MedicalNotes:         m.MedicalNotes,
-		CreatedAt:            m.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:            m.UpdatedAt.UTC().Format(time.RFC3339),
+	resp := medicalResponse{
+		ID:                 m.ID.String(),
+		PlayerID:           m.PlayerID.String(),
+		InjuryType:         m.InjuryType,
+		Diagnosis:          m.Diagnosis,
+		AvailabilityStatus: string(m.AvailabilityStatus),
+		MedicalNotes:       m.MedicalNotes,
+		Source:             string(m.Source),
+		CreatedAt:          m.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:          m.UpdatedAt.UTC().Format(time.RFC3339),
 	}
+
+	// A provider record has no clinical detail, so these stay NULL in the JSON
+	// rather than being rendered as an empty string or a zero date.
+	if m.InjuryDate != nil {
+		date := m.InjuryDate.Format("2006-01-02")
+		resp.InjuryDate = &date
+	}
+	if m.RehabilitationStatus != nil {
+		status := string(*m.RehabilitationStatus)
+		resp.RehabilitationStatus = &status
+	}
+	if m.RecoveryStatus != nil {
+		status := string(*m.RecoveryStatus)
+		resp.RecoveryStatus = &status
+	}
+
+	return resp
 }
 
 type medicalSummaryResponse struct {
-	ID                 string `json:"id"`
-	PlayerID           string `json:"player_id"`
-	AvailabilityStatus string `json:"availability_status"`
-	RecoveryStatus     string `json:"recovery_status"`
-	UpdatedAt          string `json:"updated_at"`
+	ID                 string  `json:"id"`
+	PlayerID           string  `json:"player_id"`
+	AvailabilityStatus string  `json:"availability_status"`
+	RecoveryStatus     *string `json:"recovery_status"`
+	UpdatedAt          string  `json:"updated_at"`
 }
 
 type medicalSummaryListResponse struct {
@@ -81,13 +98,17 @@ type medicalSummaryListResponse struct {
 }
 
 func newMedicalSummaryResponse(m medical.MedicalRecord) medicalSummaryResponse {
-	return medicalSummaryResponse{
+	resp := medicalSummaryResponse{
 		ID:                 m.ID.String(),
 		PlayerID:           m.PlayerID.String(),
 		AvailabilityStatus: string(m.AvailabilityStatus),
-		RecoveryStatus:     string(m.RecoveryStatus),
 		UpdatedAt:          m.UpdatedAt.UTC().Format(time.RFC3339),
 	}
+	if m.RecoveryStatus != nil {
+		status := string(*m.RecoveryStatus)
+		resp.RecoveryStatus = &status
+	}
+	return resp
 }
 
 func (s *Server) handleCreateMedicalRecord(w http.ResponseWriter, r *http.Request) {
@@ -118,15 +139,13 @@ func (s *Server) handleCreateMedicalRecord(w http.ResponseWriter, r *http.Reques
 		validationFields = append(validationFields, errorDetail{Field: "player_id", Reason: "invalid_format"})
 	}
 
-	var parsedDate time.Time
-	if req.InjuryDate == "" {
-		validationFields = append(validationFields, errorDetail{Field: "injury_date", Reason: "required"})
-	} else {
+	var parsedDate *time.Time
+	if req.InjuryDate != "" {
 		d, err := time.Parse("2006-01-02", req.InjuryDate)
 		if err != nil {
 			validationFields = append(validationFields, errorDetail{Field: "injury_date", Reason: "invalid_format"})
 		} else {
-			parsedDate = d
+			parsedDate = &d
 		}
 	}
 
@@ -135,10 +154,11 @@ func (s *Server) handleCreateMedicalRecord(w http.ResponseWriter, r *http.Reques
 		InjuryType:           req.InjuryType,
 		InjuryDate:           parsedDate,
 		Diagnosis:            req.Diagnosis,
-		RehabilitationStatus: medical.RehabilitationStatus(req.RehabilitationStatus),
-		RecoveryStatus:       medical.RecoveryStatus(req.RecoveryStatus),
+		RehabilitationStatus: optionalRehab(req.RehabilitationStatus),
+		RecoveryStatus:       optionalRecovery(req.RecoveryStatus),
 		AvailabilityStatus:   medical.AvailabilityStatus(req.AvailabilityStatus),
 		MedicalNotes:         req.MedicalNotes,
+		Source:               medical.Source(req.Source),
 	}
 
 	if err := input.Validate(time.Now().UTC()); err != nil {
@@ -288,15 +308,13 @@ func (s *Server) handleUpdateMedicalRecord(w http.ResponseWriter, r *http.Reques
 	}
 
 	var validationFields []errorDetail
-	var parsedDate time.Time
-	if req.InjuryDate == "" {
-		validationFields = append(validationFields, errorDetail{Field: "injury_date", Reason: "required"})
-	} else {
+	var parsedDate *time.Time
+	if req.InjuryDate != "" {
 		d, err := time.Parse("2006-01-02", req.InjuryDate)
 		if err != nil {
 			validationFields = append(validationFields, errorDetail{Field: "injury_date", Reason: "invalid_format"})
 		} else {
-			parsedDate = d
+			parsedDate = &d
 		}
 	}
 
@@ -304,8 +322,8 @@ func (s *Server) handleUpdateMedicalRecord(w http.ResponseWriter, r *http.Reques
 		InjuryType:           req.InjuryType,
 		InjuryDate:           parsedDate,
 		Diagnosis:            req.Diagnosis,
-		RehabilitationStatus: medical.RehabilitationStatus(req.RehabilitationStatus),
-		RecoveryStatus:       medical.RecoveryStatus(req.RecoveryStatus),
+		RehabilitationStatus: optionalRehab(req.RehabilitationStatus),
+		RecoveryStatus:       optionalRecovery(req.RecoveryStatus),
 		AvailabilityStatus:   medical.AvailabilityStatus(req.AvailabilityStatus),
 		MedicalNotes:         req.MedicalNotes,
 	}
@@ -539,4 +557,23 @@ func parseMedicalListFilter(r *http.Request) (medical.ListFilter, []errorDetail)
 	}
 
 	return filter, details
+}
+
+// optionalRehab converts an absent JSON status to nil. A provider record has no
+// rehabilitation stage, and an empty string must not be mistaken for one.
+func optionalRehab(raw string) *medical.RehabilitationStatus {
+	if raw == "" {
+		return nil
+	}
+	status := medical.RehabilitationStatus(raw)
+	return &status
+}
+
+// optionalRecovery converts an absent JSON status to nil.
+func optionalRecovery(raw string) *medical.RecoveryStatus {
+	if raw == "" {
+		return nil
+	}
+	status := medical.RecoveryStatus(raw)
+	return &status
 }

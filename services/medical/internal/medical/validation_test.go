@@ -12,14 +12,26 @@ func stringPtr(s string) *string {
 	return &s
 }
 
+func timePtr(t time.Time) *time.Time {
+	return &t
+}
+
+func rehabPtr(s RehabilitationStatus) *RehabilitationStatus {
+	return &s
+}
+
+func recoveryPtr(s RecoveryStatus) *RecoveryStatus {
+	return &s
+}
+
 func validTestInput() Input {
 	return Input{
 		PlayerID:             uuid.New(),
 		InjuryType:           "Hamstring Strain",
-		InjuryDate:           time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC),
-		Diagnosis:            "Grade 1 hamstring strain suffered during training",
-		RehabilitationStatus: RehabInProgress,
-		RecoveryStatus:       RecoveryRecovering,
+		InjuryDate:           timePtr(time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)),
+		Diagnosis:            stringPtr("Grade 1 hamstring strain suffered during training"),
+		RehabilitationStatus: rehabPtr(RehabInProgress),
+		RecoveryStatus:       recoveryPtr(RecoveryRecovering),
 		AvailabilityStatus:   AvailabilityDoubtful,
 		MedicalNotes:         stringPtr("Expected recovery time: 2-3 weeks with daily physical therapy."),
 	}
@@ -114,8 +126,8 @@ func TestValidation_EnumStatuses(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			input := validTestInput()
-			input.RehabilitationStatus = tt.rehab
-			input.RecoveryStatus = tt.recovery
+			input.RehabilitationStatus = rehabPtr(tt.rehab)
+			input.RecoveryStatus = recoveryPtr(tt.recovery)
 			input.AvailabilityStatus = tt.availability
 
 			err := input.Validate(now)
@@ -140,7 +152,7 @@ func TestValidation_EnumStatuses(t *testing.T) {
 func TestValidation_FutureDate(t *testing.T) {
 	now := time.Date(2026, 2, 15, 0, 0, 0, 0, time.UTC)
 	input := validTestInput()
-	input.InjuryDate = time.Date(2026, 2, 16, 0, 0, 0, 0, time.UTC)
+	input.InjuryDate = timePtr(time.Date(2026, 2, 16, 0, 0, 0, 0, time.UTC))
 
 	err := input.Validate(now)
 	if err == nil {
@@ -178,7 +190,7 @@ func TestValidation_StringLengths(t *testing.T) {
 
 	t.Run("diagnosis too long", func(t *testing.T) {
 		input := validTestInput()
-		input.Diagnosis = strings.Repeat("B", 501)
+		input.Diagnosis = stringPtr(strings.Repeat("B", 501))
 		err := input.Validate(now)
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -202,4 +214,109 @@ func TestValidation_StringLengths(t *testing.T) {
 			t.Errorf("got %+v", valErr.Fields)
 		}
 	})
+}
+
+// A provider record carries only what a licensed injuries feed asserts: who was
+// sidelined and what type of absence it was. It has no injury date, diagnosis,
+// rehabilitation stage, or recovery status, and must be accepted without them.
+func TestValidation_ProviderRecordNeedsNoClinicalFields(t *testing.T) {
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+	input := Input{
+		PlayerID:           uuid.New(),
+		InjuryType:         "Hamstring Injury",
+		AvailabilityStatus: AvailabilityUnavailable,
+		Source:             SourceProvider,
+	}
+
+	if err := input.Validate(now); err != nil {
+		t.Fatalf("expected provider record to validate, got %v", err)
+	}
+
+	record := input.ToMedicalRecord(uuid.New(), now)
+	if record.InjuryDate != nil {
+		t.Errorf("provider record should have no injury_date, got %v", record.InjuryDate)
+	}
+	if record.Diagnosis != nil {
+		t.Errorf("provider record should have no diagnosis, got %v", record.Diagnosis)
+	}
+	if record.Source != SourceProvider {
+		t.Errorf("record.Source = %q, want provider", record.Source)
+	}
+}
+
+// A provider record must never carry a rehabilitation or recovery status. The
+// feed does not publish them, so accepting a value here would let an invented
+// status masquerade as provider data.
+func TestValidation_ProviderRecordRejectsClinicalStatuses(t *testing.T) {
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+	input := Input{
+		PlayerID:             uuid.New(),
+		InjuryType:           "Hamstring Injury",
+		AvailabilityStatus:   AvailabilityUnavailable,
+		RehabilitationStatus: rehabPtr(RehabInProgress),
+		RecoveryStatus:       recoveryPtr(RecoveryDiagnosed),
+		Source:               SourceProvider,
+	}
+
+	err := input.Validate(now)
+	if err == nil {
+		t.Fatal("expected provider record with clinical statuses to fail")
+	}
+
+	valErr := err.(*ValidationError)
+	want := map[string]string{
+		"rehabilitation_status": "not_permitted_for_provider",
+		"recovery_status":       "not_permitted_for_provider",
+	}
+	for _, f := range valErr.Fields {
+		if reason, ok := want[f.Field]; ok && f.Reason == reason {
+			delete(want, f.Field)
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("missing expected failures %v, got %+v", want, valErr.Fields)
+	}
+}
+
+// A club record still requires every clinical field. ADR-0020 relaxes the schema
+// for provider rows only; it must not weaken club validation.
+func TestValidation_ClubRecordStillRequiresClinicalFields(t *testing.T) {
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+	input := Input{
+		PlayerID:           uuid.New(),
+		InjuryType:         "Hamstring Injury",
+		AvailabilityStatus: AvailabilityUnavailable,
+	}
+
+	err := input.Validate(now)
+	if err == nil {
+		t.Fatal("expected club record without clinical fields to fail")
+	}
+
+	valErr := err.(*ValidationError)
+	found := map[string]bool{}
+	for _, f := range valErr.Fields {
+		if f.Reason == "required" {
+			found[f.Field] = true
+		}
+	}
+	for _, field := range []string{"injury_date", "diagnosis", "rehabilitation_status", "recovery_status"} {
+		if !found[field] {
+			t.Errorf("expected %q to be required for a club record", field)
+		}
+	}
+}
+
+func TestValidation_RejectsUnknownSource(t *testing.T) {
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	input := validTestInput()
+	input.Source = "scraped_from_news"
+
+	err := input.Validate(now)
+	if err == nil {
+		t.Fatal("expected unknown source to fail")
+	}
 }

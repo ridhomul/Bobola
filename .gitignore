@@ -38,3 +38,9 @@ deploy/last-deployment.txt
 
 # Scan reports retrieved by the deploy stage
 scan/
+
+# Player import previews (contain real personal data; never commit)
+tools/import/players/*.json
+!tools/import/players/package.json
+tools/import/players/*.csv
+tools/import/players/out/

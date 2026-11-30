@@ -77,8 +77,10 @@ The first start creates the five service databases and roles from
 It runs only when the PostgreSQL volume is empty. See
 [deploy/README.md](deploy/README.md) for logs, reset, and troubleshooting.
 
-Use synthetic data only. Do not put real club, medical, contract, or personal
-data in the local stack.
+Use synthetic data only in the local stack. Do not put real club, medical,
+contract, or personal data in it. Real player identity data is permitted in
+staging and production per
+[ADR-0018](docs/adr/0018-real-player-data-import-and-demo.md).
 
 ## Checks
 

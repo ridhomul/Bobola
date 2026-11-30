@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,7 +14,7 @@ import (
 
 const medicalColumns = `id::text, player_id::text, injury_type, injury_date,
 	diagnosis, rehabilitation_status, recovery_status, availability_status,
-	medical_notes, created_at, updated_at`
+	medical_notes, source, created_at, updated_at`
 
 // PostgresRepository reads and writes medical records in PostgreSQL.
 type PostgresRepository struct {
@@ -48,21 +49,22 @@ func (r *PostgresRepository) Create(ctx context.Context, m MedicalRecord) (Medic
 		`INSERT INTO medical_records (
 			id, player_id, injury_type, injury_date,
 			diagnosis, rehabilitation_status, recovery_status, availability_status,
-			medical_notes, created_at, updated_at
+			medical_notes, source, created_at, updated_at
 		) VALUES (
 			$1, $2, $3, $4,
 			$5, $6, $7, $8,
-			$9, $10, $11
+			$9, $10, $11, $12
 		) RETURNING `+medicalColumns,
 		m.ID.String(),
 		m.PlayerID.String(),
 		m.InjuryType,
-		dateOnly(m.InjuryDate),
-		m.Diagnosis,
-		string(m.RehabilitationStatus),
-		string(m.RecoveryStatus),
+		nullableDate(m.InjuryDate),
+		nullableString(m.Diagnosis),
+		nullableStatus(m.RehabilitationStatus),
+		nullableStatus(m.RecoveryStatus),
 		string(m.AvailabilityStatus),
 		m.MedicalNotes,
+		string(m.Source),
 		m.CreatedAt,
 		m.UpdatedAt,
 	)
@@ -90,10 +92,10 @@ func (r *PostgresRepository) Update(ctx context.Context, m MedicalRecord) (Medic
 		RETURNING `+medicalColumns,
 		m.ID.String(),
 		m.InjuryType,
-		dateOnly(m.InjuryDate),
-		m.Diagnosis,
-		string(m.RehabilitationStatus),
-		string(m.RecoveryStatus),
+		nullableDate(m.InjuryDate),
+		nullableString(m.Diagnosis),
+		nullableStatus(m.RehabilitationStatus),
+		nullableStatus(m.RecoveryStatus),
 		string(m.AvailabilityStatus),
 		m.MedicalNotes,
 	)
@@ -186,9 +188,12 @@ func scanMedicalRecord(scanner pgx.Row) (MedicalRecord, error) {
 	var (
 		idRaw       string
 		playerIDRaw string
-		rehabRaw    string
-		recoveryRaw string
+		injuryDate  *time.Time
+		diagnosis   *string
+		rehabRaw    *string
+		recoveryRaw *string
 		availRaw    string
+		sourceRaw   string
 		m           MedicalRecord
 	)
 
@@ -196,12 +201,13 @@ func scanMedicalRecord(scanner pgx.Row) (MedicalRecord, error) {
 		&idRaw,
 		&playerIDRaw,
 		&m.InjuryType,
-		&m.InjuryDate,
-		&m.Diagnosis,
+		&injuryDate,
+		&diagnosis,
 		&rehabRaw,
 		&recoveryRaw,
 		&availRaw,
 		&m.MedicalNotes,
+		&sourceRaw,
 		&m.CreatedAt,
 		&m.UpdatedAt,
 	)
@@ -221,11 +227,46 @@ func scanMedicalRecord(scanner pgx.Row) (MedicalRecord, error) {
 	}
 	m.PlayerID = playerID
 
-	m.RehabilitationStatus = RehabilitationStatus(rehabRaw)
-	m.RecoveryStatus = RecoveryStatus(recoveryRaw)
+	m.InjuryDate = injuryDate
+	m.Diagnosis = diagnosis
+	if rehabRaw != nil {
+		status := RehabilitationStatus(*rehabRaw)
+		m.RehabilitationStatus = &status
+	}
+	if recoveryRaw != nil {
+		status := RecoveryStatus(*recoveryRaw)
+		m.RecoveryStatus = &status
+	}
 	m.AvailabilityStatus = AvailabilityStatus(availRaw)
+	m.Source = Source(sourceRaw)
 
 	return m, nil
+}
+
+// nullableDate converts an optional injury date for the driver. A provider
+// record has no date, so NULL is meaningful here and must not become the zero
+// time, which PostgreSQL would store as a real date in year 1.
+func nullableDate(value *time.Time) any {
+	if value == nil {
+		return nil
+	}
+	return dateOnly(*value)
+}
+
+// nullableString passes an optional text field through unchanged.
+func nullableString(value *string) any {
+	if value == nil {
+		return nil
+	}
+	return *value
+}
+
+// nullableStatus passes an optional status enum through as text.
+func nullableStatus[T ~string](value *T) any {
+	if value == nil {
+		return nil
+	}
+	return string(*value)
 }
 
 func buildOrderClause(sort string) string {

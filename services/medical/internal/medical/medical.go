@@ -69,17 +69,43 @@ func (s AvailabilityStatus) Valid() bool {
 	}
 }
 
+// Source records where a medical record came from. Club records are entered by
+// staff and must carry full clinical detail; provider records come from a
+// licensed injuries feed and carry only what that feed asserts. See ADR-0020.
+type Source string
+
+const (
+	SourceClub     Source = "club"
+	SourceProvider Source = "provider"
+)
+
+// Valid reports whether the source is approved.
+func (s Source) Valid() bool {
+	switch s {
+	case SourceClub, SourceProvider:
+		return true
+	default:
+		return false
+	}
+}
+
 // MedicalRecord represents a player's clinical injury and recovery entry.
+//
+// The nullable fields are populated only for club records. A provider record
+// knows who was sidelined and what type of absence it was, but has no injury
+// date, diagnosis, rehabilitation stage, or recovery status, because the feed
+// does not publish them.
 type MedicalRecord struct {
 	ID                   uuid.UUID
 	PlayerID             uuid.UUID
 	InjuryType           string
-	InjuryDate           time.Time
-	Diagnosis            string
-	RehabilitationStatus RehabilitationStatus
-	RecoveryStatus       RecoveryStatus
+	InjuryDate           *time.Time
+	Diagnosis            *string
+	RehabilitationStatus *RehabilitationStatus
+	RecoveryStatus       *RecoveryStatus
 	AvailabilityStatus   AvailabilityStatus
 	MedicalNotes         *string
+	Source               Source
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 }

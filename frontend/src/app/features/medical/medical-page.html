@@ -128,7 +128,7 @@
             </div>
             <div class="stat-box">
               <span class="label">Injury Date</span>
-              <span class="val">{{ sel.injury_date }}</span>
+              <span class="val">{{ sel.injury_date ?? missingValue }}</span>
             </div>
           }
           <div class="stat-box">
@@ -155,8 +155,8 @@
             <span class="label">Recovery Status</span>
             <span class="val">
               <app-status-badge
-                [label]="formatStatus(sel.recovery_status)"
-                [tone]="recoveryTone(sel.recovery_status)"
+                [label]="formatStatus(sel.recovery_status ?? missingValue)"
+                [tone]="recoveryTone(sel.recovery_status ?? 'diagnosed')"
               />
             </span>
           </div>
@@ -239,8 +239,8 @@
                   }
                   <td>
                     <app-status-badge
-                      [label]="formatStatus(item.recovery_status)"
-                      [tone]="recoveryTone(item.recovery_status)"
+                      [label]="formatStatus(item.recovery_status ?? missingValue)"
+                      [tone]="recoveryTone(item.recovery_status ?? 'diagnosed')"
                     />
                   </td>
                   <td class="actions">

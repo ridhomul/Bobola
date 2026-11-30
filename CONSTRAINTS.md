@@ -16,7 +16,11 @@ approved; those stay `[VERIFY]`.
     success without doing the work.
 -   No skipped or deleted tests without a reason in the commit message.
 -   No secrets, tokens, keys, passwords, or real club, medical, or contract data
-    in source, fixtures, tests, logs, screenshots, or commits.
+    in source, fixtures, tests, logs, screenshots, or commits. Real player
+    identity data is permitted in staging and production only, per
+    [ADR-0018](docs/adr/0018-real-player-data-import-and-demo.md); it is never
+    committed, seeded, or used in tests, and the local development stack stays
+    synthetic.
 -   Backend authorization is deny-by-default. Medical and contract data are
     reachable only through explicitly permitted, audited paths.
 -   This file does not get weakened to make a change pass. Lowering a threshold,
