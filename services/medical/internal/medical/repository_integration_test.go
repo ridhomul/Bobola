@@ -47,11 +47,12 @@ func TestPostgresRepositoryLifecycle(t *testing.T) {
 		ID:                   id,
 		PlayerID:             playerID,
 		InjuryType:           "Synthetic Integration Strain",
-		InjuryDate:           time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC),
-		Diagnosis:            "Synthetic diagnosis for integration testing",
-		RehabilitationStatus: RehabInProgress,
-		RecoveryStatus:       RecoveryRecovering,
+		InjuryDate:           datePtr(time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC)),
+		Diagnosis:            textPtr("Synthetic diagnosis for integration testing"),
+		RehabilitationStatus: rehabStatusPtr(RehabInProgress),
+		RecoveryStatus:       recoveryStatusPtr(RecoveryRecovering),
 		AvailabilityStatus:   AvailabilityDoubtful,
+		Source:               SourceClub,
 		MedicalNotes:         &notes,
 		CreatedAt:            now,
 		UpdatedAt:            now,
@@ -68,8 +69,8 @@ func TestPostgresRepositoryLifecycle(t *testing.T) {
 	if created.ID != id {
 		t.Errorf("id = %s, want %s", created.ID, id)
 	}
-	if created.RehabilitationStatus != RehabInProgress {
-		t.Errorf("rehabilitation_status = %q, want %q", created.RehabilitationStatus, RehabInProgress)
+	if created.RehabilitationStatus == nil || *created.RehabilitationStatus != RehabInProgress {
+		t.Errorf("rehabilitation_status = %v, want %q", created.RehabilitationStatus, RehabInProgress)
 	}
 
 	found, err := repository.GetByID(ctx, id)
@@ -95,8 +96,8 @@ func TestPostgresRepositoryLifecycle(t *testing.T) {
 	}
 
 	updatedNotes := "Synthetic updated integration note."
-	found.RehabilitationStatus = RehabCompleted
-	found.RecoveryStatus = RecoveryFullyRecovered
+	found.RehabilitationStatus = rehabStatusPtr(RehabCompleted)
+	found.RecoveryStatus = recoveryStatusPtr(RecoveryFullyRecovered)
 	found.AvailabilityStatus = AvailabilityAvailable
 	found.MedicalNotes = &updatedNotes
 
@@ -104,10 +105,18 @@ func TestPostgresRepositoryLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update medical record: %v", err)
 	}
-	if updated.RehabilitationStatus != RehabCompleted {
-		t.Errorf("rehabilitation_status = %q, want %q", updated.RehabilitationStatus, RehabCompleted)
+	if updated.RehabilitationStatus == nil || *updated.RehabilitationStatus != RehabCompleted {
+		t.Errorf("rehabilitation_status = %v, want %q", updated.RehabilitationStatus, RehabCompleted)
 	}
 	if updated.MedicalNotes == nil || *updated.MedicalNotes != updatedNotes {
 		t.Errorf("medical_notes = %v, want %q", updated.MedicalNotes, updatedNotes)
 	}
 }
+
+func datePtr(t time.Time) *time.Time { return &t }
+
+func textPtr(s string) *string { return &s }
+
+func rehabStatusPtr(s RehabilitationStatus) *RehabilitationStatus { return &s }
+
+func recoveryStatusPtr(s RecoveryStatus) *RecoveryStatus { return &s }

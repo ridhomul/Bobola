@@ -1,0 +1,13 @@
+{
+  "name": "@fcos/import-players",
+  "private": true,
+  "type": "module",
+  "description": "Import real player profiles into the Football Club OS Player service",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "selftest": "node main.mjs --selftest"
+  }
+}

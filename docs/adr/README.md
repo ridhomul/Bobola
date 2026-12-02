@@ -22,3 +22,5 @@ reopened silently: change it with a new ADR that supersedes it.
 | [0015](0015-m3-rbac-summaries.md) | Accepted | Own-contract summary, medical-summary fields, and own-record 403 behavior |
 | [0016](0016-m5-production-isolation.md) | Accepted | Staging and production as separate Compose projects on one host |
 | [0017](0017-falco-runtime-security.md) | Accepted | Falco runtime security container with modern eBPF driver |
+| [0018](0018-real-player-data-import-and-demo.md) | Accepted | Real player data in staging and production via a reviewed squad import |
+| [0020](0020-provider-sourced-medical-records.md) | Accepted | Provider-sourced medical rows carry only the facts the provider asserts |

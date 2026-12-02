@@ -4,16 +4,24 @@ export type RecoveryStatus = 'diagnosed' | 'under_treatment' | 'recovering' | 'f
 
 export type AvailabilityStatus = 'available' | 'doubtful' | 'unavailable';
 
+/**
+ * Where a medical record came from. Club records are entered by staff and carry
+ * full clinical detail. Provider records come from a licensed injuries feed and
+ * carry only what that feed asserts. See ADR-0020.
+ */
+export type MedicalSource = 'club' | 'provider';
+
 export interface MedicalRecord {
   id: string;
   player_id: string;
   injury_type?: string;
-  injury_date?: string;
-  diagnosis?: string;
-  rehabilitation_status?: RehabilitationStatus;
-  recovery_status: RecoveryStatus;
+  injury_date?: string | null;
+  diagnosis?: string | null;
+  rehabilitation_status?: RehabilitationStatus | null;
+  recovery_status?: RecoveryStatus | null;
   availability_status: AvailabilityStatus;
   medical_notes?: string | null;
+  source?: MedicalSource;
   created_at?: string;
   updated_at: string;
 }

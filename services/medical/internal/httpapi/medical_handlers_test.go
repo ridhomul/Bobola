@@ -254,10 +254,10 @@ func TestHandleGetMedicalRecord_Success(t *testing.T) {
 					ID:                   id,
 					PlayerID:             playerID,
 					InjuryType:           "Knee Contusion",
-					InjuryDate:           time.Date(2026, 2, 5, 0, 0, 0, 0, time.UTC),
-					Diagnosis:            "Minor contusion",
-					RehabilitationStatus: medical.RehabCompleted,
-					RecoveryStatus:       medical.RecoveryFullyRecovered,
+					InjuryDate:           testTimePtr(time.Date(2026, 2, 5, 0, 0, 0, 0, time.UTC)),
+					Diagnosis:            testStrPtr("Minor contusion"),
+					RehabilitationStatus: testRehabPtr(medical.RehabCompleted),
+					RecoveryStatus:       testRecoveryPtr(medical.RecoveryFullyRecovered),
 					AvailabilityStatus:   medical.AvailabilityAvailable,
 					CreatedAt:            now,
 					UpdatedAt:            now,
@@ -317,10 +317,10 @@ func TestHandleUpdateMedicalRecord_Success(t *testing.T) {
 		ID:                   id,
 		PlayerID:             playerID,
 		InjuryType:           "Ankle Sprain",
-		InjuryDate:           time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC),
-		Diagnosis:            "Ligament stretch",
-		RehabilitationStatus: medical.RehabInProgress,
-		RecoveryStatus:       medical.RecoveryRecovering,
+		InjuryDate:           testTimePtr(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)),
+		Diagnosis:            testStrPtr("Ligament stretch"),
+		RehabilitationStatus: testRehabPtr(medical.RehabInProgress),
+		RecoveryStatus:       testRecoveryPtr(medical.RecoveryRecovering),
 		AvailabilityStatus:   medical.AvailabilityDoubtful,
 		CreatedAt:            now.Add(-24 * time.Hour),
 		UpdatedAt:            now.Add(-24 * time.Hour),
@@ -366,8 +366,8 @@ func TestHandleUpdateMedicalRecord_Success(t *testing.T) {
 	if resp.AvailabilityStatus != "available" {
 		t.Errorf("availability_status = %q, want 'available'", resp.AvailabilityStatus)
 	}
-	if resp.RehabilitationStatus != "completed" {
-		t.Errorf("rehabilitation_status = %q, want 'completed'", resp.RehabilitationStatus)
+	if resp.RehabilitationStatus == nil || *resp.RehabilitationStatus != "completed" {
+		t.Errorf("rehabilitation_status = %v, want 'completed'", resp.RehabilitationStatus)
 	}
 }
 
@@ -381,10 +381,10 @@ func TestHandleListMedicalRecords_Success(t *testing.T) {
 						ID:                   uuid.New(),
 						PlayerID:             playerID,
 						InjuryType:           "Hamstring Strain",
-						InjuryDate:           time.Date(2026, 2, 5, 0, 0, 0, 0, time.UTC),
-						Diagnosis:            "Grade 1",
-						RehabilitationStatus: medical.RehabInProgress,
-						RecoveryStatus:       medical.RecoveryRecovering,
+						InjuryDate:           testTimePtr(time.Date(2026, 2, 5, 0, 0, 0, 0, time.UTC)),
+						Diagnosis:            testStrPtr("Grade 1"),
+						RehabilitationStatus: testRehabPtr(medical.RehabInProgress),
+						RecoveryStatus:       testRecoveryPtr(medical.RecoveryRecovering),
 						AvailabilityStatus:   medical.AvailabilityDoubtful,
 						CreatedAt:            time.Now().UTC(),
 						UpdatedAt:            time.Now().UTC(),
@@ -432,3 +432,10 @@ func TestHandleListMedicalRecords_InvalidFilter(t *testing.T) {
 		t.Errorf("code = %q, want validation_error", env.Error.Code)
 	}
 }
+
+func testTimePtr(t time.Time) *time.Time { return &t }
+func testStrPtr(s string) *string        { return &s }
+func testRehabPtr(s medical.RehabilitationStatus) *medical.RehabilitationStatus {
+	return &s
+}
+func testRecoveryPtr(s medical.RecoveryStatus) *medical.RecoveryStatus { return &s }

@@ -16,10 +16,11 @@ RUN npm run build
 
 FROM nginx:1.30.7-alpine
 
-# Trivy blocks the build on HIGH and CRITICAL findings, so the Alpine packages
-# that carry known fixes are upgraded here rather than waiting for a newer
-# nginx tag to ship them.
-RUN apk upgrade --no-cache libxslt libxml2
+# Trivy blocks the build on HIGH and CRITICAL findings. A pinned Alpine base
+# accumulates fixable CVEs as the package repository moves, and naming packages
+# individually missed libxml2, busybox and openssl on different tags. Upgrade
+# everything instead of tracking which package is behind.
+RUN apk upgrade --no-cache
 
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf

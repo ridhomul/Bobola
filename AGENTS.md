@@ -457,7 +457,9 @@ Security requirements apply to every layer, not only the UI.
 -   Keep audit records protected against unauthorized modification.
 -   Do not log passwords, access tokens, private keys, medical notes,
     salary, or unnecessary personal data.
--   Use synthetic data for development, testing, and demos.
+-   Use synthetic data for development, testing, and demos. Real player
+    identity data is permitted in staging and production only, under
+    `docs/adr/0018-real-player-data-import-and-demo.md`.
 
 When a permission is unclear, deny access until the product owner
 confirms the policy.

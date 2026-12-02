@@ -219,7 +219,7 @@ export class MedicalPage implements OnInit {
       injury_date: rec.injury_date ?? '',
       diagnosis: rec.diagnosis ?? '',
       rehabilitation_status: rec.rehabilitation_status ?? 'not_started',
-      recovery_status: rec.recovery_status,
+      recovery_status: rec.recovery_status ?? 'diagnosed',
       availability_status: rec.availability_status,
       medical_notes: rec.medical_notes ?? '',
     });

@@ -25,21 +25,38 @@ func (e *ValidationError) Error() string {
 }
 
 // Input contains the mutable fields for creating or updating a MedicalRecord.
+//
+// Source decides which fields are required. A club record must carry every
+// clinical field; a provider record must omit the ones the feed cannot supply.
+// See ADR-0020.
 type Input struct {
 	PlayerID             uuid.UUID
 	InjuryType           string
-	InjuryDate           time.Time
-	Diagnosis            string
-	RehabilitationStatus RehabilitationStatus
-	RecoveryStatus       RecoveryStatus
+	InjuryDate           *time.Time
+	Diagnosis            *string
+	RehabilitationStatus *RehabilitationStatus
+	RecoveryStatus       *RecoveryStatus
 	AvailabilityStatus   AvailabilityStatus
 	MedicalNotes         *string
+	Source               Source
 }
 
 // Normalize trims whitespace and normalizes empty optional fields.
 func (in Input) Normalize() Input {
 	in.InjuryType = strings.TrimSpace(in.InjuryType)
-	in.Diagnosis = strings.TrimSpace(in.Diagnosis)
+
+	if in.Diagnosis != nil {
+		diagnosis := strings.TrimSpace(*in.Diagnosis)
+		if diagnosis == "" {
+			in.Diagnosis = nil
+		} else {
+			in.Diagnosis = &diagnosis
+		}
+	}
+
+	if in.Source == "" {
+		in.Source = SourceClub
+	}
 
 	if in.MedicalNotes != nil {
 		notes := strings.TrimSpace(*in.MedicalNotes)
@@ -78,12 +95,28 @@ func (in Input) Validate(now time.Time) error {
 	}
 
 	validateText("injury_type", in.InjuryType, 1, 100)
-	validateText("diagnosis", in.Diagnosis, 1, 500)
 
-	if in.InjuryDate.IsZero() {
-		add("injury_date", "required")
+	if !in.Source.Valid() {
+		add("source", "invalid_value")
+	}
+
+	club := in.Source == SourceClub
+
+	// Diagnosis is optional for a provider record and required for a club record.
+	if in.Diagnosis == nil {
+		if club {
+			add("diagnosis", "required")
+		}
 	} else {
-		date := dateOnly(in.InjuryDate)
+		validateText("diagnosis", *in.Diagnosis, 1, 500)
+	}
+
+	if in.InjuryDate == nil {
+		if club {
+			add("injury_date", "required")
+		}
+	} else {
+		date := dateOnly(*in.InjuryDate)
 		if date.Before(time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)) {
 			add("injury_date", "out_of_range")
 		}
@@ -92,16 +125,26 @@ func (in Input) Validate(now time.Time) error {
 		}
 	}
 
-	if in.RehabilitationStatus == "" {
-		add("rehabilitation_status", "required")
+	if in.RehabilitationStatus == nil {
+		if club {
+			add("rehabilitation_status", "required")
+		}
 	} else if !in.RehabilitationStatus.Valid() {
 		add("rehabilitation_status", "invalid_status")
+	} else if !club {
+		// A provider feed never asserts a rehabilitation stage, so accepting one
+		// here would let an invented value masquerade as provider data.
+		add("rehabilitation_status", "not_permitted_for_provider")
 	}
 
-	if in.RecoveryStatus == "" {
-		add("recovery_status", "required")
+	if in.RecoveryStatus == nil {
+		if club {
+			add("recovery_status", "required")
+		}
 	} else if !in.RecoveryStatus.Valid() {
 		add("recovery_status", "invalid_status")
+	} else if !club {
+		add("recovery_status", "not_permitted_for_provider")
 	}
 
 	if in.AvailabilityStatus == "" {
@@ -124,16 +167,23 @@ func (in Input) Validate(now time.Time) error {
 
 // ToMedicalRecord converts valid Input to a MedicalRecord entity with timestamp metadata.
 func (in Input) ToMedicalRecord(id uuid.UUID, now time.Time) MedicalRecord {
+	var injuryDate *time.Time
+	if in.InjuryDate != nil {
+		date := dateOnly(*in.InjuryDate)
+		injuryDate = &date
+	}
+
 	return MedicalRecord{
 		ID:                   id,
 		PlayerID:             in.PlayerID,
 		InjuryType:           in.InjuryType,
-		InjuryDate:           dateOnly(in.InjuryDate),
+		InjuryDate:           injuryDate,
 		Diagnosis:            in.Diagnosis,
 		RehabilitationStatus: in.RehabilitationStatus,
 		RecoveryStatus:       in.RecoveryStatus,
 		AvailabilityStatus:   in.AvailabilityStatus,
 		MedicalNotes:         in.MedicalNotes,
+		Source:               in.Source,
 		CreatedAt:            now,
 		UpdatedAt:            now,
 	}
