@@ -20,6 +20,11 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 
 FROM alpine:3.24.3
 
+# Alpine's tag does not move when its package repository publishes security
+# fixes, so a pinned base image accumulates fixable CVEs. Upgrading here keeps
+# the shared libraries current without tracking a rolling tag.
+RUN apk upgrade --no-cache
+
 RUN addgroup -S app && adduser -S -G app app
 
 WORKDIR /app
