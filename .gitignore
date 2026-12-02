@@ -19,6 +19,10 @@ coverage.out
 
 # Local deployment secrets
 deploy/.env
+# Backups of it taken before an edit. These hold live credentials and are
+# written by hand, so the pattern has to be explicit: `deploy/.env` alone does
+# not cover `deploy/.env.bak-*`.
+deploy/.env.*
 
 # Design review working files
 .taste-skill/
