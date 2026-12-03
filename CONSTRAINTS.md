@@ -36,6 +36,10 @@ and the PR-versus-`main` behavior are documented in
 | ---- | ---- | ---------- | ------- |
 | Secrets | Any finding in the full Git history fails | Gitleaks `v8.30.1` | `security` stage |
 | SAST | Any Go, TypeScript, or OWASP Top Ten finding fails | Semgrep `1.183.0` | `security` stage |
+| Dependencies (Go) | Any reachable vulnerability fails | `govulncheck v1.10.0` per module | `security` stage |
+| Dependencies (npm) | Any `high` or `critical` advisory with a fix fails | `npm audit --audit-level=high` | `security` stage |
+| Dockerfile | Any `MEDIUM`+ misconfiguration fails | Trivy `0.76.2` `dockerfile` ruleset | `security` stage |
+| Compose invariants | Segmentation, loopback-only publishing, no privilege escalation | `tools/ci/iac-check.sh` | `security` stage |
 | Image vulnerabilities | Any fixable `HIGH` or `CRITICAL` vulnerability fails | Trivy `0.76.2` with `--ignore-unfixed --exit-code 1` | `images` stage |
 | Image signature | The pushed image must verify against the public key | Cosign `v3.1.4` | `images` stage on `main` |
 
@@ -66,6 +70,11 @@ forbids inventing numbers.
 | Stack health | `cd deploy && ./smoke.sh` | Available on a running stack |
 | Secrets | `gitleaks git . --redact --no-banner` | Enforced in Travis (Milestone 4) |
 | SAST | Semgrep Go, TypeScript, and OWASP Top Ten rules | Enforced in Travis (Milestone 4) |
+| Dependencies (Go) | `tools/ci/sca.sh go` | Enforced in Travis (`security` stage) |
+| Dependencies (npm) | `tools/ci/sca.sh npm` | Enforced in Travis (`security` stage) |
+| Dockerfile | `tools/ci/iac-check.sh dockerfile` | Enforced in Travis (`security` stage) |
+| Compose invariants | `tools/ci/iac-check.sh compose` | Enforced in Travis (`security` stage) |
+| Host posture | `tools/ci/host-posture.sh` | Run on the host; see [host-hardening](docs/operations/host-hardening.md) |
 | Dependencies and images | Trivy `HIGH,CRITICAL` with `--ignore-unfixed` | Enforced in Travis (Milestone 4) |
 | Image signature | `cosign verify --key ... --insecure-ignore-tlog` | Enforced for published images (Milestone 4) |
 | Accessibility | axe-core or equivalent | `[VERIFY]` tool not selected |

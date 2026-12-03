@@ -32,7 +32,7 @@ jobs:
               -w /src \
               -v "$HOME/go/pkg/mod:/go/pkg/mod" \
               -v "$HOME/.cache/go-build:/root/.cache/go-build" \
-              golang:1.27.3 sh -c '
+              golang:1.27.4 sh -c '
                 set -e
                 files="$(gofmt -l .)"
                 if [ -n "$files" ]; then
@@ -72,7 +72,7 @@ jobs:
             -v "$HOME/.cache/go-build:/root/.cache/go-build" \
             -e DATABASE_URL='postgres://fcos_player:ci-player@127.0.0.1:55432/fcos_player?sslmode=disable' \
             -e TEST_DATABASE_URL='postgres://fcos_player:ci-player@127.0.0.1:55432/fcos_player?sslmode=disable' \
-            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/player ./internal/audit'
+            golang:1.27.4 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/player ./internal/audit'
 
           docker run --rm --network host \
             -v "$PWD/services/match:/src" \
@@ -81,7 +81,7 @@ jobs:
             -v "$HOME/.cache/go-build:/root/.cache/go-build" \
             -e DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable' \
             -e TEST_DATABASE_URL='postgres://fcos_match:ci-match@127.0.0.1:55432/fcos_match?sslmode=disable' \
-            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/match'
+            golang:1.27.4 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/match'
 
           docker run --rm --network host \
             -v "$PWD/services/performance:/src" \
@@ -90,7 +90,7 @@ jobs:
             -v "$HOME/.cache/go-build:/root/.cache/go-build" \
             -e DATABASE_URL='postgres://fcos_performance:ci-performance@127.0.0.1:55432/fcos_performance?sslmode=disable' \
             -e TEST_DATABASE_URL='postgres://fcos_performance:ci-performance@127.0.0.1:55432/fcos_performance?sslmode=disable' \
-            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/performance'
+            golang:1.27.4 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/performance'
 
           docker run --rm --network host \
             -v "$PWD/services/medical:/src" \
@@ -99,7 +99,7 @@ jobs:
             -v "$HOME/.cache/go-build:/root/.cache/go-build" \
             -e DATABASE_URL='postgres://fcos_medical:ci-medical@127.0.0.1:55432/fcos_medical?sslmode=disable' \
             -e TEST_DATABASE_URL='postgres://fcos_medical:ci-medical@127.0.0.1:55432/fcos_medical?sslmode=disable' \
-            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/medical ./internal/audit'
+            golang:1.27.4 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/medical ./internal/audit'
 
           docker run --rm --network host \
             -v "$PWD/services/contract:/src" \
@@ -108,7 +108,7 @@ jobs:
             -v "$HOME/.cache/go-build:/root/.cache/go-build" \
             -e DATABASE_URL='postgres://fcos_contract:ci-contract@127.0.0.1:55432/fcos_contract?sslmode=disable' \
             -e TEST_DATABASE_URL='postgres://fcos_contract:ci-contract@127.0.0.1:55432/fcos_contract?sslmode=disable' \
-            golang:1.27.3 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/contract ./internal/audit'
+            golang:1.27.4 sh -c 'go run ./cmd/migrate up && go test -tags=integration ./internal/contract ./internal/audit'
       after_script:
         - docker rm -f fcos-ci-pg || true
 
@@ -165,6 +165,25 @@ jobs:
               --exclude dist \
               --exclude .angular \
               --exclude .git
+
+    - stage: security
+      name: Dependency audit (SCA)
+      language: minimal
+      services:
+        - docker
+      # No `set -eu` here. The script sets its own shell options; exporting
+      # `-u` to the parent leaks into Travis's post-script functions and trips
+      # "secure: unbound variable" after the gate has already passed.
+      script:
+        - tools/ci/sca.sh
+
+    - stage: security
+      name: IaC checks
+      language: minimal
+      services:
+        - docker
+      script:
+        - tools/ci/iac-check.sh
 
     - stage: images
       name: Images, Trivy, Syft, GHCR, Cosign
