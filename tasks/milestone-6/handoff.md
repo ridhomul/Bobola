@@ -132,56 +132,34 @@ Only staging is exposed through Cloudflare. Production is reached on
 `127.0.0.1:8092` through an SSH tunnel. Exposing production is a separate
 decision with its own hostname and certificate.
 
-## Blocking issue: the Travis plan expired
+## Resolved: the Travis trigger lapse
 
-Discovered on 2026-11-23 and confirmed from the Travis account page.
+Discovered 2026-11-23 and resolved before this note was next read.
 
-**Cause:** the Travis CI subscription has lapsed. The account page shows
-"GitHub Student Developer Pack 1 Concurrent plan — **EXPIRED on November 19,
-2026**". Travis does not create builds without an active plan, so this is a
-missing trigger, not a failing stage.
+The subscription lapsed on 2026-11-19, which is why `3d7c7b1` and tag `v0.5.1`
+produced no build. It was restored by the owner, and builds have run since:
 
-The timeline fits exactly:
+| Date | Build | Result |
+| --- | --- | --- |
+| 2026-12-02 22:31 | #192, `main` at `afff80d` | passed, 20 min |
+| 2026-12-03 03:54 | #193, `feat/sca-iac-gates` at `b9e898c` | failed, see below |
+| 2026-12-03 05:20 | #194, `feat/sca-iac-gates` at `5df2f61` | passed, 18 min |
 
-| Date | Event |
-| --- | --- |
-| 2026-11-17 03:03 | Build #136 ran, the last one before expiry |
-| 2026-11-19 | Plan expired |
-| 2026-11-23 | `3d7c7b1` and tag `v0.5.1` produced no build |
+Do not reintroduce the "no trigger" diagnosis without checking
+`travis history -r ridhomul/Bobola` first; the account is active.
 
-Do not chase a webhook or GitHub App problem. The repository has no repo-level
-webhooks because Travis integrates through the GitHub App, and that is normal.
-`api.travis-ci.com` responds `200`; the service is fine. **The plan is the
-cause.**
+**Build #193 is worth remembering.** Both new security gates passed every check
+they ran, then the job still failed with:
 
-Implications until it is restored:
+    /home/travis/.travis/functions: line 112: secure: unbound variable
 
-- Nothing verifies a push. Gitleaks, Semgrep, Trivy, Syft, Cosign, and all
-  tests are not running.
-- Pushes to `main` no longer deploy staging automatically. Staging is frozen at
-  `2272cdf`.
-- Tags no longer promote to production. `v0.5.1` exists on the remote and is
-  valid, but nothing has promoted it, so production remains on `5f01177`.
-- Branch protection still requires the `Travis CI - Pull Request` status, so
-  **pull requests cannot merge** until builds run again.
+A `set -eu` wrapper inside the `script:` block had exported `-u` into Travis's
+own post-script functions. Do not wrap gate scripts in `set -eu`; they set
+their own shell options. Read the end of the log, not just the exit status.
 
-Restoring it is an owner action, and there are only three honest options:
-
-1. **Re-apply for the GitHub Student Developer Pack**, which is what provided
-   the plan. If student status still applies, this is the cheapest route.
-2. **Subscribe to a paid Travis plan**, sized to the build volume. Builds take
-   about 19 minutes each at 1 concurrent job.
-3. **Change the CI platform.** This contradicts `AGENTS.md` §4 and §11, which
-   name Travis CI, and the milestone briefs forbid introducing GitHub Actions.
-   It is therefore an architecture decision requiring an ADR, not a quiet
-   substitution.
-
-Do not work around it by deploying from a workstation. That skips every
-security gate the pipeline exists to enforce, which is precisely what
-`AGENTS.md` §11 forbids.
-
-Verify a push produces a build before starting M6, because the monitoring
-changes need the pipeline to validate them.
+Travis log retrieval intermittently returns HTTP 500 from the CLI. When that
+happens, read the log over the API with the token in `~/.travis/config.yml`
+instead of concluding the job failed.
 
 ## Things that will bite you
 
