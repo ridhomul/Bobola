@@ -9,8 +9,8 @@ version changes.
 | --- | --- | --- |
 | Node.js | 24.21.0 | `.nvmrc` |
 | npm | 11.19.0 | bundled with Node |
-| Go | 1.27.3 | `~/.local/go1.27.3` |
-| gofmt | 1.27.3 | `~/.local/bin/gofmt` |
+| Go | 1.27.3 locally, 1.27.4 in CI | `~/.local/go1.27.3` |
+| gofmt | 1.27.3 locally, 1.27.4 in CI | `~/.local/bin/gofmt` |
 | Angular CLI | 22.2.5 | invoked with `npx`, not installed globally |
 | Docker Engine | 29.9.1 | host |
 | Docker Compose | v5.6.0 | Docker plugin |
@@ -37,6 +37,10 @@ Remove the line once a pinned upstream tag ships the fixed package.
 
 ## Go
 
+CI builds with Go 1.27.4 because 1.27.3 ships `GO-2026-6859` in `net/http` and
+the dependency audit rejects it. A local 1.27.3 toolchain still compiles the
+modules; use the pinned container above when reproducing a CI failure.
+
 Go is installed at `~/.local/go1.27.3`; `go` and `gofmt` are symlinked into
 `~/.local/bin`, which is on `PATH`.
 
@@ -62,7 +66,7 @@ If the local toolchain is unavailable, the pinned container is the fallback:
 
 ```bash
 docker run --rm -v "$PWD/services/player:/src" -w /src \
-  golang:1.27.3 sh -c 'go build ./... && go vet ./... && go test ./...'
+  golang:1.27.4 sh -c 'go build ./... && go vet ./... && go test ./...'
 ```
 
 ## Angular
@@ -392,14 +396,14 @@ Then restart Kong with `docker compose restart kong` from `deploy/`.
 
 ## Travis CI
 
-`.travis.yml` defines three verification jobs, two security jobs, and one
+`.travis.yml` defines three verification jobs, four security jobs, and one
 image-delivery job on Ubuntu Noble. Each job runs its pinned toolchain in a
 container instead of relying on Travis's preinstalled versions:
 
-- **Go services:** runs `gofmt`, build, vet, and test in `golang:1.27.3` for
+- **Go services:** runs `gofmt`, build, vet, and test in `golang:1.27.4` for
   every `services/*/go.mod`, then checks `docker compose config`.
 - **Migrations and integration:** starts a disposable PostgreSQL 18.6
-  container, applies every service migration in `golang:1.27.3`, and runs the
+  container, applies every service migration in `golang:1.27.4`, and runs the
   tagged repository integration tests for Player, Match, Performance, Medical,
   and Contract.
 - **Frontend:** runs `npm ci`, lint, tests, and the production build in
@@ -408,6 +412,12 @@ container instead of relying on Travis's preinstalled versions:
   output.
 - **Semgrep SAST:** runs the Go, TypeScript, and OWASP Top Ten rulesets and
   fails on any finding.
+- **Dependency audit (SCA):** `tools/ci/sca.sh` runs `govulncheck` on every Go
+  module and `npm audit` on the frontend lockfile; a reachable Go vulnerability
+  or an `npm` advisory at `high`/`critical` with a fix fails the job.
+- **IaC checks:** `tools/ci/iac-check.sh` scans the six Dockerfiles with Trivy's
+  `dockerfile` ruleset and asserts the Compose invariants (internal backend
+  network, loopback-only publishing, no privilege escalation).
 - **Images:** builds the frontend and five service images, fails on `HIGH` or
   `CRITICAL` fixable Trivy vulnerabilities, and generates SPDX JSON SBOMs with
   Syft. On `main`, it also publishes SHA-tagged images to GHCR, attaches the

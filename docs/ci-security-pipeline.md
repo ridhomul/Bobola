@@ -20,6 +20,8 @@ and Cosign verification run on the deployment host; see
 | `verify` | Frontend | npm ci, lint, tests, production build | Same |
 | `security` | Gitleaks | Full-history secret scan | Same |
 | `security` | Semgrep SAST | Go, TypeScript, and OWASP Top Ten rules | Same |
+| `security` | Dependency audit (SCA) | `govulncheck` per Go module, `npm audit` on the lockfile | Same |
+| `security` | IaC checks | Trivy Dockerfile scan and Compose invariants | Same |
 | `images` | Build and scan | Build all six images, Trivy, Syft | Same |
 | `images` | Publish and sign | Never | Push, attach SBOM, sign, verify |
 
@@ -37,6 +39,8 @@ Release tags do not run the staging deploy stage. Milestone 5 adds a
 | --- | --- | --- |
 | Gitleaks | `v8.30.1` | `ghcr.io/gitleaks/gitleaks:v8.30.1` |
 | Semgrep | `1.183.0` | `semgrep/semgrep:1.183.0` |
+| govulncheck | `v1.10.0` | `golang:1.27.4` |
+| npm audit | npm bundled with Node | `node:24.21.0-alpine` |
 | Trivy | `0.76.2` | `aquasec/trivy:0.76.2` |
 | Syft | `v1.57.1` | `anchore/syft:v1.57.1` |
 | Cosign | `v3.1.4` | `ghcr.io/sigstore/cosign/cosign:v3.1.4` |
@@ -87,6 +91,88 @@ docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.183.0 \
   --exclude .angular \
   --exclude .git
 ```
+
+### Dependency audit (SCA)
+
+`tools/ci/sca.sh` audits the dependency graphs committed to the repository.
+Trivy scans built images, so a vulnerable library shipped in an image is caught
+there; this gate covers what the image scan cannot see — the Go module graph
+before a binary is built, and the npm lockfile before an install.
+
+| Scope | Command | Blocking policy |
+| --- | --- | --- |
+| Go | `govulncheck v1.10.0 ./...` per module | Any reachable vulnerability fails |
+| npm | `npm audit --audit-level=high` | Any `high` or `critical` advisory with a fix fails |
+
+`govulncheck` reports only vulnerabilities reachable from the code, not every
+advisory in `go.sum`, so a dormant library does not block a release. The Go
+image is `golang:1.27.4`, which fixes `GO-2026-6859` in `net/http`; `1.27.3`
+would fail this gate on all five modules.
+
+The npm audit reads the committed lockfile and does not install. Installing
+would execute lifecycle scripts, which a dependency gate must not do on a
+machine it does not trust.
+
+Run locally:
+
+```bash
+tools/ci/sca.sh          # both
+tools/ci/sca.sh go       # Go modules
+tools/ci/sca.sh npm      # frontend lockfile
+```
+
+#### The `ws` override
+
+`frontend/package.json` pins `ws` to `8.23.0` through `overrides`. The
+dependency tree reaches `ws` through `viem`, which declares `8.21.0` and is
+inside the advisory range (`>=8.0.0 <8.23.0`, GHSA-37g9-w4hg-h9qr, memory
+exhaustion via unbounded pong responses). `viem` has no release at the time of
+writing that moves the pin, so upgrading it is not an option; the override moves
+only the leaf package. The Angular build and the 61 frontend tests pass with it,
+and `npm audit --audit-level=high` exits 0.
+
+Remove the override when a `viem` release declares `ws@8.23.0` or later. That is
+a dependency upgrade, not a policy change.
+
+### IaC checks
+
+`tools/ci/iac-check.sh` runs two checks.
+
+**Dockerfile misconfiguration.** Trivy's `dockerfile` ruleset at `MEDIUM` and
+above, failing on any finding. This is a real ruleset with no project-specific
+false positives, and all six Dockerfiles currently pass.
+
+**Compose invariants.** Checked against the rendered Compose model — the output
+of `docker compose config`, after anchors and the deploy overlay are resolved —
+not against the YAML text. The invariants are:
+
+- the `backend` network is `internal`, so a compromised service cannot route
+  externally by default;
+- `postgres` and `kong` attach only to `backend` and publish no host port;
+- only `frontend` publishes a port, and only on loopback;
+- no service is `privileged` or shares a host namespace (`pid`, `network`,
+  `ipc`);
+- every service sets `no-new-privileges`, and no application service adds a
+  capability;
+- no service mounts `/etc`, `/var/run/docker.sock`, or `/` writable.
+
+The invariants are asserted by this script rather than by a generic IaC scanner
+because `trivy config`, KICS, and Checkov all flag `${VAR:?message}` as a
+hard-coded secret and the Falco socket mount as an exposed host directory. Both
+are the intended design here (ADR-0008, ADR-0017). A generic scanner would
+either fail permanently or force suppressions, and `CONSTRAINTS.md` forbids
+adding one without an approved exception.
+
+Run locally:
+
+```bash
+tools/ci/iac-check.sh             # both
+tools/ci/iac-check.sh compose     # invariants only
+tools/ci/iac-check.sh dockerfile  # Dockerfile scan only
+```
+
+Both scripts fail closed: a missing Dockerfile, an unrenderable Compose model,
+or a failing check exits non-zero.
 
 ### Trivy
 
@@ -245,5 +331,7 @@ also needs a successful `docker login` and the four secrets above; do not run
 - The pipeline publishes images but does not deploy them; staging, DAST,
   signature verification on the host, and production promotion are Milestone
   5 work.
-- The pipeline does not yet scan the Go module or npm dependency graph
-  separately; Trivy scans the built images, including their language packages.
+- The IaC checks cover the Dockerfiles and the Compose invariants. There is no
+  Terraform, Ansible, or Kubernetes manifest in this repository to scan, because
+  `AGENTS.md` §10 and §16 rule them out. Adding a generic cloud-IaC scanner
+  would find nothing until one of those exists.
