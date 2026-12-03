@@ -171,10 +171,11 @@ jobs:
       language: minimal
       services:
         - docker
+      # No `set -eu` here. The script sets its own shell options; exporting
+      # `-u` to the parent leaks into Travis's post-script functions and trips
+      # "secure: unbound variable" after the gate has already passed.
       script:
-        - |
-          set -eu
-          tools/ci/sca.sh
+        - tools/ci/sca.sh
 
     - stage: security
       name: IaC checks
@@ -182,9 +183,7 @@ jobs:
       services:
         - docker
       script:
-        - |
-          set -eu
-          tools/ci/iac-check.sh
+        - tools/ci/iac-check.sh
 
     - stage: images
       name: Images, Trivy, Syft, GHCR, Cosign

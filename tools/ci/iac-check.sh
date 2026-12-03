@@ -70,14 +70,26 @@ run_dockerfile() {
 run_compose() {
   echo "== Compose invariants"
 
-  local rendered
+  # The renderer's stderr is kept, not discarded: on the runner a missing
+  # Compose plugin or an unreadable env example is the likely failure, and a
+  # one-line "could not render" would hide which.
+  local rendered render_err
+  render_err="$(mktemp)"
   rendered="$(cd deploy &&
     IMAGE_TAG="$image_tag" docker compose \
       -f compose.yaml -f compose.deploy.yaml \
-      --env-file .env.example config --format json 2>/dev/null)" || {
+      --env-file .env.example config --format json 2>"$render_err")" || {
     fail "the Compose model could not be rendered (deploy/compose.yaml + compose.deploy.yaml)"
+    sed -n '1,10p' "$render_err" >&2
+    rm -f "$render_err"
     return
   }
+  rm -f "$render_err"
+
+  if [ -z "$rendered" ]; then
+    fail "the Compose renderer printed no model"
+    return
+  fi
 
   # The checks read a nested JSON model, so they are a Python heredoc rather
   # than shell conditionals. Passing the model as a file keeps quoting out of
